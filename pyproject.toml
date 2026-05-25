@@ -3,7 +3,29 @@ name = "inspect-swallow"
 version = "0.1.0"
 description = "A custom benchmark for swallow with inspect ai"
 readme = "README.md"
-requires-python = "==3.12"
+requires-python = "==3.12.*"
 dependencies = [
+    "backoff>=2.2.1",
     "inspect-ai==0.3.222",
+    "inspect-sandboxes>=0.3.0",
+    "numpy>=1.26",
+    "openai>=2.38.0",
+    "platformdirs>=4.0",
+    "requests>=2.32",
 ]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"inspect_swallow.browse_comp" = ["compose.yaml", "eval.yaml", "README.md"]
+
+[project.scripts]
+inspect = "inspect_ai._cli.main:main"
+
+[project.entry-points.inspect_ai]
+inspect_swallow = "inspect_swallow.browse_comp"
