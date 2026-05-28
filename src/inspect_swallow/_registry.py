@@ -1,0 +1,1 @@
+from inspect_swallow.browse_comp import browse_comp
