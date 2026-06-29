@@ -3,15 +3,14 @@ name = "inspect-swallow"
 version = "0.1.0"
 description = "A custom benchmark for swallow with inspect ai"
 readme = "README.md"
-requires-python = "==3.12.*" # TODO: 緩める
-dependencies = [
-    "backoff>=2.2.1",
+requires-python = ">=3.12"
+dependencies = [    
     "inspect-ai==0.3.241",
-    "inspect-sandboxes>=0.3.0",
-    "numpy>=1.26",
-    "openai>=2.38.0",
-    "platformdirs>=4.0",
-    "requests>=2.32",
+    "inspect-sandboxes",
+    "openai",
+    "platformdirs",
+    "daytona",
+    "backoff"
 ]
 
 [build-system]

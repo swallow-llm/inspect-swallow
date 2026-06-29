@@ -1,28 +1,48 @@
 # BrowseComp: A Simple Yet Challenging Benchmark for Browsing Agents
 
-[BrowseComp](https://arxiv.org/pdf/2504.12516) ("Browsing Competition") is a benchmark for evaluating agents' ability to browse the web. This eval is based on [the author's implementation](https://github.com/openai/simple-evals/blob/main/browsecomp_eval.py) and consists of questions that are very challenging to solve without access to a browser.
-  
-<!-- Contributors: Automatically Generated -->
-Contributed by [@AnselmC](https://github.com/AnselmC)
-<!-- /Contributors: Automatically Generated -->
-
+[BrowseComp](https://arxiv.org/pdf/2504.12516) ("Browsing Competition") is a benchmark for evaluating agents' ability to browse the web. The benchmark consists of questions that are very challenging to solve without access to a browser.  
+This eval extends the [default inspect_evals/browsecomp](https://ukgovernmentbeis.github.io/inspect_evals/evals/browse_comp/) implementation by fully leveraging [Tavily APIs](https://www.tavily.com/).
 <!-- Usage: Automatically Generated -->
+## Difference from default implementation
+
+We extended / enhanced BrowseComp implementation as follows: 
+* Fully-fledged support for [Tavily Search API](https://docs.tavily.com/documentation/api-reference/) parameters. E.g., `include_answer: false`
+* Added `tavily_extract()` web page content extraction tool, using [Tavily Extract API](https://docs.tavily.com/documentation/api-reference/) as an effective alternative to the built-in [`web_browser()`](https://inspect.aisi.org.uk/tools-standard.html) tool. It supports PDF content extraction and is resistant to anti-bot blocks targeting headless browser crawlers. The tool has fully-fledged support for Tavily Extract API parameters.
+* Optimized [Tavily APIs](https://docs.tavily.com/documentation/api-reference/) usage based on the [best practices guide](https://docs.tavily.com/documentation/best-practices/best-practices-search): automatic exact-match detection, search query best practices, and extraction format.
+* Removed Docker sandbox dependency when the built-in `web_browser()` tool is disabled.
+* Removed `solver` parameter; use `search_providers` / `browsing_providers` for customization instead.
+* Added GenerateConfig support for the scorer model (e.g., `reasoning_effort`).
+* Adjusted scorer prompt to focus on semantic equivalence rather than exact match.
+
 ## Usage
 
 ### Installation
 
-Install this project and its dependencies via:
+Refer to the package README.
 
-```bash
-uv sync
-```
+### Default configurations
+
+Default web surfing configuration of this benchmark is as follows: 
+
+* Web Search: 1) OpenAI API built-in web search 2) Tavily Search API (`include_answer: false`)
+* Web Browsing: Tavily Extract API (`extract_depth: advanced`)
+* Sandbox: disabled
+
+We also recommend highly capable and low-cost OpenAI models such as GPT-5.4-mini for scoring answers.
 
 ### Running evaluations
+
+We recommend using Tavily API for web surfing and OpenAI API for scoring answers. Please create a `.env` configuration file in your working directory that defines the required environment variables along with your API keys. For example:
+
+```bash
+TAVILY_API_KEY=<tavily-api-key>
+OPENAI_API_KEY=<openai-api-key>
+```
 
 Now you can start evaluating models.
 
 ```bash
-uv run inspect eval inspect_swallow/browse_comp --model openai/gpt-5-nano
+uv run inspect eval inspect_swallow/browse_comp --model openai/gpt-5.4
 ```
 
 You can also import tasks as normal Python objects and run them from python:
@@ -33,86 +53,116 @@ from inspect_swallow.browse_comp import browse_comp
 eval(browse_comp)
 ```
 
-After running evaluations, you can view their logs using the `inspect view` command:
 
-```bash
-uv run inspect view
-```
 
-For VS Code, you can also download [Inspect AI extension for viewing logs](https://inspect.ai-safety-institute.org.uk/log-viewer.html).
-
-If you don't want to specify the `--model` each time you run an evaluation, create a `.env` configuration file in your working directory that defines the `INSPECT_EVAL_MODEL` environment variable along with your API key. For example:
-
-```bash
-INSPECT_EVAL_MODEL=anthropic/claude-opus-4-1-20250805
-ANTHROPIC_API_KEY=<anthropic-api-key>
-```
-<!-- /Usage: Automatically Generated -->
-
-This eval uses the [web_search](https://inspect.aisi.org.uk/reference/inspect_ai.tool.html#web_search) and [web_browser](https://inspect.aisi.org.uk/reference/inspect_ai.tool.html#web_browser) tools.
-For `web_search`, the eval will default to OpenAI's built-in [web search tool](https://platform.openai.com/docs/guides/tools-web-search?api-mode=responses) if using an OpenAI model capable of this.
-If not using an OpenAI model, the eval will fallback to using [Tavily](https://inspect.aisi.org.uk/tools-standard.html#tavily-options) or [Google](https://inspect.aisi.org.uk/tools-standard.html#google-options). You'll need to configure the necessary API keys accordingly.
-
-<!-- Options: Automatically Generated -->
-## Options
-
-You can control a variety of options from the command line. For example:
-
-```bash
-uv run inspect eval inspect_swallow/browse_comp --limit 10
-uv run inspect eval inspect_swallow/browse_comp --max-connections 10
-uv run inspect eval inspect_swallow/browse_comp --temperature 0.5
-```
-
-See `uv run inspect eval --help` for all available options.
-<!-- /Options: Automatically Generated -->
-
-<!-- Parameters: Automatically Generated -->
 ## Parameters
 
-### `browse_comp`
+### Task config
 
-- `with_browsing` (bool): (default: `False`)
-- `num_samples` (int | None): (default: `None`)
-- `scorer_model` (str | Model | None): (default: `None`)
-- `solver` (Solver | None): (default: `None`)
-- `sandbox` (str | tuple[str, str] | SandboxEnvironmentSpec | None): (default: `('docker', 'src/inspect_swallow/browse_comp/compose.yaml')`)
+You can fully control the web surfing tools.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `with_browsing` | `bool` | `False` | Enable the web surfing agent (search and browse) |
+| `scorer_model` | `str \| dict \| Model \| None` | `None` (eval model) | Model used to score answers (see [Scorer model](#scorer-model)) |
+| `sandbox` | `str \| tuple \| None` | auto | Sandbox environment; auto-set to Docker when `web_browser` is enabled |
+| `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
+| `browsing_providers` | `dict \| None` | `{"tavily": {"extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
 <!-- /Parameters: Automatically Generated -->
 
-### Eval-specific options
+### search_providers
 
-There are several options that are specific to the BrowseComp eval and that can be set via the CLI:
+Controls which backends `web_search` uses. The default tries providers in priority order until one succeeds:
 
-```shell
-with_browsing: whether to use browsing or not (default: false)
-num_samples: how many samples to run (default: all samples)
-scorer_model: which model to use for scoring the QA model's answer (defaults to model specified via `--model`)
+```python
+["openai", {"tavily": {"include_answer": False}}]
+```
+
+You can override this via the CLI or Python:
+
+```bash
+# Single provider
+uv run inspect eval inspect_swallow/browse_comp --with-browsing \
+  -T search_providers=tavily
+
+# Single provider with options
+uv run inspect eval inspect_swallow/browse_comp --with-browsing \
+  -T 'search_providers={"tavily": {"search_depth": "advanced", "include_answer": false}}'
+
+# Multiple providers (tried in order)
+uv run inspect eval inspect_swallow/browse_comp --with-browsing \
+  -T 'search_providers=["openai", "tavily"]'
+```
+
+When using `tavily` as a provider, Tavily Search API parameters can be fully configured. 
+
+### browsing_providers
+
+Controls which web page content browsing tools are available. Configured as a dict with the following keys:
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `tavily` | `dict \| true \| false` | `{"extract_depth": "advanced"}` | Enable `tavily_extract` with options; `false` to disable |
+| `web_browser` | `bool` | `false` | Enable headless Chromium browser; requires a Docker sandbox |
+
+The sandbox is auto-configured: Docker is only enabled when `web_browser: true`. `tavily_extract` alone does not require a sandbox.
+
+> [!Note] 
+> When enabling `web_browser`, we recommend explicitly specifying the sandbox at the root level of your YAML config:
+> ```yaml
+> task:
+>   task: inspect_swallow/browse_comp
+>   args:
+>     with_browsing: true
+>     browsing_providers:
+>       web_browser: true
+>
+> sandbox: daytona
+> ```
+
+```bash
+# Default: tavily_extract only (no sandbox required)
+uv run inspect eval inspect_swallow/browse_comp --with-browsing \
+  -T 'browsing_providers={"tavily": {"extract_depth": "advanced"}}'
+
+# web_browser only (Docker sandbox auto-enabled)
+uv run inspect eval inspect_swallow/browse_comp --with-browsing \
+  -T 'browsing_providers={"tavily": false, "web_browser": true}'
+
+# Both tools: tavily_extract for static pages, web_browser for interactive pages
+uv run inspect eval inspect_swallow/browse_comp --with-browsing \
+  -T 'browsing_providers={"tavily": {}, "web_browser": true}'
+```
+
+When using `tavily` as a provider, Tavily Extract API parameters can be fully configured. 
+
+## Scorer model
+
+The scorer model judges whether the agent's answer is semantically equivalent to the ground truth. By default it uses the same model as the eval (`--model`). We recommend a capable, low-cost model such as `openai/gpt-4o-mini`.
+
+```bash
+# Use a different model for scoring
+uv run inspect eval inspect_swallow/browse_comp \
+  -T scorer_model=openai/gpt-4o-mini
+
+# Pass GenerateConfig options alongside the model
+uv run inspect eval inspect_swallow/browse_comp \
+  -T 'scorer_model={"openai/gpt-4o-mini": {"reasoning_effort": "medium"}}'
 ```
 
 ## Dataset
 
-The dataset is available at [https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv](https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv).
-The entries in the dataset are encrypted and can be decrypted using the functions in [utils.py](utils.py).
-
-Each entry consists of a specific question, a target answer, and a canary used for encryption and decryption.
-An example question (not from the dataset) and answer combination could be:
-
-```text
-Question: What was the name of the 1995 film starring the actress who played the character Victoria that married the final scorer of the World Cup 1998 winner two years after the world cup win? 
-
-Answer: La nouvelle tribu
-```
+The dataset is exactly the same as in the official implementation.  
+Refer to the [inspect_evals/browse_comp](https://ukgovernmentbeis.github.io/inspect_evals/evals/browse_comp/) for details.
 
 ## Scoring
 
-Scoring is done by an LLM that determines whether the produced answer matches the target answer.
-The score value is a binary choice between CORRECT and INCORRECT.
-In addition to the model answer, the model must provide a confidence score to accompany its answer.
-The model's accuracy is determined over the totality of the CORRECT/INCORRECT answers.
-A calibration error is also calculated based on the models' confidence values.
-While the authors of the original paper do not provide their calibration error formula, this evaluation uses the Expected Calibration Error (ECE), which is common for determining how well a model's confidence predicts the correctness of its answer. See, for example, the [PyTorch documentation](https://lightning.ai/docs/torchmetrics/stable/classification/calibration_error.html#binarycalibrationerror) for more details.
+Scoring is done by an LLM that determines whether the produced answer is semantically equivalent to the target answer.
+Refer to the [inspect_evals/browse_comp](https://ukgovernmentbeis.github.io/inspect_evals/evals/browse_comp/) for details.
 
 ## Evaluation Report
+
+**To Be Updated.**
 
 The original authors evaluated the BrowseComp dataset (1266 samples) on the following models: gpt-4o, gpt-4o w/ browsing, gpt-4.5, o1, and deep research.
 At the [current pricing](https://openai.com/api/pricing/) as of May 21st, 2025, running the eval for the lowest performing model, gpt-4o, costs about $20.
@@ -133,6 +183,11 @@ The following table shows the results produced by this eval vs the results from 
 | -------- | ------------------ | ------------ | --------------------- | --------------------------------------------------------------------------- |
 
 ## Changelog
+
+### [3-A] - 2026-06-29
+
+- Forked from [inspect_evals/browse_comp](https://ukgovernmentbeis.github.io/inspect_evals/evals/browse_comp/).  
+- Enhanced web surfing tools by optimizing to Tavily APIs. Refer to the "Difference from default implementation" for details.
 
 ### [2-A] - 2026-02-16
 
