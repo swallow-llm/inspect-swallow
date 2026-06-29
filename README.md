@@ -1,12 +1,38 @@
-# inspect_swallow
+# Inspect Swallow
 
-[inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai) 等を用いてツール使用型ベンチマークを評価するためのpythonパッケージ
+Swallowプロジェクトが独自に実装または改変したベンチマークを提供する，Inspect AI の拡張パッケージです．
+
+## インストール
+
+`pip install git+https://github.com/swallow-llm/inspect-swallow.git` です．  
+
+uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定してください．以下に例を示します．  
+
+```
+dependencies = [..., "inspect-swallow", ...]
+
+[tool.uv.sources]
+inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow.git" }
+```
+
+## 実装予定のベンチマーク
+
+* [情報検索] BrowseComp & Web検索改良版
+* [Web検索QA] SimpleQA Verified Web検索対応版
+* [日本語][Web検索QA] Japanese SimpleQA
+* [自動応答ボット] J-tau Telecom
+
+詳細は右のリンクを参照．[Swallowプロジェクト エージェント型タスクで評価するベンチマークの一覧](https://nlp-titech.slack.com/docs/T7EAFSVDY/F0B6PV6T0PK)
+
+## ベンチマークを追加する方法
+
+1. `src/inspect_swallow`直下に、フォルダを追加してその中に`Task`,`Solver`,`Scorer`等を追加していく。
+2. `src/inspect_swallow/_registry.py`で追加したベンチマークを登録
 
 ## 各ベンチマーク評価コマンド実行例
 
 ### browse_comp
 
-`openai`系の商用モデルだと以下の設定では動きません。
 
 ```sh
 inspect eval inspect_swallow/browse_comp \
@@ -17,7 +43,3 @@ inspect eval inspect_swallow/browse_comp \
   --max-connections 1
 ```
 
-## 新規ベンチマーク追加方法
-
-1. `src/inspect_swallow`直下に、フォルダを追加してその中に`Task`,`Solver`,`Scorer`等を追加していく。
-2. `src/inspect_swallow/_registry.py`で追加したベンチマークを登録
