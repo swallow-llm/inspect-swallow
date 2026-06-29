@@ -71,21 +71,13 @@ def browse_comp(
     with_browsing: bool = False,
     num_samples: int | None = None,
     scorer_model: ScorerModel = None,
-    solver: Solver | None = None,
     sandbox: SandboxEnvironmentType | None = _SANDBOX_UNSET,  # type: ignore[assignment]
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
 ) -> Task:
     scorer_model, scorer_config = _resolve_scorer_model(scorer_model)
 
-    if solver is not None:
-        if with_browsing:
-            raise ValueError(
-                "Cannot specify both a custom solver and with_browsing=True. "
-                "Please use either a custom solver or the browsing_solver."
-            )
-        _solver = solver
-    elif with_browsing:
+    if with_browsing:
         _solver = browsing_solver(
             search_providers=search_providers,
             browsing_providers=browsing_providers,
@@ -134,8 +126,7 @@ def _resolve_scorer_model(
 
 DEFAULT_SEARCH_PROVIDERS: list[WebSearchProvider | WebSearchProviders] = [
     "openai",
-    "tavily",
-    {"google": {"model": "openai/gpt-4o-mini"}},
+    {"tavily": {"include_answer": False}}
 ]
 
 DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {"tavily": {"extract_depth": "advanced"}}
