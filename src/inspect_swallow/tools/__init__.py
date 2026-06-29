@@ -1,0 +1,2 @@
+from inspect_swallow.tools.web_browser._web_browser import web_browser
+from inspect_swallow.tools.web_search._web_search import WebSearchProviders, web_search
