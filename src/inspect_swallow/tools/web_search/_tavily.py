@@ -3,7 +3,6 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, Field
 
-from inspect_ai._util.citation import UrlCitation
 from inspect_ai._util.content import ContentText
 from inspect_ai.tool._tool import ToolError
 
@@ -102,13 +101,7 @@ class TavilySearchProvider(BaseHttpProvider):
         )
         parts.append(f"Search results:\n{results_text}")
 
-        return ContentText(
-            text="\n\n".join(parts),
-            citations=[
-                UrlCitation(cited_text=result.content, title=result.title, url=result.url)
-                for result in tavily_search_response.results
-            ],
-        )
+        return ContentText(text="\n\n".join(parts))
 
 
 def _format_result(index: int, result: TavilySearchResult) -> str:
@@ -116,7 +109,7 @@ def _format_result(index: int, result: TavilySearchResult) -> str:
         f"[{index}] {result.title}",
         f"    URL: {result.url}",
         f"    Score: {result.score:.4f}",
-        f"    {result.content}",
+        f"    Content: {result.content}",
     ]
     if result.raw_content:
         lines.append(f"    Raw content: {result.raw_content}")
