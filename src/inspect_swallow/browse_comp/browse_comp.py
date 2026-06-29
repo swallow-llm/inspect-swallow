@@ -27,7 +27,8 @@ from inspect_ai.scorer import (
     value_to_float,
 )
 from inspect_ai.solver import Generate, Solver, TaskState, solver
-from inspect_ai.tool import web_browser, web_search
+from inspect_swallow.tools import web_browser, web_search
+from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
 from inspect_ai.util import SandboxEnvironmentType
 
 from inspect_swallow.browse_comp.prompts import GRADER_TEMPLATE, QUERY_TEMPLATE
@@ -55,6 +56,9 @@ DEFAULT_DOCKER_SANDBOX = ("docker", str(COMPOSE_FILE))
 
 BROWSE_COMP_VERSION = "2-A"
 
+SearchProviders = (
+    WebSearchProvider | WebSearchProviders | list[WebSearchProvider | WebSearchProviders] | None
+)
 
 @task
 def browse_comp(
@@ -63,6 +67,7 @@ def browse_comp(
     scorer_model: str | inspect_model.Model | None = None,
     solver: Solver | None = None,
     sandbox: SandboxEnvironmentType | None = DEFAULT_DOCKER_SANDBOX,
+    search_providers: SearchProviders = None,
 ) -> Task:
     if scorer_model is None:
         scorer_model = inspect_model.get_model()
@@ -77,7 +82,7 @@ def browse_comp(
             )
         _solver = solver
     elif with_browsing:
-        _solver = browsing_solver()
+        _solver = browsing_solver(search_providers=search_providers)
     else:
         _solver = basic_solver()
 
@@ -98,9 +103,14 @@ def browse_comp(
         metadata={"version": BROWSE_COMP_VERSION},
     )
 
+DEFAULT_SEARCH_PROVIDERS: list[WebSearchProvider | WebSearchProviders] = [
+    "openai",
+    "tavily",
+    {"google": {"model": "openai/gpt-4o-mini"}},
+]
 
 @solver
-def browsing_solver() -> Solver:
+def browsing_solver(search_providers: SearchProviders = None) -> Solver:
     """
     Web-browsing agent for browse_comp
 
@@ -110,6 +120,7 @@ def browsing_solver() -> Solver:
     Having both tools allows the agent to search with `web_search` and then visit the
     returned pages (as well as follow subsequent links) using the `web_browser`.
     """
+    _providers = search_providers if search_providers is not None else DEFAULT_SEARCH_PROVIDERS
     web_surfer = react(
         name="web_surfer",
         description="Web research assistant",
@@ -119,13 +130,7 @@ def browsing_solver() -> Solver:
         DO NOT use the web_browser tool to search the web.
         Note that all the questions have a valid answer, but will likely require browsing the web."""),
         tools=[
-            web_search(
-                providers=[
-                    "openai",
-                    "tavily",
-                    {"google": {"model": "openai/gpt-4o-mini"}},
-                ],
-            ),
+            web_search(providers=_providers),
             *web_browser(),
         ],
     )
