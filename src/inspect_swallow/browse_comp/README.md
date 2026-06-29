@@ -24,8 +24,8 @@ Refer to the package README.
 
 Default web surfing configuration of this benchmark is as follows: 
 
-* Web Search: 1) OpenAI API built-in web search 2) Tavily Search API (`include_answer: false`)
-* Web Browsing: Tavily Extract API (`extract_depth: advanced`)
+* Web Search: 1) OpenAI API built-in web search 2) Tavily Search API
+* Web Browsing: Tavily Extract API only. Built-in web_browser() tool is disabled.
 * Sandbox: disabled
 
 We also recommend highly capable and low-cost OpenAI models such as GPT-5.4-mini for scoring answers.
@@ -68,7 +68,6 @@ You can fully control the web surfing tools.
 | `sandbox` | `str \| tuple \| None` | auto | Sandbox environment; auto-set to Docker when `web_browser` is enabled |
 | `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
 | `browsing_providers` | `dict \| None` | `{"tavily": {"extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
-<!-- /Parameters: Automatically Generated -->
 
 ### search_providers
 
@@ -102,7 +101,7 @@ Controls which web page content browsing tools are available. Configured as a di
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `tavily` | `dict \| true \| false` | `{"extract_depth": "advanced"}` | Enable `tavily_extract` with options; `false` to disable |
+| `tavily` | `dict \| true \| false` | `{"format": "text","extract_depth": "advanced"}` | Enable `tavily_extract` with options; `false` to disable |
 | `web_browser` | `bool` | `false` | Enable headless Chromium browser; requires a Docker sandbox |
 
 The sandbox is auto-configured: Docker is only enabled when `web_browser: true`. `tavily_extract` alone does not require a sandbox.
