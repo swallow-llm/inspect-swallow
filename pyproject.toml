@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = "==3.12.*" # TODO: 緩める
 dependencies = [
     "backoff>=2.2.1",
-    "inspect-ai==0.3.222",
+    "inspect-ai==0.3.241",
     "inspect-sandboxes>=0.3.0",
     "numpy>=1.26",
     "openai>=2.38.0",
