@@ -14,6 +14,7 @@ import numpy as np
 from inspect_ai import Task, task
 from inspect_ai import model as inspect_model
 from inspect_ai.agent import react, run
+from inspect_ai.model import GenerateConfig
 from inspect_ai.scorer import (
     CORRECT,
     INCORRECT,
@@ -27,7 +28,7 @@ from inspect_ai.scorer import (
     value_to_float,
 )
 from inspect_ai.solver import Generate, Solver, TaskState, solver
-from inspect_swallow.tools import web_browser, web_search
+from inspect_swallow.tools import BrowsingProviders, tavily_extract, web_browser, web_search
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
 from inspect_ai.util import SandboxEnvironmentType
 
@@ -53,6 +54,8 @@ COMPOSE_FILE = TASK_DIR / "compose.yaml"
 
 DEFAULT_DOCKER_SANDBOX = ("docker", str(COMPOSE_FILE))
 
+# Sentinel to distinguish "user did not pass sandbox" from "user passed None"
+_SANDBOX_UNSET: object = object()
 
 BROWSE_COMP_VERSION = "2-A"
 
@@ -60,19 +63,20 @@ SearchProviders = (
     WebSearchProvider | WebSearchProviders | list[WebSearchProvider | WebSearchProviders] | None
 )
 
+ScorerModel = str | inspect_model.Model | dict[str, dict[str, Any]] | None
+
+
 @task
 def browse_comp(
     with_browsing: bool = False,
     num_samples: int | None = None,
-    scorer_model: str | inspect_model.Model | None = None,
+    scorer_model: ScorerModel = None,
     solver: Solver | None = None,
-    sandbox: SandboxEnvironmentType | None = DEFAULT_DOCKER_SANDBOX,
+    sandbox: SandboxEnvironmentType | None = _SANDBOX_UNSET,  # type: ignore[assignment]
     search_providers: SearchProviders = None,
+    browsing_providers: BrowsingProviders | None = None,
 ) -> Task:
-    if scorer_model is None:
-        scorer_model = inspect_model.get_model()
-    elif isinstance(scorer_model, str):
-        scorer_model = inspect_model.get_model(scorer_model)
+    scorer_model, scorer_config = _resolve_scorer_model(scorer_model)
 
     if solver is not None:
         if with_browsing:
@@ -82,9 +86,21 @@ def browse_comp(
             )
         _solver = solver
     elif with_browsing:
-        _solver = browsing_solver(search_providers=search_providers)
+        _solver = browsing_solver(
+            search_providers=search_providers,
+            browsing_providers=browsing_providers,
+        )
     else:
         _solver = basic_solver()
+
+    # Auto-determine sandbox: only needed when web_browser is enabled
+    _bp = browsing_providers if browsing_providers is not None else DEFAULT_BROWSING_PROVIDERS
+    if sandbox is _SANDBOX_UNSET:
+        _sandbox: SandboxEnvironmentType | None = (
+            DEFAULT_DOCKER_SANDBOX if (with_browsing and _bp.get("web_browser")) else None
+        )
+    else:
+        _sandbox = sandbox  # type: ignore[assignment]
 
     download_and_verify(
         BROWSE_COMP_DATASET_URL, BROWSE_COMP_DATASET_SHA256, BROWSE_COMP_CACHE_PATH
@@ -97,11 +113,24 @@ def browse_comp(
             limit=num_samples,
         ),
         solver=_solver,
-        scorer=browse_comp_scorer(scorer_model),
-        sandbox=sandbox,
+        scorer=browse_comp_scorer(scorer_model, scorer_config),
+        sandbox=_sandbox,
         version=BROWSE_COMP_VERSION,
         metadata={"version": BROWSE_COMP_VERSION},
     )
+
+def _resolve_scorer_model(
+    scorer_model: ScorerModel,
+) -> tuple[inspect_model.Model, GenerateConfig]:
+    if isinstance(scorer_model, dict):
+        model_name, config_kwargs = next(iter(scorer_model.items()))
+        return inspect_model.get_model(model_name), GenerateConfig(**config_kwargs)
+    if isinstance(scorer_model, str):
+        return inspect_model.get_model(scorer_model), GenerateConfig()
+    if scorer_model is None:
+        return inspect_model.get_model(), GenerateConfig()
+    return scorer_model, GenerateConfig()
+
 
 DEFAULT_SEARCH_PROVIDERS: list[WebSearchProvider | WebSearchProviders] = [
     "openai",
@@ -109,30 +138,58 @@ DEFAULT_SEARCH_PROVIDERS: list[WebSearchProvider | WebSearchProviders] = [
     {"google": {"model": "openai/gpt-4o-mini"}},
 ]
 
-@solver
-def browsing_solver(search_providers: SearchProviders = None) -> Solver:
-    """
-    Web-browsing agent for browse_comp
+DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {"tavily": {"extract_depth": "advanced"}}
 
-    This implementation uses both the `web_search` tool and the `web_browser` tools,
-    because search engine providers often block web requests from headless browsers,
-    like that used by the `web_browser`.
-    Having both tools allows the agent to search with `web_search` and then visit the
-    returned pages (as well as follow subsequent links) using the `web_browser`.
+@solver
+def browsing_solver(
+    search_providers: SearchProviders = None,
+    browsing_providers: BrowsingProviders | None = None,
+) -> Solver:
+    """Web-browsing agent for browse_comp.
+
+    Uses tavily_extract to fetch page content and web_search to discover relevant pages (title, snippet, and URL).
+    Optionally enables web_browser tools for interactive pages (requires Docker sandbox).
     """
-    _providers = search_providers if search_providers is not None else DEFAULT_SEARCH_PROVIDERS
+    _search_providers = search_providers if search_providers is not None else DEFAULT_SEARCH_PROVIDERS
+    _bp = browsing_providers if browsing_providers is not None else DEFAULT_BROWSING_PROVIDERS
+
+    tools = [web_search(providers=_search_providers)]
+
+    # tavily_extract: enabled unless explicitly set to False
+    tavily_val = _bp.get("tavily")
+    if tavily_val is not False:
+        tools.append(tavily_extract(tavily_val if isinstance(tavily_val, dict) else None))
+
+    # web_browser: enabled only when explicitly True
+    use_web_browser = bool(_bp.get("web_browser"))
+    if use_web_browser:
+        tools.extend(web_browser())
+
+    # Build tool-aware prompt
+    instructions = ["- Use web_search() to discover relevant pages (title, snippet, relevance score, and URL)"]
+    if tavily_val is not False:
+        instructions.append("- Use tavily_extract(url) to read the full content of a page.")
+    if use_web_browser:
+        if tavily_val is not False:
+            instructions.append(
+                "- Use web_browser tools only when you need to interact with a page "
+                "(click buttons, fill forms, navigate dynamically). "
+                "Do NOT use web_browser_go just to read content — use tavily_extract for that."
+            )
+        else:
+            instructions.append(
+                "- Use web_browser tools to read the content of a page and interact with it "
+                "(click buttons, fill forms, navigate dynamically)."
+            )
+
     web_surfer = react(
         name="web_surfer",
         description="Web research assistant",
-        prompt=dedent("""
-        You are an expert at using a web browser to answer questions.
-        Use the web_search() tool to search the web and the web_browser tools to navigate to web pages.
-        DO NOT use the web_browser tool to search the web.
+        prompt=dedent(f"""
+        You are an expert web researcher. Answer the question using these tools:
+        {chr(10).join(instructions)}
         Note that all the questions have a valid answer, but will likely require browsing the web."""),
-        tools=[
-            web_search(providers=_providers),
-            *web_browser(),
-        ],
+        tools=tools,
     )
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -214,14 +271,18 @@ def calibration_error(num_bins: int = 10) -> Metric:
         calibration_error(),
     ]
 )
-def browse_comp_scorer(scorer_model: inspect_model.Model) -> Scorer:
+def browse_comp_scorer(
+    scorer_model: inspect_model.Model,
+    config: GenerateConfig | None = None,
+) -> Scorer:
     async def score(state: TaskState, target: Target) -> Score:
         grading_response = await scorer_model.generate(
             GRADER_TEMPLATE.format(
                 question=state.input_text,
                 response=state.output.completion,
                 correct_answer=target.text,
-            )
+            ),
+            config=config or GenerateConfig(),
         )
         correct_match = re.search(r"correct: (yes|no)", grading_response.completion)
         # Default to "no" if no match
