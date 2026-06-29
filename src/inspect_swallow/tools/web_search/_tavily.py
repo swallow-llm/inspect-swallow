@@ -76,8 +76,11 @@ class TavilySearchProvider(BaseHttpProvider):
 
     async def search(self, query: str) -> ContentText | None:
         """Execute a search, converting query-too-long 400s to ToolError."""
+        extra: dict[str, Any] = {}
+        if '"' in query and "exact_match" not in self.api_options:
+            extra["exact_match"] = True
         try:
-            return await super().search(query)
+            return await super().search(query, extra_options=extra)
         except httpx.HTTPStatusError as ex:
             if ex.response.status_code == 400:
                 detail = _is_query_too_long_error(ex)

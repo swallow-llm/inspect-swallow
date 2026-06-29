@@ -80,8 +80,13 @@ class BaseHttpProvider(ABC):
             )
         return api_key
 
-    async def search(self, query: str) -> ContentText | None:
+    async def search(
+        self,
+        query: str,
+        extra_options: dict[str, Any] | None = None,
+    ) -> ContentText | None:
         """Execute a search query using the provider's API."""
+        merged_options = {**self.api_options, **(extra_options or {})}
 
         # Common retry logic for all HTTP providers
         @retry(
@@ -94,7 +99,7 @@ class BaseHttpProvider(ABC):
             response = await self.client.post(
                 self.api_endpoint,
                 headers=self.prepare_headers(self.api_key),
-                json={"query": query, **self.api_options},
+                json={"query": query, **merged_options},
             )
             response.raise_for_status()
             return response

@@ -209,10 +209,13 @@ def web_search(
 
     async def execute(query: str) -> ToolResult:
         """
-        Use the web_search tool to perform keyword searches of the web.
+        Use the web_search tool to search the web. Write short, focused queries (under 400
+        characters) as natural language phrases or questions — not keyword lists. For complex
+        topics, call this tool multiple times with separate focused queries.
 
         Args:
-            query (str): Search query.
+            query (str): Search query. Wrap a specific name or phrase in double-quotes
+                for verbatim matching (e.g. '"John Smith" CEO Acme Corp').
         """
         nonlocal search_provider
         if not search_provider:
