@@ -7,25 +7,32 @@ from inspect_ai._util.citation import UrlCitation
 from inspect_ai._util.content import ContentText
 from inspect_ai.tool._tool import ToolError
 
+from inspect_ai.tool._tools._web_search._web_search_provider import SearchProvider
+
 from ._base_http_provider import BaseHttpProvider
-from ._web_search_provider import SearchProvider
 
 
 class TavilyOptions(BaseModel):
-    topic: Literal["general", "news"] | None = None
-    search_depth: Literal["basic", "advanced"] | None = None
+    topic: Literal["general", "news", "finance"] | None = None
+    search_depth: Literal["basic", "advanced", "fast", "ultra-fast"] | None = None
     chunks_per_source: Literal[1, 2, 3] | None = None
     max_results: int | None = None
-    time_range: Literal["day", "week", "month", "year", "d", "w", "m", "y"] | None = (
-        None
-    )
+    time_range: Literal["day", "week", "month", "year", "d", "w", "m", "y"] | None = None
+    start_date: str | None = None
+    end_date: str | None = None
     days: int | None = None
     include_answer: bool | Literal["basic", "advanced"] | None = None
-    include_raw_content: bool | None = None
+    include_raw_content: bool | Literal["markdown", "text"] | None = None
     include_images: bool | None = None
     include_image_descriptions: bool | None = None
+    include_favicon: bool | None = None
     include_domains: list[str] | None = None
     exclude_domains: list[str] | None = None
+    country: str | None = None
+    auto_parameters: bool | None = None
+    exact_match: bool | None = None
+    include_usage: bool | None = None
+    safe_search: bool | None = None
     # max_connections is not a Tavily API option, but an inspect option
     max_connections: int | None = None
 
@@ -35,6 +42,7 @@ class TavilySearchResult(BaseModel):
     url: str
     content: str
     score: float
+    raw_content: str | None = None
 
 
 class TavilySearchResponse(BaseModel):
@@ -63,9 +71,8 @@ class TavilySearchProvider(BaseHttpProvider):
         }
 
     def set_default_options(self, options: dict[str, Any]) -> dict[str, Any]:
-        # Force inclusion of answer if not specified
         new_options = options.copy()
-        new_options["include_answer"] = True
+        new_options.setdefault("include_answer", True)
         return new_options
 
     async def search(self, query: str) -> ContentText | None:
@@ -85,15 +92,35 @@ class TavilySearchProvider(BaseHttpProvider):
         if not tavily_search_response.results and not tavily_search_response.answer:
             return None
 
+        parts: list[str] = []
+        if tavily_search_response.answer:
+            parts.append(f"AI answer: {tavily_search_response.answer}")
+
+        results_text = "\n\n".join(
+            _format_result(i, result)
+            for i, result in enumerate(tavily_search_response.results, 1)
+        )
+        parts.append(f"Search results:\n{results_text}")
+
         return ContentText(
-            text=tavily_search_response.answer or "No answer found.",
+            text="\n\n".join(parts),
             citations=[
-                UrlCitation(
-                    cited_text=result.content, title=result.title, url=result.url
-                )
+                UrlCitation(cited_text=result.content, title=result.title, url=result.url)
                 for result in tavily_search_response.results
             ],
         )
+
+
+def _format_result(index: int, result: TavilySearchResult) -> str:
+    lines = [
+        f"[{index}] {result.title}",
+        f"    URL: {result.url}",
+        f"    Score: {result.score:.4f}",
+        f"    {result.content}",
+    ]
+    if result.raw_content:
+        lines.append(f"    Raw content: {result.raw_content}")
+    return "\n".join(lines)
 
 
 _QUERY_TOO_LONG = "query is too long"

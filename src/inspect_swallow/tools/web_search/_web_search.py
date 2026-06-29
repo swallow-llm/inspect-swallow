@@ -12,10 +12,15 @@ from inspect_ai.tool._tool_def import ToolDef
 from inspect_ai.tool._tool_info import INTERNAL_TOOL_TYPE
 
 from inspect_ai.tool._tool import Tool, ToolResult, tool
-from ._exa import ExaOptions, exa_search_provider
-from ._google import GoogleOptions, google_search_provider, maybe_get_google_api_keys
+from inspect_ai.tool._tools._web_search._exa import ExaOptions, exa_search_provider
+from inspect_ai.tool._tools._web_search._google import (
+    GoogleOptions,
+    google_search_provider,
+    maybe_get_google_api_keys,
+)
+from inspect_ai.tool._tools._web_search._web_search_provider import SearchProvider
+
 from ._tavily import TavilyOptions, tavily_search_provider
-from ._web_search_provider import SearchProvider
 
 WebSearchProvider: TypeAlias = Literal[
     "grok",
