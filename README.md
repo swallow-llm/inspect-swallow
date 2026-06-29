@@ -1,10 +1,11 @@
-# Inspect Swallow
+# Inspect AI 評価ベンチマーク拡張パッケージ Inspect Swallow Private 内部版
 
-Swallowプロジェクトが独自に実装または改変したベンチマークを提供する，Inspect AI の拡張パッケージです．
+Swallowプロジェクトが独自に実装または改変したベンチマークを提供する，Inspect AI の拡張パッケージです．  
+本パッケージ Inspect Swallow をインストールすると，Inspect AI で評価できるベンチマーク（Inspect AIのタスク）に `inspect_swallow/*` が追加されます．
 
 ## インストール
 
-`pip install git+https://github.com/swallow-llm/inspect-swallow.git` です．  
+`pip install git+https://github.com/swallow-llm/inspect-swallow-private.git` です．  
 
 uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定してください．以下に例を示します．  
 
@@ -12,7 +13,7 @@ uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定して�
 dependencies = [..., "inspect-swallow", ...]
 
 [tool.uv.sources]
-inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow.git" }
+inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-private.git" }
 ```
 
 ## 実装予定のベンチマーク
