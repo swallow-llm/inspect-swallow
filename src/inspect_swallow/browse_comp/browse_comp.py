@@ -129,7 +129,7 @@ DEFAULT_SEARCH_PROVIDERS: list[WebSearchProvider | WebSearchProviders] = [
     {"tavily": {"include_answer": False}}
 ]
 
-DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {"tavily": {"extract_depth": "advanced"}}
+DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {"tavily": {"extract_depth": "advanced", "format": "text"}}
 
 @solver
 def browsing_solver(
