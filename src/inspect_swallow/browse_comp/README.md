@@ -67,7 +67,7 @@ You can fully control the web surfing tools.
 | `scorer_model` | `str \| dict \| Model \| None` | `None` (eval model) | Model used to score answers (see [Scorer model](#scorer-model)) |
 | `sandbox` | `str \| tuple \| None` | auto | Sandbox environment; auto-set to Docker when `web_browser` is enabled |
 | `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
-| `browsing_providers` | `dict \| None` | `{"tavily": {"extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
+| `browsing_providers` | `dict \| None` | `{"tavily": {"format": "text", "extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
 
 ### search_providers
 
