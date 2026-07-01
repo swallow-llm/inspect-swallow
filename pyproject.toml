@@ -20,6 +20,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+inspect_swallow = ["assets/*.json"]
+
 [project.scripts]
 inspect = "inspect_ai._cli.main:main"
 

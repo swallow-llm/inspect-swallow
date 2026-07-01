@@ -44,3 +44,21 @@ inspect eval inspect_swallow/browse_comp \
   --max-connections 1
 ```
 
+---
+
+# 保守運用に関する情報
+
+## OpenRouterモデル情報の更新
+
+Inspect AI では，コンテキスト長さなどのモデル情報を使う（たとえばコンテキスト圧縮）のですが，OpenRouterの場合はモデル情報を自動で取得できません．
+そこで本パッケージでは `src/inspect_swallow/assets/openrouter_model_info.json` に OpenRouter のモデル情報を保存しています．  
+パッケージをインポートする際に，Inspect AI 内部DBに未登録のモデルを自動的に登録する仕組みです．
+
+新しいモデルをOpenRouterで評価するときは，モデル情報のファイルを更新してください：
+
+```sh
+source .env
+curl -s https://openrouter.ai/api/v1/models \
+-H "Authorization: Bearer $OPENROUTER_API_KEY" \
+> src/inspect_swallow/assets/openrouter_model_info.json
+```
