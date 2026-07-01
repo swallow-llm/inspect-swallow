@@ -4,6 +4,7 @@ from typing import Any
 
 import httpx
 from tenacity import (
+    RetryError,
     retry,
     retry_if_exception,
     stop_after_attempt,
@@ -14,6 +15,7 @@ from tenacity import (
 from inspect_ai._util.content import ContentText
 from inspect_ai._util.error import PrerequisiteError
 from inspect_ai._util.httpx import httpx_should_retry, log_httpx_retry_attempt
+from inspect_ai.tool._tool import ToolError
 from inspect_ai.util._concurrency import concurrency
 
 
@@ -105,5 +107,11 @@ class BaseHttpProvider(ABC):
             return response
 
         async with concurrency(self.concurrency_key, self.max_connections):
-            response_data = (await _search()).json()
+            try:
+                response_data = (await _search()).json()
+            except RetryError as ex:
+                cause = ex.last_attempt.exception()
+                raise ToolError(
+                    f"{self.provider_name} search failed after retries: {cause}"
+                ) from ex
             return self.parse_response(response_data)
