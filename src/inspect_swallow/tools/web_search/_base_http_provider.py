@@ -112,6 +112,7 @@ class BaseHttpProvider(ABC):
             except RetryError as ex:
                 cause = ex.last_attempt.exception()
                 raise ToolError(
-                    f"{self.provider_name} search failed after retries: {cause}"
+                    f"{self.provider_name} search temporarily failed ({type(cause).__name__}). "
+                    "You may retry the search."
                 ) from ex
             return self.parse_response(response_data)
