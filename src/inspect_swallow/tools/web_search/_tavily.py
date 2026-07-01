@@ -86,7 +86,9 @@ class TavilySearchProvider(BaseHttpProvider):
                 detail = _is_query_too_long_error(ex)
                 if detail:
                     raise ToolError(detail) from ex
-            raise
+            raise ToolError(
+                f"Tavily search failed ({ex.response.status_code}): {ex.response.text}"
+            ) from ex
 
     def parse_response(self, response_data: dict[str, Any]) -> ContentText | None:
         tavily_search_response = TavilySearchResponse.model_validate(response_data)
