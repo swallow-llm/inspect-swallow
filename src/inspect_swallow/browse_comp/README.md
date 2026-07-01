@@ -13,6 +13,7 @@ We extended / enhanced BrowseComp implementation as follows:
 * Removed `solver` parameter; use `search_providers` / `browsing_providers` for customization instead.
 * Added GenerateConfig support for the scorer model (e.g., `reasoning_effort`).
 * Adjusted scorer prompt to focus on semantic equivalence rather than exact match.
+* Added `CompactionEdit` to the browsing agent to prevent context overflow on long research tasks.
 
 ## Usage
 
