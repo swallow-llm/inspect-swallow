@@ -3,8 +3,17 @@ from typing import Literal
 
 import httpx
 from pydantic import BaseModel
+from tenacity import (
+    RetryError,
+    retry,
+    retry_if_exception,
+    stop_after_attempt,
+    stop_after_delay,
+    wait_exponential_jitter,
+)
 
 from inspect_ai._util.error import PrerequisiteError
+from inspect_ai._util.httpx import httpx_should_retry, log_httpx_retry_attempt
 from inspect_ai.tool._tool import Tool, ToolError, ToolResult, tool
 
 
@@ -51,16 +60,33 @@ def tavily_extract(options: TavilyExtractOptions | dict | None = None) -> Tool:
             )
 
         async with httpx.AsyncClient(timeout=60) as client:
-            try:
+
+            @retry(
+                wait=wait_exponential_jitter(),
+                stop=stop_after_attempt(5) | stop_after_delay(60),
+                retry=retry_if_exception(httpx_should_retry),
+                before_sleep=log_httpx_retry_attempt("https://api.tavily.com/extract"),
+            )
+            async def _extract() -> httpx.Response:
                 response = await client.post(
                     "https://api.tavily.com/extract",
                     headers={"Authorization": f"Bearer {api_key}"},
                     json={"urls": url, **api_options},
                 )
                 response.raise_for_status()
+                return response
+
+            try:
+                response = await _extract()
             except httpx.HTTPStatusError as ex:
                 raise ToolError(
                     f"Tavily Extract failed ({ex.response.status_code}): {ex.response.text}"
+                ) from ex
+            except RetryError as ex:
+                cause = ex.last_attempt.exception()
+                raise ToolError(
+                    f"Tavily Extract temporarily failed ({type(cause).__name__}). "
+                    "You may retry the search."
                 ) from ex
 
         data = response.json()
