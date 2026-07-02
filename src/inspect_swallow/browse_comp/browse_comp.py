@@ -14,7 +14,7 @@ import numpy as np
 from inspect_ai import Task, task
 from inspect_ai import model as inspect_model
 from inspect_ai.agent import react, run
-from inspect_ai.model import GenerateConfig
+from inspect_ai.model import GenerateConfig, CompactionEdit
 from inspect_ai.scorer import (
     CORRECT,
     INCORRECT,
@@ -30,13 +30,12 @@ from inspect_ai.scorer import (
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_swallow.tools import BrowsingProviders, tavily_extract, web_browser, web_search
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
-from inspect_ai.util import SandboxEnvironmentType
+from inspect_ai.util import SandboxEnvironmentType, download
 
 from inspect_swallow.browse_comp.prompts import GRADER_TEMPLATE, QUERY_TEMPLATE
 from inspect_swallow.browse_comp.utils import record_to_sample
 from inspect_swallow.constants import INSPECT_SWALLOW_CACHE_PATH
 from inspect_swallow.utils import load_csv_dataset, mean_of
-from inspect_swallow.utils.download import download_and_verify
 
 BROWSE_COMP_DATASET_URL = (
     "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv"
@@ -57,7 +56,7 @@ DEFAULT_DOCKER_SANDBOX = ("docker", str(COMPOSE_FILE))
 # Sentinel to distinguish "user did not pass sandbox" from "user passed None"
 _SANDBOX_UNSET: object = object()
 
-BROWSE_COMP_VERSION = "2-A"
+BROWSE_COMP_VERSION = "3-A"
 
 SearchProviders = (
     WebSearchProvider | WebSearchProviders | list[WebSearchProvider | WebSearchProviders] | None
@@ -94,7 +93,7 @@ def browse_comp(
     else:
         _sandbox = sandbox  # type: ignore[assignment]
 
-    download_and_verify(
+    download(
         BROWSE_COMP_DATASET_URL, BROWSE_COMP_DATASET_SHA256, BROWSE_COMP_CACHE_PATH
     )
     return Task(
@@ -181,6 +180,7 @@ def browsing_solver(
         {chr(10).join(instructions)}
         Note that all the questions have a valid answer, but will likely require browsing the web."""),
         tools=tools,
+        compaction=CompactionEdit(threshold=0.9, keep_thinking_turns=1, keep_tool_uses=5, keep_tool_inputs=True)
     )
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:

@@ -54,7 +54,7 @@ Inspect AI では，コンテキスト長さなどのモデル情報を使う（
 そこで本パッケージでは `src/inspect_swallow/assets/openrouter_model_info.json` に OpenRouter のモデル情報を保存しています．  
 パッケージをインポートする際に，Inspect AI 内部DBに未登録のモデルを自動的に登録する仕組みです．
 
-新しいモデルをOpenRouterで評価するときは，モデル情報のファイルを更新してください：
+Inspect AI コンソールに "Unable to determine context window for openrouter/..." という警告が出ている場合はモデル情報が漏れています．ファイルを更新してください：
 
 ```sh
 source .env
