@@ -30,13 +30,12 @@ from inspect_ai.scorer import (
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_swallow.tools import BrowsingProviders, tavily_extract, web_browser, web_search
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
-from inspect_ai.util import SandboxEnvironmentType
+from inspect_ai.util import SandboxEnvironmentType, download
 
 from inspect_swallow.browse_comp.prompts import GRADER_TEMPLATE, QUERY_TEMPLATE
 from inspect_swallow.browse_comp.utils import record_to_sample
 from inspect_swallow.constants import INSPECT_SWALLOW_CACHE_PATH
 from inspect_swallow.utils import load_csv_dataset, mean_of
-from inspect_swallow.utils.download import download_and_verify
 
 BROWSE_COMP_DATASET_URL = (
     "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv"
@@ -94,7 +93,7 @@ def browse_comp(
     else:
         _sandbox = sandbox  # type: ignore[assignment]
 
-    download_and_verify(
+    download(
         BROWSE_COMP_DATASET_URL, BROWSE_COMP_DATASET_SHA256, BROWSE_COMP_CACHE_PATH
     )
     return Task(
