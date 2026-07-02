@@ -180,7 +180,7 @@ def browsing_solver(
         {chr(10).join(instructions)}
         Note that all the questions have a valid answer, but will likely require browsing the web."""),
         tools=tools,
-        compaction=CompactionEdit(threshold=0.9, keep_thinking_turns=1, keep_tool_uses=10, keep_tool_inputs=True)
+        compaction=CompactionEdit(threshold=0.9, keep_thinking_turns=1, keep_tool_uses=5, keep_tool_inputs=True)
     )
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
