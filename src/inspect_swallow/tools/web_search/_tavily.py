@@ -10,6 +10,12 @@ from inspect_ai.tool._tools._web_search._web_search_provider import SearchProvid
 
 from ._base_http_provider import BaseHttpProvider
 
+# Tavily's `content` field is documented as a short NLP summary/snippet, but
+# for some pages (e.g. link-farm/spam pages with no coherent body text) it can
+# come back tens of thousands of characters long. Truncate client-side as a
+# safety net against blowing up the model's context.
+DEFAULT_MAX_RESULT_CONTENT_LENGTH = 2000
+
 
 class TavilyOptions(BaseModel):
     topic: Literal["general", "news", "finance"] | None = None
@@ -34,6 +40,9 @@ class TavilyOptions(BaseModel):
     safe_search: bool | None = None
     # max_connections is not a Tavily API option, but an inspect option
     max_connections: int | None = None
+    # max_content_length is not a Tavily API option either; it caps each
+    # result's `content` field client-side (0 disables truncation)
+    max_content_length: int | None = None
 
 
 class TavilySearchResult(BaseModel):
@@ -56,12 +65,16 @@ class TavilySearchProvider(BaseHttpProvider):
     """Tavily-specific implementation of HttpSearchProvider."""
 
     def __init__(self, options: dict[str, Any] | None = None):
+        resolved_options = dict(options) if options else {}
+        self.max_content_length = resolved_options.pop(
+            "max_content_length", DEFAULT_MAX_RESULT_CONTENT_LENGTH
+        )
         super().__init__(
             env_key_name="TAVILY_API_KEY",
             api_endpoint="https://api.tavily.com/search",
             provider_name="Tavily",
             concurrency_key="tavily_web_search",
-            options=options,
+            options=resolved_options,
         )
 
     def prepare_headers(self, api_key: str) -> dict[str, str]:
@@ -101,7 +114,7 @@ class TavilySearchProvider(BaseHttpProvider):
             parts.append(f"AI answer: {tavily_search_response.answer}")
 
         results_text = "\n\n".join(
-            _format_result(i, result)
+            _format_result(i, result, self.max_content_length)
             for i, result in enumerate(tavily_search_response.results, 1)
         )
         parts.append(f"Search results:\n{results_text}")
@@ -109,12 +122,20 @@ class TavilySearchProvider(BaseHttpProvider):
         return ContentText(text="\n\n".join(parts))
 
 
-def _format_result(index: int, result: TavilySearchResult) -> str:
+def _format_result(
+    index: int, result: TavilySearchResult, max_content_length: int | None
+) -> str:
+    content = result.content
+    if max_content_length and len(content) > max_content_length:
+        content = (
+            f"{content[:max_content_length]}... "
+            f"[truncated from {len(content)} chars]"
+        )
     lines = [
         f"[{index}] {result.title}",
         f"    URL: {result.url}",
         f"    Score: {result.score:.4f}",
-        f"    Content: {result.content}",
+        f"    Content: {content}",
     ]
     if result.raw_content:
         lines.append(f"    Raw content: {result.raw_content}")
