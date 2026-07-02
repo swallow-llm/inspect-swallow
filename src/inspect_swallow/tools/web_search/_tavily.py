@@ -33,7 +33,7 @@ def strip_markdown_hyperlink(text: str) -> str:
     """Strip markdown link/image markup and bare URLs, keeping visible text.
 
     Link-farm pages often produce `content` that is mostly hyperlinks; this
-    removes that noise (and the URLs themselves) while keeping the actual prose. 
+    removes that noise (and the URLs themselves) while keeping the actual prose.
     """
     prev = None
     while prev != text:
@@ -155,12 +155,14 @@ class TavilySearchProvider(BaseHttpProvider):
 def _format_result(
     index: int, result: TavilySearchResult, max_content_length: int | None
 ) -> str:
-    content = strip_markdown_hyperlink(result.content)
+    content = result.content
     if max_content_length and len(content) > max_content_length:
-        content = (
-            f"{content[:max_content_length]}... "
-            f"[truncated from {len(content)} chars]"
-        )
+        content = strip_markdown_hyperlink(content)
+        if len(content) > max_content_length:
+            content = (
+                f"{content[:max_content_length]}... "
+                f"[truncated from {len(content)} chars]"
+            )
     lines = [
         f"[{index}] {result.title}",
         f"    URL: {result.url}",
