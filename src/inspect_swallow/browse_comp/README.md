@@ -16,6 +16,10 @@ We extended / enhanced BrowseComp implementation as follows:
 * Added `CompactionEdit` to the browsing agent to prevent context overflow on long research tasks.
 * Improved API error handling: network errors and HTTP errors from Tavily APIs are caught and returned as tool errors rather than crashing the sample.
 
+## Target Models
+
+This benchmark assumes models that have 1) a context length of at least 32k tokens, and 2) basic tool-use skills.
+
 ## Usage
 
 ### Installation
