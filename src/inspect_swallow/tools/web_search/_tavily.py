@@ -1,3 +1,4 @@
+import re
 from typing import Any, Literal
 
 import httpx
@@ -15,6 +16,35 @@ from ._base_http_provider import BaseHttpProvider
 # come back tens of thousands of characters long. Truncate client-side as a
 # safety net against blowing up the model's context.
 DEFAULT_MAX_RESULT_CONTENT_LENGTH = 2000
+
+# Matches one level of markdown image/link syntax. Text is [^\[\]]* (no nested
+# brackets) so applying this repeatedly resolves nested/malformed links
+# (e.g. `[[Video 1](url1)](url2)`, seen on some scraped pages) from the
+# innermost pair outward.
+_MD_IMAGE_RE = re.compile(r"!\[[^\[\]]*\]\([^()]*\)")
+_MD_LINK_RE = re.compile(r"\[([^\[\]]*)\]\([^()]*\)")
+_BARE_URL_RE = re.compile(r"https?://\S+")
+_EMPTY_BRACKETS_RE = re.compile(r"\(\s*\)|\[\s*\]")
+_EXTRA_WHITESPACE_RE = re.compile(r"[ \t]{2,}")
+_EXTRA_NEWLINES_RE = re.compile(r"\n{3,}")
+
+
+def strip_markdown_hyperlink(text: str) -> str:
+    """Strip markdown link/image markup and bare URLs, keeping visible text.
+
+    Link-farm pages often produce `content` that is mostly hyperlinks; this
+    removes that noise (and the URLs themselves) while keeping the actual prose. 
+    """
+    prev = None
+    while prev != text:
+        prev = text
+        text = _MD_IMAGE_RE.sub("", text)
+        text = _MD_LINK_RE.sub(r"\1", text)
+    text = _BARE_URL_RE.sub("", text)
+    text = _EMPTY_BRACKETS_RE.sub("", text)
+    text = _EXTRA_WHITESPACE_RE.sub(" ", text)
+    text = _EXTRA_NEWLINES_RE.sub("\n\n", text)
+    return text.strip()
 
 
 class TavilyOptions(BaseModel):
@@ -125,7 +155,7 @@ class TavilySearchProvider(BaseHttpProvider):
 def _format_result(
     index: int, result: TavilySearchResult, max_content_length: int | None
 ) -> str:
-    content = result.content
+    content = strip_markdown_hyperlink(result.content)
     if max_content_length and len(content) > max_content_length:
         content = (
             f"{content[:max_content_length]}... "
