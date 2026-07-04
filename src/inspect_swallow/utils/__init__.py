@@ -14,6 +14,7 @@ from inspect_swallow.utils.load_dataset import (
 )
 from inspect_swallow.utils.metrics import mean_of
 from inspect_swallow.utils.scorers import schema_tool_graded_scorer
+from inspect_swallow.utils.versioning import TaskVersion, load_eval_version
 
 __all__ = [
     "load_csv_dataset",
@@ -26,4 +27,6 @@ __all__ = [
     "force_build_or_pull_docker_image",
     "get_images_from_compose",
     "schema_tool_graded_scorer",
+    "TaskVersion",
+    "load_eval_version",
 ]

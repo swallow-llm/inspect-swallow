@@ -35,7 +35,7 @@ from inspect_ai.util import SandboxEnvironmentType, download
 from inspect_swallow.browse_comp.prompts import GRADER_TEMPLATE, QUERY_TEMPLATE
 from inspect_swallow.browse_comp.utils import record_to_sample
 from inspect_swallow.constants import INSPECT_SWALLOW_CACHE_PATH
-from inspect_swallow.utils import load_csv_dataset, mean_of
+from inspect_swallow.utils import load_csv_dataset, load_eval_version, mean_of
 
 BROWSE_COMP_DATASET_URL = (
     "https://openaipublic.blob.core.windows.net/simple-evals/browse_comp_test_set.csv"
@@ -56,7 +56,7 @@ DEFAULT_DOCKER_SANDBOX = ("docker", str(COMPOSE_FILE))
 # Sentinel to distinguish "user did not pass sandbox" from "user passed None"
 _SANDBOX_UNSET: object = object()
 
-BROWSE_COMP_VERSION = "3-A"
+EVAL_VERSION = load_eval_version(TASK_DIR)
 
 SearchProviders = (
     WebSearchProvider | WebSearchProviders | list[WebSearchProvider | WebSearchProviders] | None
@@ -106,8 +106,8 @@ def browse_comp(
         solver=_solver,
         scorer=browse_comp_scorer(scorer_model, scorer_config),
         sandbox=_sandbox,
-        version=BROWSE_COMP_VERSION,
-        metadata={"version": BROWSE_COMP_VERSION},
+        version=EVAL_VERSION.comparability_version,
+        metadata=EVAL_VERSION.to_metadata(),
     )
 
 def _resolve_scorer_model(
