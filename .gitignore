@@ -22,7 +22,7 @@ __pycache__/
 logs/
 
 # Vendor (reference only, not tracked by git)
-vendor/
+_vendor/
 
 # Debug runs
 debug/
