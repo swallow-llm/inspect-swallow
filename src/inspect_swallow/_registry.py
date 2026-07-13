@@ -1,1 +1,2 @@
 from inspect_swallow.browse_comp import browse_comp
+from inspect_swallow.swebench_pro import cais_swebenchpro
