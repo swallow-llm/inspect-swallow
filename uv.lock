@@ -1004,8 +1004,7 @@ wheels = [
 
 [[package]]
 name = "inspect-sandboxes"
-version = "0.4.0"
-source = { registry = "https://pypi.org/simple" }
+source = { editable = "vendor/inspect_sandboxes" }
 dependencies = [
     { name = "daytona-sdk" },
     { name = "e2b" },
@@ -1013,9 +1012,42 @@ dependencies = [
     { name = "modal" },
     { name = "tenacity" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c8/24/1f291290fe4dfb923898b48770e28f0aba657af79c0130fa2d8931a5e9a4/inspect_sandboxes-0.4.0.tar.gz", hash = "sha256:aa2536135c30b5f9a3580f8c5ea90626451532b0de64ba85a392a219f39a0e78", size = 49585, upload-time = "2026-06-09T10:11:19.785Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/9b/8f/bbbc53ee261025705910b5801524e3569e116c53dea8e6b98d7bdfb99705/inspect_sandboxes-0.4.0-py3-none-any.whl", hash = "sha256:cd38278535a20ca9e1979891c18da4d29e7649bcb776602ee6b89d7f91f69cfa", size = 63148, upload-time = "2026-06-09T10:11:18.456Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "daytona-sdk", specifier = ">=0.180.0" },
+    { name = "e2b", specifier = ">=2.20" },
+    { name = "inspect-ai", specifier = ">=0.3.211" },
+    { name = "modal", specifier = ">=1.3.3" },
+    { name = "tenacity", specifier = ">=9.1.4" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "griffe", specifier = ">=2" },
+    { name = "jupyter" },
+    { name = "markdown" },
+    { name = "mypy", specifier = ">=1.19.1" },
+    { name = "panflute" },
+    { name = "pre-commit" },
+    { name = "pyright" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-cov" },
+    { name = "pyyaml" },
+    { name = "quarto-cli", specifier = ">=1.9" },
+    { name = "rich" },
+    { name = "ruff" },
+    { name = "types-pyyaml" },
+]
+docs = [
+    { name = "griffe", specifier = ">=2" },
+    { name = "jupyter" },
+    { name = "markdown" },
+    { name = "panflute" },
+    { name = "pyyaml" },
+    { name = "quarto-cli", specifier = ">=1.9" },
+    { name = "rich" },
 ]
 
 [[package]]
@@ -1036,7 +1068,7 @@ requires-dist = [
     { name = "backoff" },
     { name = "daytona" },
     { name = "inspect-ai", specifier = "==0.3.241" },
-    { name = "inspect-sandboxes" },
+    { name = "inspect-sandboxes", editable = "vendor/inspect_sandboxes" },
     { name = "openai" },
     { name = "platformdirs" },
 ]
