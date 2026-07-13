@@ -56,13 +56,10 @@ docs = [
 ]
 
 [tool.hatch.version]
-source = "vcs"
-
-[tool.hatch.build.hooks.vcs]
-version-file = "src/inspect_sandboxes/_version.py"
-
-[tool.hatch.version.raw-options]
-local_scheme = "no-local-version"
+# Pinned instead of vcs: this tree is vendored via `git subtree` into
+# inspect-swallow (no nested .git, so setuptools-scm can't detect a version).
+# Not intended to be carried into an upstream PR.
+path = "src/inspect_sandboxes/_version.py"
 
 [tool.hatch.metadata]
 allow-direct-references = true

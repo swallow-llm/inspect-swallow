@@ -191,8 +191,9 @@ cython_debug/
 # Ruff stuff:
 .ruff_cache/
 
-# Auto-generated version file (hatch-vcs)
-src/inspect_sandboxes/_version.py
+# NOTE: upstream auto-generates this via hatch-vcs; this vendored subtree
+# pins it statically instead (see pyproject.toml), so it's tracked here.
+# src/inspect_sandboxes/_version.py
 
 # PyPI configuration file
 .pypirc
