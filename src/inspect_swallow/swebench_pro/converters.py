@@ -38,8 +38,8 @@ def harbor_to_compose_config(
     override_cpus: int | None = None,
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
+    override_storage_mb: int | None = None,
     auto_stop_interval_min: int | None = None,
-    disk_gb: int | None = None,
 ) -> ComposeConfig:
     """Convert Harbor task environment to Inspect ComposeConfig.
 
@@ -48,16 +48,17 @@ def harbor_to_compose_config(
         override_cpus: Override the number of CPUs for the default service.
         override_memory_mb: Override the memory (in MB) for the default service.
         override_gpus: Override the number of GPUs for the default service.
+        override_storage_mb: Override the disk size (in MB) for the default
+            service. `None` uses the task's own declared `storage_mb`. Set via
+            `x-daytona.resources.disk`, a local addition to
+            `vendor/inspect_sandboxes` (not (yet) upstream). Ignored by
+            non-Daytona sandbox providers.
         auto_stop_interval_min: Minutes of inactivity before a Daytona sandbox
             auto-stops (`x-daytona.auto_stop_interval`). `inspect_sandboxes`
             disables auto-stop by default (sandboxes never stop on their own),
             which is how orphaned sandboxes have accumulated in the past. `None`
             leaves the compose config's own setting (if any) untouched. Ignored
             by non-Daytona sandbox providers.
-        disk_gb: Daytona sandbox disk size (GiB), set via `x-daytona.resources.disk`
-            (see `vendor/inspect_sandboxes` — this key is a local addition, not
-            (yet) upstream). `None` leaves Daytona's own default (3GiB) in place.
-            Ignored by non-Daytona sandbox providers.
 
     Returns:
         ComposeConfig: The compose configuration for the task.
@@ -81,6 +82,11 @@ def harbor_to_compose_config(
 
     gpus = override_gpus if override_gpus is not None else env_config.gpus
     gpu_deploy = _create_gpu_deploy_config(gpus, env_config.gpu_types)
+
+    storage_mb = (
+        override_storage_mb if override_storage_mb is not None else env_config.storage_mb
+    )
+    disk_gb = math.ceil(storage_mb / 1024) if storage_mb else None
 
     # Use existing docker-compose.yaml if present
     if compose_yaml_path.exists():
@@ -191,8 +197,8 @@ def harbor_task_to_sample(
     override_cpus: int | None = None,
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
+    override_storage_mb: int | None = None,
     auto_stop_interval_min: int | None = None,
-    disk_gb: int | None = None,
     sample_id: str | None = None,
 ) -> Sample:
     """Convert a Harbor task to an Inspect AI Sample.
@@ -203,9 +209,9 @@ def harbor_task_to_sample(
         override_cpus: Override the number of CPUs for the environment.
         override_memory_mb: Override the memory (in MB) for the environment.
         override_gpus: Override the number of GPUs for the environment.
+        override_storage_mb: Override the disk size (in MB). See `harbor_to_compose_config`.
         auto_stop_interval_min: Minutes of inactivity before a Daytona sandbox
             auto-stops. See `harbor_to_compose_config`.
-        disk_gb: Daytona sandbox disk size (GiB). See `harbor_to_compose_config`.
         sample_id: Override the resulting ``Sample.id``. Defaults to
             ``harbor_task.name`` when ``None``. Used by the loader to
             disambiguate samples whose Harbor names collide.
@@ -218,8 +224,8 @@ def harbor_task_to_sample(
         override_cpus=override_cpus,
         override_memory_mb=override_memory_mb,
         override_gpus=override_gpus,
+        override_storage_mb=override_storage_mb,
         auto_stop_interval_min=auto_stop_interval_min,
-        disk_gb=disk_gb,
     )
 
     metadata: dict[str, Any] = {

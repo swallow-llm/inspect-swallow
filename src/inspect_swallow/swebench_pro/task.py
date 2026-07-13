@@ -9,7 +9,6 @@ forking harbor or inspect_sandboxes. See PLAN.md for the full rationale.
 """
 
 import hashlib
-import math
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -32,13 +31,6 @@ PACKAGE_NAME = "cais/swebenchpro"
 # enable_daytona_sandbox_auto_stop.py in swallow-evaluation-agentic-private.
 DEFAULT_AUTO_STOP_INTERVAL_MIN = 60
 
-# cais/swebenchpro's anti-exploitation scoring step restores the original git
-# history on top of the checked-out repo, which can exceed the task's own
-# declared storage_mb (observed on gravitational/teleport, which declares
-# 10GB but needs more). Applied when min_disk_gb isn't given explicitly.
-DEFAULT_DISK_SAFETY_MULTIPLIER = 2.0
-DEFAULT_FALLBACK_DISK_GB = 20
-
 
 @task
 def cais_swebenchpro(
@@ -51,7 +43,7 @@ def cais_swebenchpro(
     override_cpus: int | None = None,
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
-    min_disk_gb: int | None = None,
+    override_storage_mb: int | None = None,
     auto_stop_interval_min: int | None = DEFAULT_AUTO_STOP_INTERVAL_MIN,
 ) -> Task:
     """SWE-bench Pro with anti-exploitation (git history isolation + GitHub network blocking).
@@ -68,15 +60,14 @@ def cais_swebenchpro(
         override_cpus: Override the number of CPUs for the environment.
         override_memory_mb: Override the memory (in MB) for the environment.
         override_gpus: Override the number of GPUs for the environment.
-        min_disk_gb: Fixed Daytona sandbox disk size (GiB) for every sample.
-            `None` (default) derives it per-sample instead, from the task's
-            declared `storage_mb` (`ceil(storage_mb / 1024 * 2.0)`, floored at
-            20GB) — see `_target_disk_gb`. Set via `x-daytona.resources.disk`,
-            a local addition to `vendor/inspect_sandboxes` (not upstream: the
-            stock package never forwards disk size at all, so every Daytona
-            sandbox silently gets Daytona's 3GiB default regardless of what
-            the task requires — see PLAN.md). Only relevant for
-            `sandbox_env_name="daytona"`.
+        override_storage_mb: Override the disk size (in MB) for the environment.
+            `None` (default) uses the task's own declared `storage_mb` — the
+            same convention as `override_cpus`/`override_memory_mb`/`override_gpus`.
+            Set via `x-daytona.resources.disk`, a local addition to
+            `vendor/inspect_sandboxes` (not upstream: the stock package never
+            forwards disk size at all, so every Daytona sandbox silently gets
+            Daytona's 3GiB default regardless of what the task requires — see
+            PLAN.md). Only relevant for `sandbox_env_name="daytona"`.
         auto_stop_interval_min: Minutes of Daytona sandbox inactivity before
             it auto-stops. `inspect_sandboxes` disables this by default,
             which is how orphaned sandboxes have accumulated in the past.
@@ -101,8 +92,8 @@ def cais_swebenchpro(
             override_cpus=override_cpus,
             override_memory_mb=override_memory_mb,
             override_gpus=override_gpus,
+            override_storage_mb=override_storage_mb,
             auto_stop_interval_min=auto_stop_interval_min,
-            disk_gb=_target_disk_gb(ht, min_disk_gb),
             sample_id=sid,
         )
         for ht, sid in zip(harbor_task_objects, sample_ids, strict=True)
@@ -116,19 +107,6 @@ def cais_swebenchpro(
         ),
         scorer=harbor_scorer(),
     )
-
-
-def _target_disk_gb(harbor_task: HarborTask, min_disk_gb: int | None) -> int:
-    """Daytona sandbox disk size (GiB) to request for this task."""
-    if min_disk_gb is not None:
-        return min_disk_gb
-    storage_mb = harbor_task.config.environment.storage_mb
-    if storage_mb:
-        return max(
-            DEFAULT_FALLBACK_DISK_GB,
-            math.ceil(storage_mb / 1024 * DEFAULT_DISK_SAFETY_MULTIPLIER),
-        )
-    return DEFAULT_FALLBACK_DISK_GB
 
 
 def load_cais_swebenchpro_tasks(

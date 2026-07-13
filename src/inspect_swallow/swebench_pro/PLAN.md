@@ -86,11 +86,11 @@ Task(
 
 - `pyproject.toml`: `harbor` に加え、`[tool.uv.sources]` で `inspect-sandboxes` を `vendor/inspect_sandboxes` の editable path に切り替え。
 - `vendor/inspect_sandboxes/src/inspect_sandboxes/daytona/{_compose.py,_dind_env.py}`: `Resources(...)` 構築時に `disk=resources_override.get("disk")` を追加。`docs/daytona.qmd` も更新。
-- `converters.py`: `harbor_to_compose_config()`/`harbor_task_to_sample()` に `disk_gb` を追加。`_with_daytona_extensions()` で `x-daytona.resources` に cpu/memory も一緒に詰め直す(上書きされて消えないように)。
-- `task.py`: `_target_disk_gb()` でタスクごとに disk サイズを算出(`min_disk_gb` 明示時はそれを使用、それ以外は `storage_mb` から `ceil(storage_mb/1024 * 2.0)`、下限20GB)。solver チェインは(resize が不要になったので)`react()` のみに戻した。
+- `converters.py`: `harbor_to_compose_config()`/`harbor_task_to_sample()` に `override_storage_mb` を追加 — **`override_cpus`/`override_memory_mb`/`override_gpus` と完全に同じパターン**(`None` なら `env_config.storage_mb` をそのまま使い、指定があればそれで上書き)。`_with_daytona_extensions()` で `x-daytona.resources` に cpu/memory も一緒に詰め直す(上書きされて消えないように)。
+- `task.py`: 独自の安全率・下限値ロジック(`_target_disk_gb()`, 2倍の safety multiplier, 20GB フロア)は**削除した**。cais/swebenchpro の 731 タスク全件で `storage_mb`(=10240)・`cpus`(=1)・`memory_mb`(=4096)・`gpus`(=0) が完全に同一であることを確認した上で、「disk 不足で teleport が落ちた」原因は disk 転送自体が壊れていたこと(常に3GiBだった)であって、宣言通りの10GBそのものが不足しているという証拠は無いと判断。cpu/memory/gpu と対称に、harbor の宣言値をそのまま尊重し、`override_storage_mb` を上書き用のエスケープハッチとして残すのみにした。10GBで実際に足りないと判明すれば `override_storage_mb` で上書きするか、task 側の `storage_mb` 宣言が過小という報告にする方が筋が通る。solver チェインは(resize が不要になったので)`react()` のみに戻した。
 - ついでに **cpu/memory/gpu は既存の `override_cpus`/`override_memory_mb`/`override_gpus` で(Phase 1 の複製時点から)カスタマイズ可能**であることを確認した(追加実装不要)。
 - **auto-stop-interval**: `x-daytona.auto_stop_interval` として書き込み。`cais_swebenchpro()` のデフォルトは 60分(`swallow-evaluation-agentic-private` の `enable_daytona_sandbox_auto_stop.py` が事後的に当てていたのと同じ値)。これにより同スクリプトのような事後クリーンアップ運用が本来不要になるはず。
-- 静的検証: `cais_swebenchpro(n_tasks=1)` で `Sample.sandbox.config.extensions` に `x-daytona.resources` が正しく載ること、`inspect_sandboxes.daytona._compose.create_single_service_params()`(実際に `sample_init()` が呼ぶ関数そのもの)に通しても `CreateSandboxFromImageParams.resources == Resources(cpu=1, memory=6, disk=20, gpu=None, gpu_type=None)` になることを確認済み(`gravitational/teleport` インスタンスで検証)。
+- 静的検証: `cais_swebenchpro(n_tasks=1)` で `Sample.sandbox.config.extensions` に `x-daytona.resources == {"cpu": 1, "memory": 6, "disk": 10}` が正しく載ること(`override_storage_mb=30720` 指定時は `disk: 30` になること)を確認済み。`inspect_sandboxes.daytona._compose.create_single_service_params()`(実際に `sample_init()` が呼ぶ関数そのもの)に通しても同じ形の `Resources` になることを確認済み(`gravitational/teleport` インスタンスで検証)。
 - **未検証**: 実際に Daytona 上で Dockerfile をビルドしてサンドボックスを作成し、`disk` が本当に反映されるか(コストのかかる実処理のため未実施)。同じ `create_single_service_params()` の出力形は、軽量イメージでの直接検証(`disk=10` 指定 → 実際に `disk=10`)で確認済みの形と一致するため、動作する可能性は高いと見ている。ユーザーの手動確認待ち。
 
 ### Phase 3: mini-SWE-agent 化
@@ -137,4 +137,5 @@ Task(
 
 ## オープンな論点
 
-- `min_disk_gb` のデフォルト値をタスクごとに `task.toml` の `storage_mb` から動的に決めるか、固定値にするか。
+- (解決済み)`min_disk_gb` の動的算出 vs 固定値 → cais/swebenchpro 全731タスクの `storage_mb`/`cpus`/`memory_mb`/`gpus` が完全に同一(バラつき無し)と判明したため、独自の安全率ロジックは不要と判断し削除。`override_storage_mb` で cpu/memory/gpu と対称なシンプルな上書きのみにした。
+- `inspect_sandboxes` の `x-daytona.resources` を「丸ごと置き換え」ではなく「部分マージ」にする修正(`_with_daytona_extensions()` の簡略化につながる、cpu/memory を disk と一緒に詰め直す必要がなくなる)は今後の TODO。upstream にも出す価値がある独立した bug fix。
