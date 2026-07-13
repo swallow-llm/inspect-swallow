@@ -30,6 +30,8 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 1. `src/inspect_swallow`直下に、フォルダを追加してその中に`Task`,`Solver`,`Scorer`等を追加していく。
 2. `src/inspect_swallow/_registry.py`で追加したベンチマークを登録
 
+実装ガイドも参照してください．Ref. [ベンチマーク実装ガイド](./DEVELOPMENT_GUIDE.md)
+
 ## 各ベンチマーク評価コマンド実行例
 
 ### browse_comp
