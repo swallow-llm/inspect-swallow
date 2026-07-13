@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  release-please:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: meridianlabs-ai/actions/.github/workflows/release-please-python.yml@v1
+    with:
+      approvers: "alexandraabbas jjallaire dragonstyle"
+    secrets: inherit
+
+  # Publish stays in-repo (PyPI trusted publishing can't run from a cross-repo
+  # reusable workflow; keeping it here leaves the trusted-publisher config for
+  # workflow release.yaml unchanged).
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Required for OIDC/trusted publishing
+    environment:
+      name: pypi
+      url: https://pypi.org/p/inspect-sandboxes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Display version
+        run: |
+          echo "Version: $(git describe --tags --always)"
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip build
+      - name: Build package
+        run: |
+          python -m build
+      - name: List built packages
+        run: ls -lh dist/
+      - name: Publish package distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
