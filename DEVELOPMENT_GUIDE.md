@@ -1,7 +1,7 @@
 # ベンチマーク実装ガイド
 
-本文書では，Inspect Swallow にベンチマークを実装する際のガイドラインを説明する．  
-このガイドラインに従って実装することを推奨する．
+本文書では，Inspect Swallow にベンチマークを実装する，ベンチマークを更新するときのガイドラインを説明する．  
+このガイドラインに従って作業することを推奨する．
 
 ## 依存関係を簡潔に保つ
 
@@ -25,7 +25,8 @@ inspect-evals, inspect-harborの実装を改変する場合は，独立して動
 
 ## メタ情報を書く
 
-`eval.yaml` に，メタ情報を書いてください．Ref. [README](./src/inspect_swallow/browse_comp/)  
+`eval.yaml` にメタ情報を書いて，タスクの `metadata` に渡してください．
+Ref. [README](./src/inspect_swallow/browse_comp/)  
 
 ## カスタマイズ可能にする
 
@@ -38,9 +39,21 @@ inspect-evals, inspect-harborの実装を改変する場合は，独立して動
 BrowseComp はWebブラウジングツールの挙動を `search_providers, browsing_providers` 引数で完全にカスタマイズ可能にしています．
 これらの引数を省略した場合は，デフォルト値になっている推奨設定が適用されます．
 
-## バージョン番号をつける
+## ベンチマークにバージョン番号をつける
 
 Inspect Evals の命名規則に従って `2-C` のようなバージョン番号をつけてください．Ref. [Task Versioning](https://github.com/UKGovernmentBEIS/inspect_evals/blob/main/TASK_VERSIONING.md)
+バージョン番号は `eval.yaml` に書くことを推奨します．
+
+## パッケージのバージョンを更新する
+
+`pyproject.toml` を編集して inspect-swallow パッケージのバージョンを更新してください．  
+ベンチマークを追加または更新したときは，それぞれ 0.1 および 0.01 を加算してください．
+
+## レビューを受ける
+
+Pull Request を出して，AI (Codex, Copilot, Claudeいずれか) および，可能ならば人間のレビューを受けてください．
+PRには，追加・変更したベンチマークの概要および，もしあれば動作検証の結果を掲載してください．  
+PRには概要が書いてあればよく，仕様などの詳細はベンチマークのREADMEを参照せよ，でよいです．
 
 ## AI を活用する
 
