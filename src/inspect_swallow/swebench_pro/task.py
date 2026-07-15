@@ -123,7 +123,14 @@ def cais_swebenchpro(
 
     return Task(
         dataset=samples,
-        solver=mini_swe_agent(compaction=CompactionSummary()),
+        solver=mini_swe_agent(
+            compaction=CompactionSummary(),
+            # In-sandbox cost tracking can never price our models (the bridge
+            # exposes them as "openai/inspect", and we also eval self-hosted
+            # models absent from litellm's price map) and would raise on the
+            # first model call. Inspect tracks usage itself.
+            env={"MSWEA_COST_TRACKING": "ignore_errors"},
+        ),
         scorer=harbor_scorer(),
     )
 
