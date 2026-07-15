@@ -105,7 +105,7 @@ async def reap_zombie_sandboxes(
     names: list[str],
     *,
     ceiling_sec: float = 1500,
-    poll_sec: float = 30,
+    poll_sec: float = 60,
 ) -> list[str]:
     """Delete zombie sandboxes, retrying each until deletion actually succeeds.
 
