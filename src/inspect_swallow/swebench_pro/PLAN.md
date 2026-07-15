@@ -134,7 +134,7 @@ Task(
    - 症状: `cais/instance_future-architect__vuls-edb324c3...` の sandbox 作成が、ビルドログ最終ステップ `exporting to image` で毎回ハング(2026-07-14〜15 に5回連続再現)。15〜20分後にサーバー側 watchdog が ERROR 化。さらに既存のリトライ(`exec_retry`)は同じ params(=同じ名前)で再試行するため、CREATING のまま居座るゾンビと衝突して `DaytonaConflictError: already exists` で全滅していた。
    - 原因調査: 名前長(74文字)・イメージサイズ(1.42GB)・Dockerfile 内容は、成功する兄弟タスク(`vuls-407407d3...`、同じ名前長・1.39GB・構造同一の Dockerfile)との対照で全て棄却。7/13 には同タスクが正常起動していたことも eval ログで確認。対照実験で (a) 別タスクは 2.3 秒で起動(=Daytona はビルド済みイメージを digest キーでサーバー側キャッシュしている)、(b) 同一内容の Dockerfile に no-op レイヤーを 1 行足して digest を変えると 64.6 秒で正常ビルド、を確認。→ **結論: 7/14 の一時障害時に、この Dockerfile の digest にキーされたサーバー側ビルド状態が汚染され、以降同じ digest のビルドが決定論的に同じ汚染に当たっていた**(タスク固有の問題ではない)。
    - 修正: `vendor/inspect_sandboxes` の `create_sandbox()`(`daytona/_sandbox_utils.py`)を respin 型リトライに変更 — 失敗時に (1) ゾンビ sandbox を best-effort 削除、(2) 名前の hex サフィックスを再生成(Conflict 回避)、(3) Dockerfile ビルドの場合は `Image.run_commands()` で no-op レイヤーを追加して digest を変更、してから再試行(最大3回)。実機の汚染 Dockerfile での E2E 検証済み: attempt 1 タイムアウト → respin → attempt 2 が 72 秒で成功。
-   - 備考: 通常時は digest 無改変なのでサーバー側キャッシュ(2〜3秒起動)をフル活用できる。汚染 digest はサーバー側に残るため、次の run も最初の 1 attempt 分(create timeout まで)は待たされてから自己回復する。これも無くす「汚染リストの永続化 + タスク構築時 pre-bump」は未実装(必要になったら検討)。名前 respin + ゾンビ掃除の部分は upstream PR 候補。Daytona サポートには 7/14 に報告済み。
+   - 備考: 通常時は digest 無改変なのでサーバー側キャッシュ(2〜3秒起動)をフル活用できる。汚染 digest はサーバー側に残るため、汚染が解消されるまで各 run の最初の 1 attempt 分(create timeout まで)は待たされてから自己回復する(最大2 attempt で有界)。これも無くす「respin 結果のローカル永続化」は実装したうえで**却下・破棄した** — 評価の作業担当者は複数人・複数マシンで、Daytona 組織だけが共有されるため、マシンローカルのキャッシュは自分の環境しか治さず解決策にならない。共有状態なしの現設計を最終形とする。名前 respin + ゾンビ掃除の部分は upstream PR 候補。Daytona サポートには 7/14 に報告済み。
 
 ### Phase 5: ドキュメント整備
 
