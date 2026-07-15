@@ -11,7 +11,8 @@ dependencies = [
     "openai",
     "platformdirs",
     "daytona",
-    "backoff"
+    "backoff",
+    "inspect-swe>=0.2.63",
 ]
 
 [tool.uv.sources]

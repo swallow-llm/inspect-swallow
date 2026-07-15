@@ -93,11 +93,15 @@ Task(
 - 静的検証: `cais_swebenchpro(n_tasks=1)` で `Sample.sandbox.config.extensions` に `x-daytona.resources == {"cpu": 1, "memory": 6, "disk": 10}` が正しく載ること(`override_storage_mb=30720` 指定時は `disk: 30` になること)を確認済み。`inspect_sandboxes.daytona._compose.create_single_service_params()`(実際に `sample_init()` が呼ぶ関数そのもの)に通しても同じ形の `Resources` になることを確認済み(`gravitational/teleport` インスタンスで検証)。
 - **未検証**: 実際に Daytona 上で Dockerfile をビルドしてサンドボックスを作成し、`disk` が本当に反映されるか(コストのかかる実処理のため未実施)。同じ `create_single_service_params()` の出力形は、軽量イメージでの直接検証(`disk=10` 指定 → 実際に `disk=10`)で確認済みの形と一致するため、動作する可能性は高いと見ている。ユーザーの手動確認待ち。
 
-### Phase 3: mini-SWE-agent 化
+### Phase 3: mini-SWE-agent 化 — 完了
 
 [`inspect_swe`](https://meridianlabs-ai.github.io/inspect_swe/) パッケージが Mini SWE Agent を公式にラップした solver を提供しているため、自前実装はせずこれを使う。
 
 - `pyproject.toml` に `inspect-swe` を依存関係として追加。
+- `task.py` の `solver=react(tools=[bash, python, update_plan], compaction=CompactionEdit())` を `solver=mini_swe_agent(compaction=CompactionSummary())` に置き換え。`bash`/`python`/`update_plan`/`react`/`CompactionEdit` の import は不要になり削除。
+- ネットワーク遮断との衝突懸念(下記)は解消済みと確認: cais/swebenchpro の task.toml は `allow_internet = true` で、遮断は entrypoint.sh による GitHub 系ホストのみの `/etc/hosts` null-route。PyPI 経由の `version="stable"` インストールは妨げられない。
+- compaction 戦略の選定: Inspect AI 公式ドキュメント(`references/inspect_ai_compaction.md`)は `CompactionAuto`(native 対応モデルはネイティブ圧縮、非対応モデルは summary にフォールバック)を「ほとんどのユースケースで推奨されるデフォルト」としている。しかし本タスクは**複数モデルを比較するベンチマーク**であり、`CompactionAuto` はモデルのプロバイダによって圧縮メカニズム(native か summary か)が変わってしまい、スコア差がコーディング能力由来か圧縮方式由来か区別できなくなる公平性の問題がある。よって全モデル共通で `CompactionSummary()` に固定した(Edit/Trim は長い探索 trajectory で情報を失いやすいため不採用。ドキュメントも「Edit and trim compaction are good for short or medium horizon tasks」と位置づけている)。
+- 動作確認: `cais_swebenchpro(n_tasks=1)` で Task 構築・solver 差し替えを確認済み。実際の sandbox 実行(mini-swe-agent 本体のダウンロード含む)による E2E は未実施 — 次回の eval 実行時に確認する。
 - import・使い方(公式ドキュメント確認済み):
   ```python
   from inspect_swe import mini_swe_agent
