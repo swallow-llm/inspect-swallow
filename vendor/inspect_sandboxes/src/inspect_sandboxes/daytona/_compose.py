@@ -85,15 +85,36 @@ def create_single_service_params(
             disk=resources_override.get("disk"),
         )
 
+    # x-daytona.prebuild_commands: extra RUN layers appended to Dockerfile builds.
+    # These execute at image-build time (before the runtime entrypoint applies),
+    # so they can e.g. fetch tooling that the running container blocks.
+    prebuild_commands = sandbox_params.pop("prebuild_commands", None)
+
     # x-daytona.snapshot: use pre-built snapshot instead of building from image
     snapshot = sandbox_params.pop("snapshot", None)
     if snapshot:
+        if prebuild_commands:
+            warn_once(
+                logger,
+                "Ignoring x-daytona.prebuild_commands: not applicable when "
+                "creating from a snapshot (x-daytona.snapshot).",
+            )
         return CreateSandboxFromSnapshotParams(
             snapshot=snapshot,
             name=name,
             labels=merged_labels,
             **sandbox_params,
         )
+
+    if prebuild_commands:
+        if isinstance(image, Image):
+            image = image.run_commands(*prebuild_commands)
+        else:
+            warn_once(
+                logger,
+                "Ignoring x-daytona.prebuild_commands: only applicable to "
+                "Dockerfile builds (service specifies a prebuilt 'image').",
+            )
 
     return CreateSandboxFromImageParams(
         image=image,
@@ -206,6 +227,12 @@ def apply_daytona_extensions(
             cpu/memory, which can come from ``deploy.resources``/``mem_limit``)
             so it can only be set this way. For DinD, overrides the per-service
             aggregation.
+        - prebuild_commands (list[str]): Extra shell commands appended as RUN
+            layers to Dockerfile builds (single-service only). They execute at
+            image-build time — before any runtime entrypoint restrictions
+            apply — so they can e.g. pre-fetch tooling the running container
+            can't reach. Ignored (with a warning) for prebuilt images and
+            snapshot-based creates.
         - volumes: Not yet supported.
 
     Args:
@@ -227,6 +254,7 @@ def apply_daytona_extensions(
         "labels",
         "snapshot",
         "resources",
+        "prebuild_commands",
     ]
 
     for key in simple_keys:
