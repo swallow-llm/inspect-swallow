@@ -26,3 +26,8 @@ _vendor/
 
 # Debug runs
 debug/
+
+# Coding agents
+.agents/
+skills-lock.json
+
