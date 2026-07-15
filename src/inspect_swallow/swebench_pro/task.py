@@ -44,6 +44,7 @@ def cais_swebenchpro(
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
     override_storage_mb: int | None = None,
+    override_build_timeout_sec: float | None = None,
     auto_stop_interval_min: int | None = DEFAULT_AUTO_STOP_INTERVAL_MIN,
 ) -> Task:
     """SWE-bench Pro with anti-exploitation (git history isolation + GitHub network blocking).
@@ -68,6 +69,10 @@ def cais_swebenchpro(
             forwards disk size at all, so every Daytona sandbox silently gets
             Daytona's 3GiB default regardless of what the task requires — see
             PLAN.md). Only relevant for `sandbox_env_name="daytona"`.
+        override_build_timeout_sec: Override the seconds Daytona is given to
+            build/start the sandbox. `None` (default) uses the task's own
+            declared `build_timeout_sec`. Only relevant for
+            `sandbox_env_name="daytona"`.
         auto_stop_interval_min: Minutes of Daytona sandbox inactivity before
             it auto-stops. `inspect_sandboxes` disables this by default,
             which is how orphaned sandboxes have accumulated in the past.
@@ -93,6 +98,7 @@ def cais_swebenchpro(
             override_memory_mb=override_memory_mb,
             override_gpus=override_gpus,
             override_storage_mb=override_storage_mb,
+            override_build_timeout_sec=override_build_timeout_sec,
             auto_stop_interval_min=auto_stop_interval_min,
             sample_id=sid,
         )

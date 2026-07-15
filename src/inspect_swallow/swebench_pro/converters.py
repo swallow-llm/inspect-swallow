@@ -39,6 +39,7 @@ def harbor_to_compose_config(
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
     override_storage_mb: int | None = None,
+    override_build_timeout_sec: float | None = None,
     auto_stop_interval_min: int | None = None,
 ) -> ComposeConfig:
     """Convert Harbor task environment to Inspect ComposeConfig.
@@ -53,6 +54,9 @@ def harbor_to_compose_config(
             `x-daytona.resources.disk`, a local addition to
             `vendor/inspect_sandboxes` (not (yet) upstream). Ignored by
             non-Daytona sandbox providers.
+        override_build_timeout_sec: Override the seconds Daytona is given to
+            build/start the sandbox. `None` uses the task's own declared
+            `build_timeout_sec`. Ignored by non-Daytona sandbox providers.
         auto_stop_interval_min: Minutes of inactivity before a Daytona sandbox
             auto-stops (`x-daytona.auto_stop_interval`). `inspect_sandboxes`
             disables auto-stop by default (sandboxes never stop on their own),
@@ -88,6 +92,12 @@ def harbor_to_compose_config(
     )
     disk_gb = math.ceil(storage_mb / 1024) if storage_mb else None
 
+    build_timeout_sec = (
+        override_build_timeout_sec
+        if override_build_timeout_sec is not None
+        else env_config.build_timeout_sec
+    )
+
     # Use existing docker-compose.yaml if present
     if compose_yaml_path.exists():
         with open(compose_yaml_path, encoding="utf-8") as f:
@@ -119,7 +129,12 @@ def harbor_to_compose_config(
                     )
 
         return _with_daytona_extensions(
-            compose_config, auto_stop_interval_min, disk_gb, cpus, memory_mb
+            compose_config,
+            auto_stop_interval_min,
+            disk_gb,
+            cpus,
+            memory_mb,
+            build_timeout_sec,
         )
     else:
         # Build programmatically from Dockerfile or docker_image.
@@ -157,6 +172,7 @@ def harbor_to_compose_config(
             disk_gb,
             cpus,
             memory_mb,
+            build_timeout_sec,
         )
 
 
@@ -166,8 +182,9 @@ def _with_daytona_extensions(
     disk_gb: int | None,
     cpus: float,
     memory_mb: int,
+    build_timeout_sec: float | None,
 ) -> ComposeConfig:
-    """Set `x-daytona.auto_stop_interval`/`resources.disk`, preserving other x-daytona keys.
+    """Set `x-daytona.auto_stop_interval`/`resources.disk`/`timeout`, preserving other x-daytona keys.
 
     Note: `inspect_sandboxes`' `x-daytona.resources` (once set) *replaces* the
     whole `Resources` object rather than merging with the one derived from the
@@ -175,7 +192,7 @@ def _with_daytona_extensions(
     also carry the already-computed `cpus`/`memory_mb` into `resources`, or
     they'd silently reset to Daytona's own defaults.
     """
-    if auto_stop_interval_min is None and disk_gb is None:
+    if auto_stop_interval_min is None and disk_gb is None and build_timeout_sec is None:
         return compose_config
     x_daytona = {**compose_config.extensions.get("x-daytona", {})}
     if auto_stop_interval_min is not None:
@@ -187,6 +204,8 @@ def _with_daytona_extensions(
             "memory": max(1, math.ceil(memory_mb / 1024)),
             "disk": disk_gb,
         }
+    if build_timeout_sec is not None:
+        x_daytona["timeout"] = build_timeout_sec
     setattr(compose_config, "x-daytona", x_daytona)
     return compose_config
 
@@ -198,6 +217,7 @@ def harbor_task_to_sample(
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
     override_storage_mb: int | None = None,
+    override_build_timeout_sec: float | None = None,
     auto_stop_interval_min: int | None = None,
     sample_id: str | None = None,
 ) -> Sample:
@@ -210,6 +230,8 @@ def harbor_task_to_sample(
         override_memory_mb: Override the memory (in MB) for the environment.
         override_gpus: Override the number of GPUs for the environment.
         override_storage_mb: Override the disk size (in MB). See `harbor_to_compose_config`.
+        override_build_timeout_sec: Override the Daytona build/start timeout
+            (seconds). See `harbor_to_compose_config`.
         auto_stop_interval_min: Minutes of inactivity before a Daytona sandbox
             auto-stops. See `harbor_to_compose_config`.
         sample_id: Override the resulting ``Sample.id``. Defaults to
@@ -225,6 +247,7 @@ def harbor_task_to_sample(
         override_memory_mb=override_memory_mb,
         override_gpus=override_gpus,
         override_storage_mb=override_storage_mb,
+        override_build_timeout_sec=override_build_timeout_sec,
         auto_stop_interval_min=auto_stop_interval_min,
     )
 
