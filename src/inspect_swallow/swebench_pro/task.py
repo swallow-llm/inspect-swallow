@@ -18,12 +18,13 @@ from harbor.models.task.task import Task as HarborTask
 from harbor.tasks.client import TaskClient
 from inspect_ai import Task, task
 from inspect_ai._util._async import run_coroutine
-from inspect_ai.agent import react
 from inspect_ai.model import CompactionSummary
-from inspect_ai.tool import bash, python, update_plan
 
 from inspect_swallow.swebench_pro.converters import harbor_task_to_sample
 from inspect_swallow.swebench_pro.scorer import harbor_scorer
+from inspect_swallow.swebench_pro.solvers import (
+    swe_bench_agent_with_inspect_tool_support,
+)
 
 PACKAGE_NAME = "cais/swebenchpro"
 
@@ -107,8 +108,7 @@ def cais_swebenchpro(
 
     return Task(
         dataset=samples,
-        solver=react(
-            tools=[bash(timeout=300), python(timeout=300), update_plan()],
+        solver=swe_bench_agent_with_inspect_tool_support(
             compaction=CompactionSummary(),
         ),
         scorer=harbor_scorer(),

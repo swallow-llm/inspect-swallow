@@ -93,7 +93,34 @@ Task(
 - 静的検証: `cais_swebenchpro(n_tasks=1)` で `Sample.sandbox.config.extensions` に `x-daytona.resources == {"cpu": 1, "memory": 6, "disk": 10}` が正しく載ること(`override_storage_mb=30720` 指定時は `disk: 30` になること)を確認済み。`inspect_sandboxes.daytona._compose.create_single_service_params()`(実際に `sample_init()` が呼ぶ関数そのもの)に通しても同じ形の `Resources` になることを確認済み(`gravitational/teleport` インスタンスで検証)。
 - **未検証**: 実際に Daytona 上で Dockerfile をビルドしてサンドボックスを作成し、`disk` が本当に反映されるか(コストのかかる実処理のため未実施)。同じ `create_single_service_params()` の出力形は、軽量イメージでの直接検証(`disk=10` 指定 → 実際に `disk=10`)で確認済みの形と一致するため、動作する可能性は高いと見ている。ユーザーの手動確認待ち。
 
-### Phase 3: mini-SWE-agent 化 — 完了
+### Phase 3: mini-SWE-agent 化 — 実装・検証まで完了したが**断念**、react (inspect_evals 仕様) へ移行
+
+**最終結果 (2026-07-16)**: mini-swe-agent (inspect_swe) は撤去し、solver を
+inspect_evals/swe_bench のデフォルト `swe_bench_agent_with_inspect_tool_support`
+(react + python/bash_session/text_editor)の複製(`solvers.py`、複製元 commit 6ddf0254、
+`compaction` パラメータのみ追加)に差し替えた。断念の理由:
+
+- サードパーティ製 CLI を 731 種の雑多なイメージへ実行時インストールする方式は、イメージの
+  多様性の数だけ地雷がある。実際に3連続で障害: (1) python3.11 が無いイメージで uv が
+  GitHub(遮断済み)へフェッチ、(2) litellm のコスト計算がブリッジモデル名で必ず失敗、
+  (3) Alpine (musl) イメージで wheel 解決不能 — inspect_swe が `--platform musllinux_1_1` を
+  単一指定するが、fastuuid(1_1 の wheel のみ)と tiktoken>=0.8(1_2 のみ)が混在し原理的に
+  解決不能(複数 `--platform` 指定で解決することはホストで検証済み、upstream 報告候補)。
+  (3) の修正には inspect_swe のプライベートキャッシュへの事前充填ハックが必要と判明した時点で
+  移行を決断。
+- 対して react + inspect-sandbox-tools 方式は sandbox 内インストールが存在しない。
+  bash_session/text_editor を支える `inspect-sandbox-tools` は自己完結 static バイナリで、
+  ホストが S3 から取得し write_file で注入(musl 専用ビルドも公式に存在)。7/13 の react run
+  では Alpine の teleport 含む全 20 タスクで動作実績あり。
+- 比較可能性: cais 版は anti-exploitation 改変の時点で公開リーダーボードとの直接比較は
+  既に不成立。本来の目的(複数モデルの同一スキャフォールド比較)は react で満たせる。
+- mini-swe-agent 固有の修正(python3.11 prebuild 配線、`MSWEA_COST_TRACKING`)は revert
+  (`a35ee0b`)。vendor の `x-daytona.prebuild_commands` 拡張と `converters.py` の
+  `daytona_prebuild_commands` パラメータは汎用機能として残置。prebuild レイヤーが消えたことで
+  digest は 7/13 時点に戻る(vuls-edb324c3 は汚染 digest に再度当たるが respin が自己回復)。
+- `CompactionSummary` は維持(モデル間公平性の論拠は solver に依存しない)。
+
+以下は断念までの実装記録(再発時・upstream 報告用に保持):
 
 [`inspect_swe`](https://meridianlabs-ai.github.io/inspect_swe/) パッケージが Mini SWE Agent を公式にラップした solver を提供しているため、自前実装はせずこれを使う。
 
