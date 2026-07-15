@@ -63,21 +63,12 @@ def cais_swebenchpro(
         override_memory_mb: Override the memory (in MB) for the environment.
         override_gpus: Override the number of GPUs for the environment.
         override_storage_mb: Override the disk size (in MB) for the environment.
-            `None` (default) uses the task's own declared `storage_mb` — the
-            same convention as `override_cpus`/`override_memory_mb`/`override_gpus`.
-            Set via `x-daytona.resources.disk`, a local addition to
-            `vendor/inspect_sandboxes` (not upstream: the stock package never
-            forwards disk size at all, so every Daytona sandbox silently gets
-            Daytona's 3GiB default regardless of what the task requires — see
-            PLAN.md). Only relevant for `sandbox_env_name="daytona"`.
+            `None` (default) uses the task's own declared `storage_mb`. Only relevant for daytona sandbox.
         override_build_timeout_sec: Override the seconds Daytona is given to
             build/start the sandbox. `None` (default) uses the task's own
-            declared `build_timeout_sec`. Only relevant for
-            `sandbox_env_name="daytona"`.
+            declared `build_timeout_sec`. Only relevant for daytona sandbox.
         auto_stop_interval_min: Minutes of Daytona sandbox inactivity before
-            it auto-stops. `inspect_sandboxes` disables this by default,
-            which is how orphaned sandboxes have accumulated in the past.
-            Only relevant for `sandbox_env_name="daytona"`.
+            it auto-stops. Only relevant for daytona sandbox.
 
     Returns:
         Task: Configured Inspect AI task.
