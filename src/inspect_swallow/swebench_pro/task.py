@@ -30,6 +30,22 @@ PACKAGE_NAME = "cais/swebenchpro"
 # enable_daytona_sandbox_auto_stop.py in swallow-evaluation-agentic-private.
 DEFAULT_AUTO_STOP_INTERVAL_MIN = 60
 
+# inspect_swe's mini-swe-agent installer runs `uv tool install --python 3.11`
+# (version hardcoded upstream). On images without python3.11, uv tries to fetch
+# it from GitHub releases — which the cais entrypoint blocks at runtime. Bake
+# python3.11 in at image-build time instead (the /etc/hosts block only applies
+# at runtime), exposing it on PATH — the exact condition under which the
+# installer was observed to succeed. Guarded, isolated from the image's own uv.
+MINI_SWE_AGENT_PREBUILD_COMMANDS = [
+    "command -v python3.11 >/dev/null 2>&1 || ( "
+    "curl -LsSf https://astral.sh/uv/0.9.27/install.sh "
+    "| env UV_INSTALL_DIR=/opt/inspect-swallow/uv INSTALLER_NO_MODIFY_PATH=1 sh "
+    "&& env UV_PYTHON_INSTALL_DIR=/opt/inspect-swallow/pythons "
+    "/opt/inspect-swallow/uv/uv python install 3.11 "
+    '&& ln -sf "$(env UV_PYTHON_INSTALL_DIR=/opt/inspect-swallow/pythons '
+    '/opt/inspect-swallow/uv/uv python find 3.11)" /usr/local/bin/python3.11 )'
+]
+
 
 @task
 def cais_swebenchpro(
@@ -99,6 +115,7 @@ def cais_swebenchpro(
             override_storage_mb=override_storage_mb,
             override_build_timeout_sec=override_build_timeout_sec,
             auto_stop_interval_min=auto_stop_interval_min,
+            daytona_prebuild_commands=MINI_SWE_AGENT_PREBUILD_COMMANDS,
             sample_id=sid,
         )
         for ht, sid in zip(harbor_task_objects, sample_ids, strict=True)

@@ -41,6 +41,7 @@ def harbor_to_compose_config(
     override_storage_mb: int | None = None,
     override_build_timeout_sec: float | None = None,
     auto_stop_interval_min: int | None = None,
+    daytona_prebuild_commands: list[str] | None = None,
 ) -> ComposeConfig:
     """Convert Harbor task environment to Inspect ComposeConfig.
 
@@ -63,6 +64,8 @@ def harbor_to_compose_config(
             which is how orphaned sandboxes have accumulated in the past. `None`
             leaves the compose config's own setting (if any) untouched. Ignored
             by non-Daytona sandbox providers.
+        daytona_prebuild_commands: Extra RUN layers appended to the Dockerfile
+            build (`x-daytona.prebuild_commands`). Daytona only.
 
     Returns:
         ComposeConfig: The compose configuration for the task.
@@ -135,6 +138,7 @@ def harbor_to_compose_config(
             cpus,
             memory_mb,
             build_timeout_sec,
+            daytona_prebuild_commands,
         )
     else:
         # Build programmatically from Dockerfile or docker_image.
@@ -173,6 +177,7 @@ def harbor_to_compose_config(
             cpus,
             memory_mb,
             build_timeout_sec,
+            daytona_prebuild_commands,
         )
 
 
@@ -183,6 +188,7 @@ def _with_daytona_extensions(
     cpus: float,
     memory_mb: int,
     build_timeout_sec: float | None,
+    prebuild_commands: list[str] | None,
 ) -> ComposeConfig:
     """Set `x-daytona.auto_stop_interval`/`resources.disk`/`timeout`, preserving other x-daytona keys.
 
@@ -192,7 +198,12 @@ def _with_daytona_extensions(
     also carry the already-computed `cpus`/`memory_mb` into `resources`, or
     they'd silently reset to Daytona's own defaults.
     """
-    if auto_stop_interval_min is None and disk_gb is None and build_timeout_sec is None:
+    if (
+        auto_stop_interval_min is None
+        and disk_gb is None
+        and build_timeout_sec is None
+        and prebuild_commands is None
+    ):
         return compose_config
     x_daytona = {**compose_config.extensions.get("x-daytona", {})}
     if auto_stop_interval_min is not None:
@@ -206,6 +217,8 @@ def _with_daytona_extensions(
         }
     if build_timeout_sec is not None:
         x_daytona["timeout"] = build_timeout_sec
+    if prebuild_commands is not None:
+        x_daytona["prebuild_commands"] = list(prebuild_commands)
     setattr(compose_config, "x-daytona", x_daytona)
     return compose_config
 
@@ -219,6 +232,7 @@ def harbor_task_to_sample(
     override_storage_mb: int | None = None,
     override_build_timeout_sec: float | None = None,
     auto_stop_interval_min: int | None = None,
+    daytona_prebuild_commands: list[str] | None = None,
     sample_id: str | None = None,
 ) -> Sample:
     """Convert a Harbor task to an Inspect AI Sample.
@@ -234,6 +248,8 @@ def harbor_task_to_sample(
             (seconds). See `harbor_to_compose_config`.
         auto_stop_interval_min: Minutes of inactivity before a Daytona sandbox
             auto-stops. See `harbor_to_compose_config`.
+        daytona_prebuild_commands: Extra RUN layers for the Dockerfile build.
+            See `harbor_to_compose_config`.
         sample_id: Override the resulting ``Sample.id``. Defaults to
             ``harbor_task.name`` when ``None``. Used by the loader to
             disambiguate samples whose Harbor names collide.
@@ -249,6 +265,7 @@ def harbor_task_to_sample(
         override_storage_mb=override_storage_mb,
         override_build_timeout_sec=override_build_timeout_sec,
         auto_stop_interval_min=auto_stop_interval_min,
+        daytona_prebuild_commands=daytona_prebuild_commands,
     )
 
     metadata: dict[str, Any] = {
