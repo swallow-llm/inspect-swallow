@@ -1,0 +1,20 @@
+title: "SimpleQA Verified"
+description: |-
+  A benchmark for evaluating short-form factuality on 1,000 verified questions.
+arxiv: https://arxiv.org/abs/2509.07968
+group: Knowledge
+version: "1-A"
+tasks:
+  - name: simpleqa_verified
+    dataset_samples: 1000
+tags:
+  - LLM-as-a-judge
+metadata:
+  requires_internet: true
+  sandbox: []
+
+external_assets:
+  - type: huggingface
+    source: google/simpleqa-verified
+    fetch_method: inspect_swallow.utils.load_csv_dataset
+    state: pinned
