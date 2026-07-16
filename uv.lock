@@ -1314,50 +1314,14 @@ wheels = [
 
 [[package]]
 name = "inspect-sandboxes"
-source = { editable = "vendor/inspect_sandboxes" }
+version = "0.4.0+swallow"
+source = { git = "https://github.com/swallow-llm/inspect-sandboxes-swallow.git#a33753438412df9194333864e91589f7711c0503" }
 dependencies = [
     { name = "daytona-sdk" },
     { name = "e2b" },
     { name = "inspect-ai" },
     { name = "modal" },
     { name = "tenacity" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "daytona-sdk", specifier = ">=0.180.0" },
-    { name = "e2b", specifier = ">=2.20" },
-    { name = "inspect-ai", specifier = ">=0.3.211" },
-    { name = "modal", specifier = ">=1.3.3" },
-    { name = "tenacity", specifier = ">=9.1.4" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "griffe", specifier = ">=2" },
-    { name = "jupyter" },
-    { name = "markdown" },
-    { name = "mypy", specifier = ">=1.19.1" },
-    { name = "panflute" },
-    { name = "pre-commit" },
-    { name = "pyright" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "pytest-cov" },
-    { name = "pyyaml" },
-    { name = "quarto-cli", specifier = ">=1.9" },
-    { name = "rich" },
-    { name = "ruff" },
-    { name = "types-pyyaml" },
-]
-docs = [
-    { name = "griffe", specifier = ">=2" },
-    { name = "jupyter" },
-    { name = "markdown" },
-    { name = "panflute" },
-    { name = "pyyaml" },
-    { name = "quarto-cli", specifier = ">=1.9" },
-    { name = "rich" },
 ]
 
 [[package]]
@@ -1380,7 +1344,7 @@ requires-dist = [
     { name = "daytona" },
     { name = "harbor" },
     { name = "inspect-ai", specifier = "==0.3.241" },
-    { name = "inspect-sandboxes", editable = "vendor/inspect_sandboxes" },
+    { name = "inspect-sandboxes", git = "https://github.com/swallow-llm/inspect-sandboxes-swallow.git" },
     { name = "openai" },
     { name = "platformdirs" },
 ]
