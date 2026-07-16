@@ -5,23 +5,35 @@ Swallowプロジェクトが独自に実装または改変したベンチマー�
 
 ## インストール
 
-`pip install git+https://github.com/swallow-llm/inspect-swallow-private.git` です．  
+pip の場合は以下のとおりです．
 
-uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定してください．以下に例を示します．  
-
+```sh
+pip install \
+  git+https://github.com/swallow-llm/inspect-sandboxes-swallow.git \
+  git+https://github.com/swallow-llm/inspect-swallow-private.git
 ```
-dependencies = [..., "inspect-swallow", ...]
+
+
+uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定してください．  
+このとき inspect-sandboxes についても独自のforkを参照するように変更してください．  
+（将来的には公式リポジトリに変更を取り込んでもらう予定です）  
+以下に例を示します．  
+
+```toml
+dependencies = [..., "inspect-swallow", "inspect-sandboxes", ...]
 
 [tool.uv.sources]
 inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-private.git" }
+inspect-sandboxes = { git = "https://github.com/swallow-llm/inspect-sandboxes-swallow.git" }
 ```
 
 ## 実装予定のベンチマーク
 
+* [SWE] SWE-Bench Pro
 * [情報検索] BrowseComp & Web検索改良版
 * [Web検索QA] SimpleQA Verified Web検索対応版
 * [日本語][Web検索QA] Japanese SimpleQA
-* [自動応答ボット] J-tau Telecom
+* [日本語][自動応答ボット] J-tau Telecom
 
 詳細は右のリンクを参照．[Swallowプロジェクト エージェント型タスクで評価するベンチマークの一覧](https://nlp-titech.slack.com/docs/T7EAFSVDY/F0B6PV6T0PK)
 
