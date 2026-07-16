@@ -12,6 +12,7 @@ import hashlib
 import warnings
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from harbor.models.job.config import DatasetConfig
 from harbor.models.task.task import Task as HarborTask
@@ -32,10 +33,6 @@ PACKAGE_NAME = "cais/swebenchpro"
 TASK_DIR = Path(__file__).parent
 EVAL_VERSION = load_eval_version(TASK_DIR)
 
-# Matches the default previously applied out-of-band by
-# enable_daytona_sandbox_auto_stop.py in swallow-evaluation-agentic-private.
-DEFAULT_AUTO_STOP_INTERVAL_MIN = 60
-
 
 @task
 def cais_swebenchpro(
@@ -48,9 +45,7 @@ def cais_swebenchpro(
     override_cpus: int | None = None,
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
-    override_storage_mb: int | None = None,
-    override_build_timeout_sec: float | None = None,
-    auto_stop_interval_min: int | None = DEFAULT_AUTO_STOP_INTERVAL_MIN,
+    compose_extensions: dict[str, Any] | None = None,
 ) -> Task:
     """SWE-bench Pro with anti-exploitation (git history isolation + GitHub network blocking).
 
@@ -66,17 +61,23 @@ def cais_swebenchpro(
         override_cpus: Override the number of CPUs for the environment.
         override_memory_mb: Override the memory (in MB) for the environment.
         override_gpus: Override the number of GPUs for the environment.
-        override_storage_mb: Override the disk size (in MB) for the environment.
-            `None` (default) uses the task's own declared `storage_mb`. Only relevant for daytona sandbox.
-        override_build_timeout_sec: Override the seconds Daytona is given to
-            build/start the sandbox. `None` (default) uses the task's own
-            declared `build_timeout_sec`. Only relevant for daytona sandbox.
-        auto_stop_interval_min: Minutes of Daytona sandbox inactivity before
-            it auto-stops. Only relevant for daytona sandbox.
+        compose_extensions: Top-level compose extension fields (`x-*` keys),
+            exactly as they would appear at the top level of a compose.yaml —
+            e.g. ``{"x-daytona": {"auto_stop_interval": 60}}`` (see the
+            inspect_sandboxes provider docs for available keys). Deep-merged
+            over the generated sandbox config; caller values win. Providers
+            ignore extension keys they don't recognize.
 
     Returns:
         Task: Configured Inspect AI task.
     """
+    if compose_extensions:
+        invalid_keys = [k for k in compose_extensions if not k.startswith("x-")]
+        if invalid_keys:
+            raise ValueError(
+                "compose_extensions keys must be compose extension fields "
+                f"(start with 'x-'): {invalid_keys}"
+            )
     harbor_task_objects = load_cais_swebenchpro_tasks(
         package_ref=ref,
         dataset_task_names=dataset_task_names,
@@ -93,9 +94,7 @@ def cais_swebenchpro(
             override_cpus=override_cpus,
             override_memory_mb=override_memory_mb,
             override_gpus=override_gpus,
-            override_storage_mb=override_storage_mb,
-            override_build_timeout_sec=override_build_timeout_sec,
-            auto_stop_interval_min=auto_stop_interval_min,
+            compose_extensions=compose_extensions,
             sample_id=sid,
         )
         for ht, sid in zip(harbor_task_objects, sample_ids, strict=True)
