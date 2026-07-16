@@ -120,6 +120,21 @@ inspect_evals/swe_bench のデフォルト `swe_bench_agent_with_inspect_tool_su
   digest は 7/13 時点に戻る(vuls-edb324c3 は汚染 digest に再度当たるが respin が自己回復)。
 - `CompactionSummary` は維持(モデル間公平性の論拠は solver に依存しない)。
 
+**移行後の検証状況**:
+
+- オフライン構築確認済み: `cais_swebenchpro(n_tasks=1)` がサンプル 1 件・daytona sandbox・
+  react solver で正しく構築される(2026-07-16)。
+- PoC 済み(teleport / Alpine 1件、log `2026-07-15T17-10-47-...d39pXMQGgua5MxtCgVuSrR.eval`):
+  Daytona + Alpine 上で `inspect-sandbox-tools` static バイナリの注入が成功し、
+  bash_session 64 回(エラー 0)・text_editor 14 回(エラー 3 件はいずれも agent の
+  old_str 不一致で、インフラ起因ではない)が正常動作。working time 22.7 分の時点で
+  手動キャンセル(採点まで未到達だが、scorer は移行で無変更・7/13 run で実績あり)。
+- 20 件 run 完走済み(log `2026-07-16T01-53-16-...6LELdJ9WjuuZ3mpenUcxGZ.eval`、status: success):
+  6/20 解決。harness 起因の失敗ゼロ(sample error 0 件、bash_session/python のツールエラー 0 件。
+  text_editor のエラーは全て agent の old_str 不一致等で、ツール実装起因ではない)。
+  message_limit 300 は妥当(実測最大 205 メッセージ、打ち切りゼロ)。python ツールは
+  20 件中 3 件でのみ使用(bash で代替されており想定通り)。
+
 以下は断念までの実装記録(再発時・upstream 報告用に保持):
 
 [`inspect_swe`](https://meridianlabs-ai.github.io/inspect_swe/) パッケージが Mini SWE Agent を公式にラップした solver を提供しているため、自前実装はせずこれを使う。
