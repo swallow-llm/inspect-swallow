@@ -4,7 +4,9 @@ from inspect_swallow.utils import load_csv_dataset
 
 # Google publishes the Kaggle benchmark data in this official dataset repository.
 # Pin the revision so evaluation inputs do not change unexpectedly.
-SIMPLEQA_VERIFIED_DATASET_REVISION = "0dc97e0"
+SIMPLEQA_VERIFIED_DATASET_REVISION = (
+    "0dc97e0d28d8233463e005cdc4475cc2a13ba2dc"
+)
 SIMPLEQA_VERIFIED_DATASET_URL = (
     "https://huggingface.co/datasets/google/simpleqa-verified/resolve/"
     f"{SIMPLEQA_VERIFIED_DATASET_REVISION}/simpleqa_verified.csv"

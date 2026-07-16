@@ -1,6 +1,6 @@
 from typing import Any, Callable, Mapping, cast
 
-from inspect_ai.model import Model, get_model
+from inspect_ai.model import GenerateConfig, Model, get_model
 from inspect_ai.scorer import Score, Scorer, Target, Value, accuracy, scorer, stderr
 from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolDef, ToolFunction, ToolParam, ToolParams
@@ -39,6 +39,7 @@ def schema_tool_graded_scorer(
     normalize_grade: Callable[[str], str] | None = None,
     model: str | Model | None = None,
     model_role: str | None = "grader",
+    config: GenerateConfig | None = None,
 ) -> Scorer:
     """Tool-calling scorer with schema-validated grader payloads.
 
@@ -64,6 +65,7 @@ def schema_tool_graded_scorer(
         this role (e.g. via the `model_roles` argument to `eval()`), that model
         is used. If no role-bound model is available, the model being
         evaluated (the default model) is used.
+        config: Optional generation configuration for the grader model.
     """
     score_map = dict(grade_map)
     normalize = normalize_grade or (lambda grade: grade.strip().upper())
@@ -119,6 +121,7 @@ def schema_tool_graded_scorer(
             input=grader_prompt,
             tools=[grade_tool],
             tool_choice=ToolFunction(name="submit"),
+            config=config or GenerateConfig(),
         )
 
         if not result.message.tool_calls:

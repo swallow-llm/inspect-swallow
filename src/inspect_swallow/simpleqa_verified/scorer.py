@@ -1,6 +1,6 @@
 from typing import Any, Literal, TypeGuard, cast
 
-from inspect_ai.model import Model, get_model
+from inspect_ai.model import GenerateConfig, Model, get_model
 from inspect_ai.scorer import (
     CORRECT,
     INCORRECT,
@@ -34,7 +34,7 @@ def simpleqa_metric() -> Metric:
         )
 
     def metric(scores: list[SampleScore]) -> Value:
-        # Remove scores that aren't of type dict[str, int]
+        # Remove scores that aren't of type dict[str, float]
         dict_scores = [sample_score.score.as_dict() for sample_score in scores]
         dict_scores = [
             s
@@ -74,6 +74,9 @@ def simpleqa_metric() -> Metric:
 @scorer(metrics=[simpleqa_metric()])
 def simpleqa_scorer(
     grader_template: str = SIMPLEQA_GRADER_TEMPLATE,
+    model: str | Model | None = None,
+    model_role: str | None = "grader",
+    config: GenerateConfig | None = None,
 ) -> Scorer:
     """Original SimpleQA string-matching scorer (paper faithful).
 
@@ -90,7 +93,12 @@ def simpleqa_scorer(
         state: TaskState,
         target: Target,
     ) -> Score:
-        grader_model = get_model(role="grader")
+        if model is not None:
+            grader_model = get_model(model=model)
+        elif model_role is not None:
+            grader_model = get_model(role=model_role)
+        else:
+            grader_model = get_model()
 
         grader_prompt = grader_template.format(
             question=state.input_text,
@@ -99,7 +107,10 @@ def simpleqa_scorer(
             instructions=SIMPLEQA_GRADING_INSTRUCTIONS,
         )
 
-        result = await grader_model.generate(grader_prompt)
+        result = await grader_model.generate(
+            grader_prompt,
+            config=config or GenerateConfig(),
+        )
         grade = result.completion
 
         value: Value = {
@@ -117,10 +128,12 @@ def simpleqa_scorer(
     return score
 
 
+@scorer(metrics=[simpleqa_metric()])
 def simpleqa_schema_tool_scorer(
     grader_template: str = SIMPLEQA_GRADER_TEMPLATE,
     model: str | Model | None = None,
     model_role: str | None = "grader",
+    config: GenerateConfig | None = None,
 ) -> Scorer:
     """SimpleQA-specific schema tool-calling scorer.
 
@@ -131,7 +144,7 @@ def simpleqa_schema_tool_scorer(
         grade: Literal["CORRECT", "INCORRECT", "NOT_ATTEMPTED"]
         explanation: NotRequired[str]
 
-    return schema_tool_graded_scorer(
+    schema_scorer = schema_tool_graded_scorer(
         template=grader_template,
         response_schema=SimpleQAGraderSchema,
         instructions=SIMPLEQA_TOOL_INSTRUCTIONS,
@@ -143,4 +156,20 @@ def simpleqa_schema_tool_scorer(
         },
         model=model,
         model_role=model_role,
+        config=config,
     )
+
+    async def score(state: TaskState, target: Target) -> Score:
+        schema_score = await schema_scorer(state, target)
+        grade = schema_score.value
+        return schema_score.model_copy(
+            update={
+                "value": {
+                    "correct": 1.0 if grade == CORRECT else 0.0,
+                    "incorrect": 1.0 if grade == INCORRECT else 0.0,
+                    "not_attempted": 1.0 if grade == NOANSWER else 0.0,
+                }
+            }
+        )
+
+    return score
