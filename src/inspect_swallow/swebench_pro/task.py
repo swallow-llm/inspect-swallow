@@ -44,7 +44,7 @@ def cais_swebenchpro(
     dataset_exclude_task_names: list[str] | None = None,
     n_tasks: int | None = None,
     overwrite_cache: bool = False,
-    sandbox_env_name: str = "daytona",
+    sandbox_env_name: str = "docker",
     override_cpus: int | None = None,
     override_memory_mb: int | None = None,
     override_gpus: int | None = None,
@@ -62,7 +62,7 @@ def cais_swebenchpro(
         dataset_exclude_task_names: Task names to exclude (supports glob patterns).
         n_tasks: Maximum number of tasks to include (applied after name filtering).
         overwrite_cache: Force re-download and overwrite cached tasks.
-        sandbox_env_name: Sandbox environment name (default: ``daytona``).
+        sandbox_env_name: Sandbox environment name (default: ``docker``).
         override_cpus: Override the number of CPUs for the environment.
         override_memory_mb: Override the memory (in MB) for the environment.
         override_gpus: Override the number of GPUs for the environment.
