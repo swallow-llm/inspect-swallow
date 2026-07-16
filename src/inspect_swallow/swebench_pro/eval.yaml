@@ -1,0 +1,27 @@
+title: 'SWE-bench Pro (cais/swebenchpro)'
+description: |-
+  Long-horizon software engineering benchmark: the agent fixes a real GitHub
+  issue in a repository checked out inside a sandbox, and is scored by the
+  task's own verifier tests. Uses the anti-exploitation Harbor packaging
+  (cais/swebenchpro: git-history isolation + GitHub network blocking).
+arxiv: https://arxiv.org/abs/2509.16941
+group: Coding
+contributors:
+  - s-mizuki-nlp
+version: "1-A"
+tasks:
+  - name: cais_swebenchpro
+    dataset_samples: 731
+tags:
+  - Agent
+metadata:
+  requires_internet: true
+  sandbox:
+    - solver
+    - scorer
+
+external_assets:
+  - type: harbor_hub_package
+    source: "cais/swebenchpro"
+    fetch_method: harbor.tasks.client.TaskClient
+    state: latest (pin with the `ref` task arg)

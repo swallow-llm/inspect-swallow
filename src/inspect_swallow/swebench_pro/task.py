@@ -25,8 +25,12 @@ from inspect_swallow.swebench_pro.scorer import harbor_scorer
 from inspect_swallow.swebench_pro.solvers import (
     swe_bench_agent_with_inspect_tool_support,
 )
+from inspect_swallow.utils import load_eval_version
 
 PACKAGE_NAME = "cais/swebenchpro"
+
+TASK_DIR = Path(__file__).parent
+EVAL_VERSION = load_eval_version(TASK_DIR)
 
 # Matches the default previously applied out-of-band by
 # enable_daytona_sandbox_auto_stop.py in swallow-evaluation-agentic-private.
@@ -103,6 +107,8 @@ def cais_swebenchpro(
             compaction=CompactionSummary(),
         ),
         scorer=harbor_scorer(),
+        version=EVAL_VERSION.comparability_version,
+        metadata=EVAL_VERSION.to_metadata(),
     )
 
 
