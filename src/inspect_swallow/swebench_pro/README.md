@@ -77,6 +77,11 @@ task:
 sandbox: daytona
 ```
 
+## Dataset
+
+The dataset is exactly the same as in the official implementation.
+Refer to the [inspect_harbor/cais_swebenchpro](https://meridianlabs-ai.github.io/inspect_harbor/registry/cais_swebenchpro.html) for details.
+
 ## Scoring
 
 After the agent submits, the verifier tests are copied into the sandbox and executed; the resulting reward (0/1) is reported with `accuracy` and `stderr` metrics.
