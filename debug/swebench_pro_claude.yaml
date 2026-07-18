@@ -1,0 +1,25 @@
+task:
+  task: inspect_swallow/cais_swebenchpro
+  args:
+    override_cpus: 2
+    override_memory_mb: 8192
+    compose_extensions:
+      x-daytona:
+        auto_stop_interval: 60
+
+model:
+  model: openrouter/anthropic/claude-sonnet-4.5
+
+generate_config:
+  max_retries: 3
+  reasoning_effort: medium
+
+eval_config:
+  sample_shuffle: 42
+  limit: 20
+  epochs: 1
+  message_limit: 300
+  score_on_error: true
+  max_samples: 20
+
+sandbox: daytona
