@@ -101,8 +101,15 @@ def harbor_scorer(
         verifier_env = {**_DEFAULT_VERIFIER_ENV, **resolved_user_env}
         verifier_user = state.metadata.get("verifier_user")
 
+        # No login shell (`bash -l`, as inspect_harbor uses): it sources
+        # /etc/profile, which resets the image's ENV PATH and hides toolchains
+        # in non-standard locations — observed as `go: command not found` on
+        # SWE-bench Pro Go images, failing every required test. harbor itself
+        # executes the verifier script directly (harbor.utils.scripts.
+        # build_execution_command), so a plain non-login shell is the
+        # faithful behavior.
         result = await sandbox().exec(
-            ["bash", "-l", container_test_path],
+            ["bash", container_test_path],
             timeout=int(verifier_timeout_sec),
             env=verifier_env,
             user=verifier_user,

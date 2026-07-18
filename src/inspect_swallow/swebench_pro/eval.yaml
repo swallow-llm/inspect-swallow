@@ -8,7 +8,7 @@ arxiv: https://arxiv.org/abs/2509.16941
 group: Coding
 contributors:
   - s-mizuki-nlp
-version: "1-A"
+version: "2-A"
 tasks:
   - name: cais_swebenchpro
     dataset_samples: 731

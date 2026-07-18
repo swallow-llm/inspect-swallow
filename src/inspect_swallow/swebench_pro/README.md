@@ -13,6 +13,7 @@ Compared to running the package via `inspect_harbor`:
 * Solver is the built-in solver of [inspect_evals/swe_bench](https://ukgovernmentbeis.github.io/inspect_evals/evals/swe_bench/), instead of `inspect_harbor`'s `react` agent.
 * Context compaction (`CompactionSummary`) is enabled.
 * Sandbox resources honor the task's declaration.
+* The verifier script runs in a non-login shell. `inspect_harbor` uses `bash -l`, whose `/etc/profile` resets the image's `PATH` and hides toolchains in non-standard locations — on SWE-bench Pro this made `go` unresolvable, so every Go task (38% of the dataset) scored 0 even with the gold solution. harbor itself executes the verifier directly, so the non-login shell is the faithful behavior.
 
 ## Target Models
 
@@ -32,8 +33,12 @@ uv run inspect eval inspect_swallow/cais_swebenchpro \
   --limit 20 \
   --max-samples 20 \
   --message-limit 300 \
-  --score-on-error
+  --score-on-error \
+  -T override_cpus=2 \
+  -T override_memory_mb=8192
 ```
+
+We recommend 2 CPU / 8GB: with the task-declared resources (1 CPU / 4GB), heavy Go verifiers can be OOM-killed and fail spuriously.
 
 ## Parameters
 
@@ -91,6 +96,10 @@ After the agent submits, the verifier tests are copied into the sandbox and exec
 TBD
 
 ## Changelog
+
+### [2-A] - 2026-07-18
+
+- Fix: run the verifier in a non-login shell (`bash` instead of `bash -l`). The login shell reset the image `PATH`, so `go` was never found and all Go tasks scored 0 regardless of the patch (gold solutions now score 10/10 incl. all Go instances). Scores from 1-A undercount Go (38% of the dataset) and are not comparable.
 
 ### [1-A] - 2026-07-16
 
