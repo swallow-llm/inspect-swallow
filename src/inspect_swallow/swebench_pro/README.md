@@ -91,6 +91,24 @@ Refer to the [inspect_harbor/cais_swebenchpro](https://meridianlabs-ai.github.io
 
 After the agent submits, the verifier tests are copied into the sandbox and executed; the resulting reward (0/1) is reported with `accuracy` and `stderr` metrics.
 
+### Known problematic instances
+
+The reference (gold) solutions of the following 7 instances do not pass their own verifier tests. If you want to exclude them:
+
+```yaml
+task:
+  task: inspect_swallow/cais_swebenchpro
+  args:
+    dataset_exclude_task_names:
+      - "cais/instance_ansible__ansible-de5858f48dc9e1ce9117034e0d7e76806f420ca8-v1055803c3a812189a1133297f7f5468579283f86"
+      - "cais/instance_element-hq__element-web-aec454dd6feeb93000380523cbb0b3681c0275fd-vnan"
+      - "cais/instance_future-architect__vuls-bff6b7552370b55ff76d474860eead4ab5de785a-v1151a6325649aaf997cd541ebe533b53fddf1b07"
+      - "cais/instance_internetarchive__openlibrary-3f7db6bbbcc7c418b3db72d157c6aed1d45b2ccf-v430f20c722405e462d9ef44dee7d34c41e76fe7a"
+      - "cais/instance_internetarchive__openlibrary-8a9d9d323dfcf2a5b4f38d70b1108b030b20ebf3-v13642507b4fc1f8d234172bf8129942da2c2ca26"
+      - "cais/instance_internetarchive__openlibrary-de6ae10512f1b5ef585c8341b451bc49c9fd4996-vfa6ff903cb27f336e17654595dd900fa943dcd91"
+      - "cais/instance_nodebb__nodebb-00c70ce7b0541cfc94afe567921d7668cdc8f4ac-vnan"
+```
+
 ## Evaluation Report
 
 TBD
