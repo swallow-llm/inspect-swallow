@@ -99,7 +99,7 @@ TBD
 
 ### [2-A] - 2026-07-18
 
-- Fix: run the verifier in a non-login shell (`bash` instead of `bash -l`). The login shell reset the image `PATH`, so `go` was never found and all Go tasks scored 0 regardless of the patch (gold solutions now score 10/10 incl. all Go instances). Scores from 1-A undercount Go (38% of the dataset) and are not comparable.
+- Fix: run the verifier in a non-login shell (`bash` instead of `bash -l`). The login shell reset the image `PATH`, so `go` was never found and all Go tasks scored 0 regardless of the patch. Scores from 1-A undercount Go (38% of the dataset) and are not comparable.
 
 ### [1-A] - 2026-07-16
 
