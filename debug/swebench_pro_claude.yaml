@@ -6,6 +6,7 @@ task:
     compose_extensions:
       x-daytona:
         auto_stop_interval: 60
+        auto_delete_interval: 0
 
 model:
   model: openrouter/anthropic/claude-sonnet-4.5
