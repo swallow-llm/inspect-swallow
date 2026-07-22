@@ -44,13 +44,7 @@ DEFAULT_SCORER_MODEL = "openai/gpt-5.4-mini"
 DEFAULT_SCORER_CONFIG = {"reasoning_effort": "medium"}
 
 WEB_RESEARCH_PROMPT = """
-You are an expert web researcher answering short factual questions.
-
 {tool_instructions}
-
-Research the answer carefully and use multiple sources when useful. After completing
-your research, provide a concise, direct answer to the question. Do not include a
-confidence score or a long explanation in the final answer.
 """.strip()
 
 
