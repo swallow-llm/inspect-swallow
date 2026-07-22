@@ -1,10 +1,7 @@
-from typing import Any, Literal, TypeGuard, cast
+from typing import Any, TypeGuard, cast
 
 from inspect_ai.model import GenerateConfig, Model, get_model
 from inspect_ai.scorer import (
-    CORRECT,
-    INCORRECT,
-    NOANSWER,
     Metric,
     SampleScore,
     Score,
@@ -15,14 +12,10 @@ from inspect_ai.scorer import (
     scorer,
 )
 from inspect_ai.solver import TaskState
-from typing_extensions import NotRequired, TypedDict
-
 from inspect_swallow.simpleqa_verified.grader_templates import (
     SIMPLEQA_GRADER_TEMPLATE,
     SIMPLEQA_GRADING_INSTRUCTIONS,
-    SIMPLEQA_TOOL_INSTRUCTIONS,
 )
-from inspect_swallow.utils import schema_tool_graded_scorer
 
 
 @metric
@@ -81,7 +74,7 @@ def simpleqa_scorer(
     """Original SimpleQA string-matching scorer (paper faithful).
 
     The grader model returns a single letter: A (correct), B (incorrect),
-    or C (not attempted). Used by ``simpleqa_original()``.
+    or C (not attempted).
 
     This scorer stores the values in a dict, which allows the scores to be
     reduced across epochs, while retaining the distinction between Incorrect and
@@ -123,53 +116,6 @@ def simpleqa_scorer(
             value=value,
             answer=state.output.completion,
             metadata={"grader_response": grade},
-        )
-
-    return score
-
-
-@scorer(metrics=[simpleqa_metric()])
-def simpleqa_schema_tool_scorer(
-    grader_template: str = SIMPLEQA_GRADER_TEMPLATE,
-    model: str | Model | None = None,
-    model_role: str | None = "grader",
-    config: GenerateConfig | None = None,
-) -> Scorer:
-    """SimpleQA-specific schema tool-calling scorer.
-
-    Thin wrapper around ``schema_tool_graded_scorer`` with SimpleQA defaults.
-    """
-
-    class SimpleQAGraderSchema(TypedDict):
-        grade: Literal["CORRECT", "INCORRECT", "NOT_ATTEMPTED"]
-        explanation: NotRequired[str]
-
-    schema_scorer = schema_tool_graded_scorer(
-        template=grader_template,
-        response_schema=SimpleQAGraderSchema,
-        instructions=SIMPLEQA_TOOL_INSTRUCTIONS,
-        grade_field="grade",
-        grade_map={
-            "CORRECT": CORRECT,
-            "INCORRECT": INCORRECT,
-            "NOT_ATTEMPTED": NOANSWER,
-        },
-        model=model,
-        model_role=model_role,
-        config=config,
-    )
-
-    async def score(state: TaskState, target: Target) -> Score:
-        schema_score = await schema_scorer(state, target)
-        grade = schema_score.value
-        return schema_score.model_copy(
-            update={
-                "value": {
-                    "correct": 1.0 if grade == CORRECT else 0.0,
-                    "incorrect": 1.0 if grade == INCORRECT else 0.0,
-                    "not_attempted": 1.0 if grade == NOANSWER else 0.0,
-                }
-            }
         )
 
     return score
