@@ -52,7 +52,7 @@ DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {
 def simpleqa_verified(
     scorer: ScorerChoice = "tool",
     grade_parse: GradeParse = "strict",
-    with_browsing: bool = False,
+    with_browsing: bool = True,
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
 ) -> Task:
