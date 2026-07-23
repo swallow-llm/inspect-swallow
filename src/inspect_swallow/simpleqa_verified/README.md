@@ -15,8 +15,9 @@ This task extends the Inspect Evals implementation as follows:
 * Keeps OpenAI built-in web search out of the default tool configuration.
 * Adds `CompactionEdit`, retaining the most recent tool uses.
 * Sets a 50-message limit for each sample.
+* Extends the `tool` scorer to also report the SimpleQA `f_score` (see [Scorer](#scorer)).
 
-The scorers, grading protocol, and dataset are unchanged from [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/).
+The grading protocol and dataset are unchanged from [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/); the `original` scorer is upstream-identical.
 
 ## Target Models
 
@@ -87,7 +88,7 @@ eval(simpleqa_verified)
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `scorer` | `"tool" \| "original"` | `"tool"` | Grader: `tool` (schema tool-calling, accuracy/stderr) or `original` (paper A/B/C, f_score) |
+| `scorer` | `"tool" \| "original"` | `"tool"` | Grader: `tool` (schema tool-calling) or `original` (paper A/B/C string matching); see [Scorer](#scorer) |
 | `grade_parse` | `"strict" \| "paper"` | `"strict"` | Grade extraction for the original scorer; ignored when `scorer="tool"` |
 | `with_browsing` | `bool` | `false` | Enable the web research agent |
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
@@ -121,7 +122,10 @@ Inspect AI's built-in Chromium `web_browser` tool is not available.
 
 ## Scorer
 
-The two upstream scorers are exposed unchanged. Refer to [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/) for the scorer behaviour and metric definitions.
+Both scorers use the same grading protocol as upstream (refer to [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/) for grading behaviour); the reported metrics differ:
+
+* `tool` (default): grader submits `CORRECT`/`INCORRECT`/`NOT_ATTEMPTED` via a schema-validated tool call. Reports `accuracy`, `stderr`, the SimpleQA `f_score`, and the correct/incorrect/not_attempted breakdown.
+* `original`: upstream-identical string-matching scorer; reports the SimpleQA metric set including `f_score`.
 
 The grader model is configured via the `grader` model role:
 
@@ -162,3 +166,4 @@ configuration for every condition.
 * Added optional Tavily web research using Tavily Search and Tavily Extract.
 * Chromium `web_browser` is not supported.
 * Added context compaction and a 50-message limit.
+* Extended the `tool` scorer to also report the SimpleQA f_score.

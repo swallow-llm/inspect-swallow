@@ -1,3 +1,4 @@
+import math
 import re
 from typing import Any, Literal, TypeGuard, cast
 
@@ -138,6 +139,72 @@ def simpleqa_scorer(
     return score
 
 
+@metric
+def simpleqa_tool_metric() -> Metric:
+    """Metrics for the tool scorer: ``accuracy``/``stderr`` plus the SimpleQA
+    ``f_score`` and the correct/incorrect/not_attempted breakdown.
+
+    Reads the per-sample dict value stored by ``simpleqa_schema_tool_scorer``.
+    ``accuracy`` equals ``correct`` (the fraction graded CORRECT); both are
+    reported so the familiar accuracy/stderr pair is retained alongside the
+    SimpleQA metric set.
+    """
+
+    def metric(scores: list[SampleScore]) -> Value:
+        dict_scores = [sample_score.score.as_dict() for sample_score in scores]
+        dict_scores = [
+            s
+            for s in dict_scores
+            if isinstance(s, dict) and all(isinstance(v, float) for v in s.values())
+        ]
+        num_scores = len(dict_scores)
+        if num_scores == 0:
+            return cast(Value, {})
+
+        correct = sum(s["correct"] for s in dict_scores) / num_scores
+        incorrect = sum(s["incorrect"] for s in dict_scores) / num_scores
+        not_attempted = sum(s["not_attempted"] for s in dict_scores) / num_scores
+        attempted = 1 - not_attempted
+
+        total_attempted = correct + incorrect
+        correct_given_attempted = (
+            correct / total_attempted if total_attempted > 0 else 0.0
+        )
+        f_score_denom = correct + correct_given_attempted
+        f_score = (
+            2 * correct * correct_given_attempted / f_score_denom
+            if f_score_denom > 0
+            else 0.0
+        )
+
+        # Standard error of the per-sample correctness (sample std / sqrt(n)),
+        # matching inspect_ai's stderr() over the `correct` indicator.
+        if num_scores > 1:
+            variance = sum(
+                (s["correct"] - correct) ** 2 for s in dict_scores
+            ) / (num_scores - 1)
+            stderr = math.sqrt(variance) / math.sqrt(num_scores)
+        else:
+            stderr = 0.0
+
+        return cast(
+            Value,
+            {
+                "accuracy": correct,
+                "stderr": stderr,
+                "correct": correct,
+                "incorrect": incorrect,
+                "not_attempted": not_attempted,
+                "attempted": attempted,
+                "correct_given_attempted": correct_given_attempted,
+                "f_score": f_score,
+            },
+        )
+
+    return metric
+
+
+@scorer(metrics=[simpleqa_tool_metric()])
 def simpleqa_schema_tool_scorer(
     grader_template: str = SIMPLEQA_GRADER_TEMPLATE,
     model: str | Model | None = None,
@@ -145,17 +212,19 @@ def simpleqa_schema_tool_scorer(
 ) -> Scorer:
     """SimpleQA-specific schema tool-calling scorer.
 
-    Thin wrapper around ``schema_tool_graded_scorer`` with SimpleQA defaults.
-    The grader submits a structured payload via tool call, so no free-text
-    parsing is needed. Scored on ``accuracy``/``stderr`` (not the ``f_score``
-    reported by ``simpleqa_scorer``).
+    The grader submits its verdict (``CORRECT``/``INCORRECT``/``NOT_ATTEMPTED``)
+    via a schema-validated tool call, so no free-text parsing is needed. The
+    per-sample grade is stored as a dict (like ``simpleqa_scorer``) so that
+    ``simpleqa_tool_metric`` can report ``accuracy``/``stderr`` together with the
+    SimpleQA ``f_score`` and the correct/incorrect/not_attempted breakdown, and
+    so scores reduce correctly across epochs.
     """
 
     class SimpleQAGraderSchema(TypedDict):
         grade: Literal["CORRECT", "INCORRECT", "NOT_ATTEMPTED"]
         explanation: NotRequired[str]
 
-    return schema_tool_graded_scorer(
+    graded = schema_tool_graded_scorer(
         template=grader_template,
         response_schema=SimpleQAGraderSchema,
         instructions=SIMPLEQA_TOOL_INSTRUCTIONS,
@@ -168,3 +237,20 @@ def simpleqa_schema_tool_scorer(
         model=model,
         model_role=model_role,
     )
+
+    async def score(state: TaskState, target: Target) -> Score:
+        result = await graded(state, target)
+        grade = result.value
+        value: Value = {
+            "correct": 1.0 if grade == CORRECT else 0.0,
+            "incorrect": 1.0 if grade == INCORRECT else 0.0,
+            "not_attempted": 1.0 if grade == NOANSWER else 0.0,
+        }
+        return Score(
+            value=value,
+            answer=result.answer,
+            explanation=result.explanation,
+            metadata=result.metadata,
+        )
+
+    return score
