@@ -1,10 +1,11 @@
 from pathlib import Path
 from textwrap import dedent
-from typing import Any
+from typing import Literal
 
 from inspect_ai import Task, task
 from inspect_ai.agent import react, run
-from inspect_ai.model import CompactionEdit, GenerateConfig, Model
+from inspect_ai.model import CompactionEdit
+from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Generate, Solver, TaskState, generate, solver
 
 from inspect_swallow.browse_comp.prompts import QUERY_TEMPLATE
@@ -12,7 +13,10 @@ from inspect_swallow.simpleqa_verified.dataset import simpleqa_verified_dataset
 from inspect_swallow.simpleqa_verified.grader_templates import (
     SIMPLEQA_VERIFIED_GRADER_TEMPLATE,
 )
-from inspect_swallow.simpleqa_verified.scorer import simpleqa_scorer
+from inspect_swallow.simpleqa_verified.scorer import (
+    simpleqa_schema_tool_scorer,
+    simpleqa_scorer,
+)
 from inspect_swallow.tools import (
     BrowsingProviders,
     tavily_extract,
@@ -25,7 +29,8 @@ from inspect_swallow.utils import load_eval_version
 TASK_DIR = Path(__file__).parent
 EVAL_VERSION = load_eval_version(TASK_DIR)
 
-ScorerModel = str | Model | dict[str, dict[str, Any]] | None
+ScorerChoice = Literal["tool", "original"]
+GradeParse = Literal["strict", "paper"]
 SearchProviders = (
     WebSearchProvider
     | WebSearchProviders
@@ -43,13 +48,12 @@ DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {
     "tavily": {"extract_depth": "advanced", "format": "text"},
     "web_browser": False,
 }
-DEFAULT_SCORER_MODEL = "openai/gpt-5.4-mini"
-DEFAULT_SCORER_CONFIG = {"reasoning_effort": "medium"}
 
 
 @task
 def simpleqa_verified(
-    scorer_model: ScorerModel = None,
+    scorer: ScorerChoice = "tool",
+    grade_parse: GradeParse = "strict",
     with_browsing: bool = False,
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
@@ -57,19 +61,24 @@ def simpleqa_verified(
     """
     Inspect implementation for the SimpleQA Verified benchmark.
 
-    Uses the original SimpleQA A/B/C LLM-as-a-Judge protocol and F-score.
+    Uses a tool-calling grader by default for robust, structured scoring. To
+    reproduce the original paper's scoring methodology (string-matching A/B/C
+    letters with the F-score metric), pass ``-T scorer=original``.
 
-    The default grader is GPT-5.4-mini with medium reasoning effort. It can be
-    overridden with ``scorer_model``:
+    The grader model is not hardcoded: bind it to the ``grader`` model role, e.g.
 
     .. code-block:: bash
 
         inspect eval inspect_swallow/simpleqa_verified \
-            -T 'scorer_model={"openai/gpt-5.4-mini": {"reasoning_effort": "medium"}}'
+            --model-role grader=openai/gpt-5.4-mini
 
     Args:
-        scorer_model: Grader model, optionally paired with GenerateConfig values.
-            Defaults to GPT-5.4-mini with medium reasoning effort.
+        scorer: Scorer to use. "tool" (default) uses the schema tool-calling
+            grader and reports accuracy/stderr; "original" uses the paper's
+            string-matching scorer and reports the f_score.
+        grade_parse: Grade extraction mode for the original scorer. "strict"
+            (default) requires A/B/C to be a standalone word; "paper" mirrors
+            the OpenAI simple-evals reference parse. Ignored when scorer="tool".
         with_browsing: Enable the Tavily web research agent. Disabled by default.
         search_providers: Web search provider configuration. Defaults to Tavily
             Search with its AI-generated answer disabled.
@@ -77,7 +86,6 @@ def simpleqa_verified(
             Tavily Extract with plain text and advanced extraction. Chromium
             web_browser is not supported by this task.
     """
-    resolved_scorer_model, scorer_config = _resolve_scorer_model(scorer_model)
     task_solver = (
         browsing_solver(
             search_providers=search_providers,
@@ -90,17 +98,31 @@ def simpleqa_verified(
     return Task(
         dataset=simpleqa_verified_dataset(),
         solver=task_solver,
-        scorer=simpleqa_scorer(
-            grader_template=SIMPLEQA_VERIFIED_GRADER_TEMPLATE,
-            model=resolved_scorer_model,
-            model_role=None,
-            config=scorer_config,
+        scorer=_resolve_scorer(
+            scorer, SIMPLEQA_VERIFIED_GRADER_TEMPLATE, grade_parse
         ),
         sandbox=None,
         message_limit=50,
         version=EVAL_VERSION.comparability_version,
         metadata=EVAL_VERSION.to_metadata(),
     )
+
+
+def _resolve_scorer(
+    scorer_choice: ScorerChoice,
+    grader_template: str,
+    grade_parse: GradeParse = "strict",
+) -> Scorer:
+    """Return the scorer selected by ``scorer_choice``.
+
+    "original" uses the paper's string-matching scorer (f_score); "tool" uses
+    the schema tool-calling scorer (accuracy/stderr).
+    """
+    if scorer_choice == "original":
+        return simpleqa_scorer(
+            grader_template=grader_template, grade_parse=grade_parse
+        )
+    return simpleqa_schema_tool_scorer(grader_template=grader_template)
 
 
 @solver
@@ -188,19 +210,3 @@ def browsing_solver(
         return state
 
     return solve
-
-
-def _resolve_scorer_model(
-    scorer_model: ScorerModel,
-) -> tuple[str | Model, GenerateConfig]:
-    """Resolve a grader model and its generation configuration lazily."""
-    if scorer_model is None:
-        return DEFAULT_SCORER_MODEL, GenerateConfig(**DEFAULT_SCORER_CONFIG)
-    if isinstance(scorer_model, dict):
-        if len(scorer_model) != 1:
-            raise ValueError("scorer_model must contain exactly one model entry")
-        model_name, config = next(iter(scorer_model.items()))
-        return model_name, GenerateConfig(**config)
-    if isinstance(scorer_model, str):
-        return scorer_model, GenerateConfig()
-    return scorer_model, GenerateConfig()

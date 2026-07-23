@@ -1,7 +1,11 @@
-from typing import Any, TypeGuard, cast
+import re
+from typing import Any, Literal, TypeGuard, cast
 
-from inspect_ai.model import GenerateConfig, Model, get_model
+from inspect_ai.model import Model, get_model
 from inspect_ai.scorer import (
+    CORRECT,
+    INCORRECT,
+    NOANSWER,
     Metric,
     SampleScore,
     Score,
@@ -12,10 +16,14 @@ from inspect_ai.scorer import (
     scorer,
 )
 from inspect_ai.solver import TaskState
+from typing_extensions import NotRequired, TypedDict
+
 from inspect_swallow.simpleqa_verified.grader_templates import (
     SIMPLEQA_GRADER_TEMPLATE,
     SIMPLEQA_GRADING_INSTRUCTIONS,
+    SIMPLEQA_TOOL_INSTRUCTIONS,
 )
+from inspect_swallow.utils.scorers import schema_tool_graded_scorer
 
 
 @metric
@@ -67,14 +75,25 @@ def simpleqa_metric() -> Metric:
 @scorer(metrics=[simpleqa_metric()])
 def simpleqa_scorer(
     grader_template: str = SIMPLEQA_GRADER_TEMPLATE,
-    model: str | Model | None = None,
-    model_role: str | None = "grader",
-    config: GenerateConfig | None = None,
+    grade_parse: Literal["strict", "paper"] = "strict",
 ) -> Scorer:
     """Original SimpleQA string-matching scorer (paper faithful).
 
     The grader model returns a single letter: A (correct), B (incorrect),
     or C (not attempted).
+
+    Based on the OpenAI simple-evals reference grader:
+    https://github.com/openai/simple-evals/blob/652c89d/simpleqa_eval.py#L112
+
+    Args:
+        grader_template: The grader prompt template.
+        grade_parse: Grade extraction mode.
+            "strict" (default): extract the first standalone uppercase A/B/C
+            token (word-boundary delimited), rejecting false positives where
+            A/B/C appears inside a larger word (e.g. "No Answer").
+            "paper": mirror the OpenAI simple-evals reference parse, which
+            extracts the first uppercase A/B/C character anywhere in the
+            response.
 
     This scorer stores the values in a dict, which allows the scores to be
     reduced across epochs, while retaining the distinction between Incorrect and
@@ -86,12 +105,7 @@ def simpleqa_scorer(
         state: TaskState,
         target: Target,
     ) -> Score:
-        if model is not None:
-            grader_model = get_model(model=model)
-        elif model_role is not None:
-            grader_model = get_model(role=model_role)
-        else:
-            grader_model = get_model()
+        grader_model = get_model(role="grader")
 
         grader_prompt = grader_template.format(
             question=state.input_text,
@@ -100,22 +114,57 @@ def simpleqa_scorer(
             instructions=SIMPLEQA_GRADING_INSTRUCTIONS,
         )
 
-        result = await grader_model.generate(
-            grader_prompt,
-            config=config or GenerateConfig(),
-        )
-        grade = result.completion
+        result = await grader_model.generate(grader_prompt)
+        raw_grade = result.completion
+
+        if grade_parse == "paper":
+            match = re.search(r"(A|B|C)", raw_grade)
+        else:
+            match = re.search(r"\b([ABC])\b", raw_grade)
+        grade = match.group(1) if match else "C"
 
         value: Value = {
             "correct": 1.0 if grade == "A" else 0.0,
             "incorrect": 1.0 if grade == "B" else 0.0,
-            "not_attempted": 1.0 if grade not in ["A", "B"] else 0.0,
+            "not_attempted": 1.0 if grade not in ("A", "B") else 0.0,
         }
 
         return Score(
             value=value,
             answer=state.output.completion,
-            metadata={"grader_response": grade},
+            metadata={"grader_response": raw_grade},
         )
 
     return score
+
+
+def simpleqa_schema_tool_scorer(
+    grader_template: str = SIMPLEQA_GRADER_TEMPLATE,
+    model: str | Model | None = None,
+    model_role: str | None = "grader",
+) -> Scorer:
+    """SimpleQA-specific schema tool-calling scorer.
+
+    Thin wrapper around ``schema_tool_graded_scorer`` with SimpleQA defaults.
+    The grader submits a structured payload via tool call, so no free-text
+    parsing is needed. Scored on ``accuracy``/``stderr`` (not the ``f_score``
+    reported by ``simpleqa_scorer``).
+    """
+
+    class SimpleQAGraderSchema(TypedDict):
+        grade: Literal["CORRECT", "INCORRECT", "NOT_ATTEMPTED"]
+        explanation: NotRequired[str]
+
+    return schema_tool_graded_scorer(
+        template=grader_template,
+        response_schema=SimpleQAGraderSchema,
+        instructions=SIMPLEQA_TOOL_INSTRUCTIONS,
+        grade_field="grade",
+        grade_map={
+            "CORRECT": CORRECT,
+            "INCORRECT": INCORRECT,
+            "NOT_ATTEMPTED": NOANSWER,
+        },
+        model=model,
+        model_role=model_role,
+    )

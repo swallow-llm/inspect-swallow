@@ -2,8 +2,9 @@
 
 [SimpleQA Verified](https://www.kaggle.com/benchmarks/deepmind/simpleqa-verified)
 is a 1,000-question benchmark for short-form factuality. This Inspect Swallow
-task extends the Inspect Evals implementation with optional Tavily web research
-while retaining the original non-browsing condition.
+task extends the [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/)
+implementation with optional Tavily web research, keeping its scorers and
+dataset unchanged. The original non-browsing condition remains the default.
 
 Task ID: `inspect_swallow/simpleqa_verified`
 
@@ -23,8 +24,9 @@ This task extends the Inspect Evals implementation as follows:
 * Adds `CompactionEdit`, retaining the five most recent tool uses to control
   context growth during web research.
 * Sets a 50-message limit for each sample.
-* Uses GPT-5.4-mini with medium reasoning as the default LLM judge.
-* Uses the original SimpleQA A/B/C judging protocol and reports its F1 score.
+
+The scorers, grading protocol, and dataset are unchanged from upstream (see
+[Scorer](#scorer), [Scoring](#scoring), and [Dataset](#dataset)).
 
 ## Target Models
 
@@ -50,7 +52,8 @@ The task uses the following defaults:
 * Chromium `web_browser`: disabled.
 * Sandbox: disabled.
 * Message limit: 50 per sample.
-* Scorer: GPT-5.4-mini with medium reasoning.
+* Scorer: `tool` (schema tool-calling grader; reports accuracy/stderr).
+* Grader model: taken from the `grader` model role (not hardcoded).
 
 ```python
 search_providers = {"tavily": {"include_answer": False}}
@@ -62,8 +65,9 @@ browsing_providers = {
 
 ### Required API keys
 
-Set `OPENAI_API_KEY` for the default GPT-5.4-mini grader. Web research also
-requires `TAVILY_API_KEY`.
+The grader is chosen via the `grader` model role, so set the API key for
+whichever model you bind to it (e.g. `OPENAI_API_KEY` for
+`openai/gpt-5.4-mini`). Web research also requires `TAVILY_API_KEY`.
 
 ```bash
 export OPENAI_API_KEY=your-openai-api-key
@@ -74,11 +78,23 @@ The evaluated model may require an additional provider-specific API key.
 
 ### Running evaluations
 
-The original non-browsing condition is the default:
+The original non-browsing condition is the default. Bind a capable grader to
+the `grader` model role:
 
 ```bash
 uv run inspect eval inspect_swallow/simpleqa_verified \
   --model provider/model-name \
+  --model-role grader=openai/gpt-5.4-mini \
+  --limit 10
+```
+
+To reproduce the paper's F-score, use the original string-matching scorer:
+
+```bash
+uv run inspect eval inspect_swallow/simpleqa_verified \
+  --model provider/model-name \
+  --model-role grader=openai/gpt-5.4-mini \
+  -T scorer=original \
   --limit 10
 ```
 
@@ -119,10 +135,14 @@ eval(simpleqa_verified)
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `scorer_model` | `str \| dict \| Model \| None` | `openai/gpt-5.4-mini`, medium | Grader model and optional generation config |
+| `scorer` | `"tool" \| "original"` | `"tool"` | Grader: `tool` (schema tool-calling, accuracy/stderr) or `original` (paper A/B/C, f_score) |
+| `grade_parse` | `"strict" \| "paper"` | `"strict"` | Grade extraction for the original scorer; ignored when `scorer="tool"` |
 | `with_browsing` | `bool` | `false` | Enable the SimpleQA web research agent |
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
 | `browsing_providers` | `dict \| None` | Tavily Extract, advanced text; `web_browser=false` | Page browsing tool configuration |
+
+The grader model is selected through the `grader` model role, not a task
+parameter (see [Scorer](#scorer)).
 
 ### search_providers
 
@@ -158,49 +178,41 @@ extraction for the search-only ablation:
 -T 'browsing_providers={"tavily":false}'
 ```
 
-## Scorer model
+## Scorer
 
-The default scorer is `openai/gpt-5.4-mini` with
-`reasoning_effort="medium"`. Override it with either a model string or a
-one-entry mapping containing GenerateConfig options:
+The two upstream scorers are exposed unchanged, selected via `-T scorer=`:
+`tool` (default; reports `accuracy`/`stderr`) and `original` (the paper's A/B/C
+string-matching scorer; reports `f_score`, with `grade_parse` = `strict` or
+`paper`). Only `original` produces the SimpleQA F-score. Refer to
+[inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/)
+for the scorer behaviour and metric definitions.
+
+The grader model is not hardcoded; bind it to the `grader` model role. Any
+grader generation config (e.g. `reasoning_effort`) is supplied through that
+role, not a task parameter:
 
 ```bash
 uv run inspect eval inspect_swallow/simpleqa_verified \
-  -T scorer_model=openai/another-model
-
-uv run inspect eval inspect_swallow/simpleqa_verified \
-  -T 'scorer_model={"openai/gpt-5.4-mini":{"reasoning_effort":"high"}}'
+  --model-role grader=openai/gpt-5.4-mini
 ```
+
+If no model is bound to the `grader` role, the evaluated model is used for
+grading, which is not recommended for SimpleQA.
 
 ## Dataset
 
-The task loads Google's official CSV at a pinned full commit SHA. It maps
-`problem` to the model input and `answer` to the scoring target, retaining the
-remaining fields as sample metadata.
-
-The dataset contains 1,000 questions and is licensed under the MIT License.
+The dataset is exactly the same as in the official implementation, loaded from
+Google's official CSV at a pinned commit SHA. Refer to
+[inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/)
+for details.
 
 ## Scoring
 
-The LLM judge uses the original SimpleQA protocol and returns `A`, `B`, or `C`
-as plain text, corresponding to:
-
-* `CORRECT`
-* `INCORRECT`
-* `NOT_ATTEMPTED`
-
-The per-sample grade is converted to the SimpleQA score representation. The
-aggregate reports:
-
-* correct
-* incorrect
-* not attempted
-* attempted
-* correct given attempted
-* F1 score
-
-F1 is the harmonic mean of overall correctness and correctness given attempted.
-No topic or answer-type category aggregation is performed.
+Both scorers classify each answer as `CORRECT`, `INCORRECT`, or
+`NOT_ATTEMPTED`; `tool` reports `accuracy`/`stderr` and `original` reports the
+SimpleQA `f_score`. Refer to
+[inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/)
+for the grading protocol and metric definitions.
 
 ## Evaluation Report
 
@@ -213,9 +225,10 @@ Sonnet 4.5 with reasoning enabled under three conditions:
 2. Tavily Search AI answer on, page extraction off.
 3. Tavily Search AI answer off, Tavily Extract on.
 
-Run small samples before the full 1,000-question evaluation. Record F1,
-correctness, attempted rate, and correctness given attempted using the same
-dataset revision and grader configuration for every condition.
+Run small samples before the full 1,000-question evaluation. When using
+`scorer="original"`, record f_score, correctness, attempted rate, and
+correctness given attempted using the same dataset revision and grader
+configuration for every condition.
 
 ## Changelog
 
@@ -225,5 +238,6 @@ dataset revision and grader configuration for every condition.
 * Added optional Tavily web research using Tavily Search and Tavily Extract.
 * Disabled Tavily's AI-generated answer and Chromium browsing by default.
 * Added context compaction and a 50-message limit.
-* Set GPT-5.4-mini with medium reasoning as the default grader.
-* Implemented the original SimpleQA A/B/C LLM-as-a-Judge protocol and F1 score.
+* Selected the grader through the `grader` model role (no hardcoded default).
+* Provided both upstream scorers: `tool` (default, accuracy/stderr) and
+  `original` (paper A/B/C protocol, f_score) with `strict`/`paper` parsing.
