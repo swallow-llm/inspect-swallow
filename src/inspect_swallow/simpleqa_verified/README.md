@@ -21,7 +21,7 @@ The scorers, grading protocol, and dataset are unchanged from [inspect_evals/sim
 ## Target Models
 
 Non-browsing evaluation works with standard chat models.  
-Web research requires a model with basic tool-use ability.
+Web research requires a model with **basic information retrieval ability**.
 
 ## Usage
 
