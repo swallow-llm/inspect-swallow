@@ -1,5 +1,4 @@
 from pathlib import Path
-from textwrap import dedent
 from typing import Literal
 
 from inspect_ai import Task, task
@@ -163,25 +162,12 @@ def browsing_solver(
             )
         )
 
-    # Build tool-aware prompt
-    instructions = [
-        "- Use web_search() to discover relevant pages (title, snippet, "
-        "relevance score, and URL)"
-    ]
-    if tavily_val is not False:
-        instructions.append(
-            "- Use tavily_extract(url) to read the full content of a page."
-        )
-
+    # No task-specific prompt: rely on react's standard assistant prompt so the
+    # model is not primed to search. Tool descriptions and schemas are injected
+    # automatically from `tools`, so they need not be repeated in the prompt.
     web_surfer = react(
         name="web_surfer",
         description="Web research assistant",
-        prompt=dedent(
-            f"""
-        You are an expert web researcher. Answer the question using these tools:
-        {chr(10).join(instructions)}
-        Note that all the questions have a valid answer, but will likely require browsing the web."""
-        ),
         tools=tools,
         compaction=CompactionEdit(
             threshold=0.9,

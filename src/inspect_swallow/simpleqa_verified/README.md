@@ -11,7 +11,7 @@ Task ID: `inspect_swallow/simpleqa_verified`
 
 This task extends the Inspect Evals implementation as follows:
 
-* Adds an optional SimpleQA-specific `react` web research agent using the `web_search` and `tavily_extract` tools driven by the Tavily API.
+* Adds an optional `react` web research agent using the `web_search` and `tavily_extract` tools driven by the Tavily API.
 * Keeps OpenAI built-in web search out of the default tool configuration.
 * Adds `CompactionEdit`, retaining the most recent tool uses.
 * Sets a 50-message limit for each sample.
