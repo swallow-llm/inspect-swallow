@@ -160,7 +160,11 @@ configuration for every condition.
 
 ## Changelog
 
-### 1-A
+### Before 3-B
+
+* See the [upstream `inspect_evals` changelog](https://github.com/UKGovernmentBEIS/inspect_evals/blob/main/src/inspect_evals/simpleqa/README.md).
+
+### 4-C
 
 * Added the SimpleQA Verified benchmark with non-browsing as the default.
 * Added optional Tavily web research using Tavily Search and Tavily Extract.
