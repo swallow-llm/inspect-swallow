@@ -1,6 +1,6 @@
 [project]
 name = "inspect-swallow"
-version = "0.1.0"
+version = "0.2.0"
 description = "A custom benchmark for swallow with inspect ai"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -10,7 +10,11 @@ dependencies = [
     "openai",
     "platformdirs",
     "daytona",
-    "backoff"
+    "backoff",
+    "pydantic>=2.10.0",
+    "pyyaml>=5.1.0",
+    "toml>=0.10.2",
+    "typing-extensions",
 ]
 
 [build-system]
@@ -22,6 +26,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 inspect_swallow = ["assets/*.json"]
+"inspect_swallow.j_tau_telecom" = ["data/**/*"]
 "*" = ["*.yaml"]
 
 [project.scripts]

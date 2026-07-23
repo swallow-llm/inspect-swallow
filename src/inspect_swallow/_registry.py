@@ -1,1 +1,2 @@
 from inspect_swallow.browse_comp import browse_comp
+from inspect_swallow.j_tau_telecom import j_tau_telecom

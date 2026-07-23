@@ -1,0 +1,12 @@
+title: J-tau Telecom
+description: A telecom customer-support agent benchmark derived from the telecom domain of Tau2.
+arxiv: https://arxiv.org/abs/2506.07982
+group: Assistants
+contributors: []
+version: "1-A"
+tasks:
+  - name: j_tau_telecom
+    dataset_samples: 114
+tags:
+  - Agent
+external_assets: []
