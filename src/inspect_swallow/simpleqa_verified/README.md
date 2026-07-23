@@ -169,9 +169,12 @@ Controls the tools available for reading web page content:
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `tavily` | `dict \| true \| false` | `{"format":"text","extract_depth":"advanced"}` | Configure `tavily_extract`; use `false` to disable it |
-| `web_browser` | `bool` | `false` | Chromium browser; disabled by the benchmark configuration |
+| `web_browser` | `false` | `false` | Not supported by this task; setting it to `true` raises an error |
 
-The default Tavily Extract configuration requires no sandbox. To disable page
+The Chromium `web_browser` tool needs a sandbox running the inspect
+tool-support image, which this task does not configure, so it is rejected
+rather than silently failing. Use `tavily_extract` for page content. The
+default Tavily Extract configuration requires no sandbox. To disable page
 extraction for the search-only ablation:
 
 ```bash

@@ -20,7 +20,6 @@ from inspect_swallow.simpleqa_verified.scorer import (
 from inspect_swallow.tools import (
     BrowsingProviders,
     tavily_extract,
-    web_browser,
     web_search,
 )
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
@@ -142,6 +141,17 @@ def browsing_solver(
         else DEFAULT_BROWSING_PROVIDERS
     )
 
+    # The Chromium web_browser is not supported by this task: it requires a
+    # sandbox running the inspect tool-support image, which this task does not
+    # configure (see README). Reject it explicitly rather than wiring a tool
+    # that would fail at runtime with sandbox=None.
+    if _bp.get("web_browser"):
+        raise ValueError(
+            "web_browser is not supported by simpleqa_verified; it requires a "
+            "sandbox with the inspect tool-support image. Use tavily_extract "
+            "for page content instead."
+        )
+
     tools = [web_search(providers=_search_providers)]
 
     # tavily_extract: enabled unless explicitly set to False
@@ -153,11 +163,6 @@ def browsing_solver(
             )
         )
 
-    # web_browser: enabled only when explicitly True
-    use_web_browser = bool(_bp.get("web_browser"))
-    if use_web_browser:
-        tools.extend(web_browser())
-
     # Build tool-aware prompt
     instructions = [
         "- Use web_search() to discover relevant pages (title, snippet, "
@@ -167,19 +172,6 @@ def browsing_solver(
         instructions.append(
             "- Use tavily_extract(url) to read the full content of a page."
         )
-    if use_web_browser:
-        if tavily_val is not False:
-            instructions.append(
-                "- Use web_browser tools only when you need to interact with a page "
-                "(click buttons, fill forms, navigate dynamically). "
-                "Do NOT use web_browser_go just to read content — use tavily_extract "
-                "for that."
-            )
-        else:
-            instructions.append(
-                "- Use web_browser tools to read the content of a page and interact "
-                "with it (click buttons, fill forms, navigate dynamically)."
-            )
 
     web_surfer = react(
         name="web_surfer",
