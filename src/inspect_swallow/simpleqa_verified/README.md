@@ -170,4 +170,4 @@ configuration for every condition.
 * Added optional Tavily web research using Tavily Search and Tavily Extract.
 * Chromium `web_browser` is not supported.
 * Added context compaction and a 50-message limit.
-* Extended the `tool` scorer to also report the SimpleQA f_score.
+* Kept the original SimpleQA A/B/C scorer and f_score unchanged.
