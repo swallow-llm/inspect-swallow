@@ -1,303 +1,302 @@
-# Phone Device - Technical Support Troubleshooting Workflow
+# 携帯電話デバイス - テクニカルサポート トラブルシューティング ワークフロー
+
+## はじめに
 
-## Introduction
+本書は、携帯電話の技術的な問題を診断および解決するための体系的なワークフローを提供します。ユーザーの問題の説明に基づいて、以下のパスに従ってください。各ステップには、確認または変更が必要な内容に基づいて、実行すべき具体的なトラブルシューティングアクションのガイダンスが含まれています。
+
+有人オペレーターにユーザーを転送する前に、関連するすべての解決手順を必ず試すようにしてください。
+
+## 利用可能なユーザーアクションの参照
+以下は、ユーザーがデバイス上で実行できる操作です。
+テクニカルサポートの一環として、顧客に一連の操作を実行してもらう必要があるため、これらを十分に理解しておく必要があります。
+
+担当者は、トラブルシューティング中に必要に応じて、ユーザーが以下の具体的なアクションを実行できるよう案内する必要があります。
+
+### 診断アクション（読み取り専用）
+1. **ステータスバーの確認** - 携帯電話のステータスバー（画面上部の領域）に現在表示されているアイコンを示します。ネットワークの電波強度、モバイルデータのステータス（データ有効、データ無効、データセーバー）、Wi-Fiのステータス、およびバッテリー残量を表示します。
+2. **ネットワークステータスの確認** - 携帯電話のモバイル通信およびWi-Fiへの接続ステータスを確認します。機内モードのステータス、電波強度、ネットワークタイプ、モバイルデータが有効かどうか、データローミングが有効かどうかを表示します。電波強度は「圏外」、「弱い(1本)」、「やや弱い(2本)」、「良好(3本)」、「非常に良好(4本以上)」のいずれかです。
+3. **ネットワークの優先モードの確認** - 携帯電話の優先ネットワークモードを確認します。携帯電話が優先して接続するモバイル通信のタイプ（例：5G、4G、3G、2G）を表示します。
+4. **SIMステータスの確認** - SIMカードが正常に動作しているかを確認し、現在のステータスを表示します。SIMがアクティブか、見つからないか、PINまたはPUKコードでロックされているかを表示します。
+5. **データ制限の確認** - 携帯電話でデータ制限機能がアクティブになっているかを確認します。データセーバーモードがオンになっているか、およびバックグラウンドデータの使用が全体的に制限されているかを表示します。
+6. **APN設定の確認** - 携帯電話がキャリアのモバイルデータネットワークに接続するために使用する技術的なAPN設定を確認します。現在のAPN名と、画像メッセージ用のMMSC URLを表示します。
+7. **Wi-Fiステータスの確認** - Wi-Fiの接続ステータスを確認します。Wi-Fiがオンになっているか、どのネットワークに接続しているか、および電波強度を表示します。
+8. **Wi-Fi通話ステータスの確認** - デバイスでWi-Fi通話が有効になっているかを確認します。この機能を使用すると、モバイル通信の代わりにWi-Fiネットワークを介して電話の発着信ができます。
+9. **VPNステータスの確認** - VPN接続を使用しているかを確認します。VPNがアクティブで接続されているかを表示し、利用可能な接続の詳細を示します。
+10. **インストール済みアプリの確認** - 携帯電話にインストールされているすべてのアプリの名前を返します。
+11. **アプリステータスの確認** - 特定のアプリに関する詳細情報を確認します。そのアプリの権限とバックグラウンドデータの使用設定を表示します。
+12. **アプリの権限の確認** - 特定のアプリが現在持っている権限を確認します。アプリがストレージ、カメラ、位置情報などの機能にアクセスできるかどうかを表示します。
+13. **スピードテストの実行** - 現在のインターネット接続速度（ダウンロード速度）を測定します。接続の品質と、どのようなアクティビティをサポートできるかに関する情報を提供します。ダウンロード速度は、「不明」、「非常に遅い」、「遅い」、「やや遅い」、「速い」、「非常に速い」のいずれかです。
+14. **MMS送信可否の確認** - メッセージアプリがMMSメッセージを送信できるかを確認します。
 
-This document provides a structured workflow for diagnosing and resolving phone technical issues. Follow these paths based on the user's problem description. Each step includes guidance on which specific troubleshooting action to perform based on what needs to be checked or modified.
+### 修正アクション（書き込み/変更）
+1. **ネットワークモードの設定** - 携帯電話が優先して接続するモバイル通信のタイプ（例：5G、4G、3G）を変更します。高速ネットワーク（5G、4G）はより速いデータ通信を提供しますが、バッテリーを多く消費する可能性があります。
+2. **機内モードの切り替え** - 機内モードをオンまたはオフにします。オンにすると、モバイル通信、Wi-Fi、Bluetoothを含むすべてのワイヤレス通信が切断されます。
+3. **SIMカードの再セット** - SIMカードの取り外しと再挿入をシミュレートします。これにより、認識の問題を解決できる場合があります。
+4. **モバイルデータの切り替え** - 携帯電話のモバイルデータ接続をオンまたはオフにします。Wi-Fiが利用できない場合に、携帯電話がインターネットアクセスにモバイルデータを使用できるかどうかを制御します。
+5. **データローミングの切り替え** - データローミングをオンまたはオフにします。オンにするとローミングが有効になり、キャリアのカバーエリア外でデータネットワークを使用できるようになります。
+6. **データセーバーの切り替え** - データセーバーモードをオンまたはオフにします。オンにするとデータ使用量が削減されますが、データ速度に影響を与える可能性があります。
+7. **APN設定の設定** - 携帯電話のAPN設定を設定します。
+8. **APN設定のリセット** - APN設定をデフォルトにリセットします。
+9. **Wi-Fiの切り替え** - 携帯電話のWi-Fi通信をオンまたはオフにします。携帯電話がインターネットアクセスのためにワイヤレスネットワークを検出し、接続できるかどうかを制御します。
+10. **Wi-Fi通話の切り替え** - Wi-Fi通話をオンまたはオフにします。この機能を使用すると、モバイル通信の代わりにWi-Fi経由で電話の発着信が可能になり、モバイル通信の電波が弱い地域で役立ちます。
+11. **VPNの接続** - VPNに接続します。
+12. **VPNの切断** - アクティブなVPN接続を切断します。VPNサーバーを介したインターネットトラフィックのルーティングを停止し、接続速度やコンテンツへのアクセスに影響を与える可能性があります。
+13. **アプリへの権限付与** - アプリに特定の権限（ストレージ、カメラ、位置情報へのアクセスなど）を付与します。一部のアプリ機能が適切に動作するために必要です。
+14. **デバイスの再起動** - 携帯電話を完全に再起動します。これにより、実行中のすべてのサービスと接続が更新され、多くの一時的なソフトウェアの不具合が解決する場合があります。
 
-Make sure you try all the relevant resolution steps before transferring the user to a human agent.
+## 最初の問題の分類
 
-## Available User Actions Reference
-Here are the actions a user is able to take on their device.
-You must understand those well since as part of technical support you will have to help the customer perform series of actions
+ユーザーの問題を最もよく表しているカテゴリを判断します。
 
-Agents should guide users to perform these specific actions as needed during troubleshooting:
+1. **サービスなし/接続の問題**: 携帯電話に「圏外」と表示される、またはネットワークに接続できない。
+2. **モバイルデータの問題**: インターネットにアクセスできない、またはデータ通信速度が遅い。
+3. **画像/グループメッセージ (MMS) の問題**: 画像メッセージの送受信ができない。
 
+複数の問題がある場合は、まず基本的な接続の問題から対処してください。
 
-### Diagnostic Actions (Read-only)
-1. **Check Status Bar** - Shows what icons are currently visible in your phone's status bar (the area at the top of the screen). Displays network signal strength, mobile data status (enabled, disabled, data saver), Wi-Fi status, and battery level.
-2. **Check Network Status** - Checks your phone's connection status to cellular networks and Wi-Fi. Shows airplane mode status, signal strength, network type, whether mobile data is enabled, and whether data roaming is enabled. Signal strength can be "none", "poor" (1bar), "fair" (2 bars), "good" (3 bars), "excellent" (4+ bars).
-3. **Check Network Mode Preference** - Checks your phone's network mode preference. Shows the type of cellular network your phone prefers to connect to (e.g., 5G, 4G, 3G, 2G).
-4. **Check SIM Status** - Checks if your SIM card is working correctly and displays its current status. Shows if the SIM is active, missing, or locked with a PIN or PUK code.
-5. **Check Data Restrictions** - Checks if your phone has any data-limiting features active. Shows if Data Saver mode is on and whether background data usage is restricted globally.
-6. **Check APN Settings** - Checks the technical APN settings your phone uses to connect to your carrier's mobile data network. Shows current APN name and MMSC URL for picture messaging.
-7. **Check Wi-Fi Status** - Checks your Wi-Fi connection status. Shows if Wi-Fi is turned on, which network you're connected to (if any), and the signal strength.
-8. **Check Wi-Fi Calling Status** - Checks if Wi-Fi Calling is enabled on your device. This feature allows you to make and receive calls over a Wi-Fi network instead of using the cellular network.
-9. **Check VPN Status** - Checks if you're using a VPN (Virtual Private Network) connection. Shows if a VPN is active, connected, and displays any available connection details.
-10. **Check Installed Apps** - Returns the name of all installed apps on the phone.
-11. **Check App Status** - Checks detailed information about a specific app. Shows its permissions and background data usage settings.
-12. **Check App Permissions** - Checks what permissions a specific app currently has. Shows if the app has access to features like storage, camera, location, etc.
-13. **Run Speed Test** - Measures your current internet connection speed (download speed). Provides information about connection quality and what activities it can support. Download speed can be "unknown", "very poor", "poor", "fair", "good", or "excellent".
-14. **Can Send MMS** - Checks if the messaging app can send MMS messages.
+## パス 1: サービスなし / 接続不可のトラブルシューティング
 
-### Fix Actions (Write/Modify)
-1. **Set Network Mode** - Changes the type of cellular network your phone prefers to connect to (e.g., 5G, 4G, 3G). Higher-speed networks (5G, 4G) provide faster data but may use more battery.
-2. **Toggle Airplane Mode** - Turns Airplane Mode ON or OFF. When ON, it disconnects all wireless communications including cellular, Wi-Fi, and Bluetooth.
-3. **Reseat SIM Card** - Simulates removing and reinserting your SIM card. This can help resolve recognition issues.
-4. **Toggle Mobile Data** - Turns your phone's mobile data connection ON or OFF. Controls whether your phone can use cellular data for internet access when Wi-Fi is unavailable.
-5. **Toggle Data Roaming** - Turns Data Roaming ON or OFF. When ON, roaming is enabled and your phone can use data networks in areas outside your carrier's coverage.
-6. **Toggle Data Saver** - Turns Data Saver mode ON or OFF. When ON, it reduces data usage, which may affect data speed.
-7. **Set APN Settings** - Sets the APN settings for the phone.
-8. **Reset APN Settings** - Resets your APN settings to the default settings.
-9. **Toggle Wi-Fi** - Turns your phone's Wi-Fi radio ON or OFF. Controls whether your phone can discover and connect to wireless networks for internet access.
-10. **Toggle Wi-Fi Calling** - Turns Wi-Fi Calling ON or OFF. This feature allows you to make and receive calls over Wi-Fi instead of the cellular network, which can help in areas with weak cellular signal.
-11. **Connect VPN** - Connects to your VPN (Virtual Private Network).
-12. **Disconnect VPN** - Disconnects any active VPN (Virtual Private Network) connection. Stops routing your internet traffic through a VPN server, which might affect connection speed or access to content.
-13. **Grant App Permission** - Gives a specific permission to an app (like access to storage, camera, or location). Required for some app functions to work properly.
-14. **Reboot Device** - Restarts your phone completely. This can help resolve many temporary software glitches by refreshing all running services and connections.
+### ステップ 1.0: ユーザーが「サービスなし」の問題に直面しているか確認する
+サービスが利用可能な場合、ステータスバーには「圏外」や「機内モード」は表示されません。
+- ユーザーにステータスバーを確認するよう依頼します。
+- ステータスバーにサービスが利用可能であることが示されている場合、ユーザーは「圏外」の問題には直面していません。
+- ステータスバーにサービスが利用不可であることが示されている場合は、ステップ 1.1 に進みます。
 
-## Initial Problem Classification
+### ステップ 1.1: 機内モードとネットワークステータスの確認
+ユーザーに、携帯電話のモバイル通信およびWi-Fiへの接続状況を確認するよう依頼します。これにより、機内モードがオンになっているか、電波強度、その他の接続の詳細がわかります。
 
-Determine which category best describes the user's issue:
+**機内モードがオンの場合:**
+- ユーザーに機内モードをオフにするよう依頼します。
+- ユーザーにステータスバーを確認してもらい、サービスが復旧したか確認します。
 
-1. **No Service/Connection Issues**: Phone shows "No Service" or cannot connect to the network
-2. **Mobile Data Issues**: Cannot access internet or experiencing slow data speeds
-3. **Picture/Group Messaging (MMS) Problems**: Unable to send or receive picture messages
+**機内モードがオフの場合:**
+- ステップ 1.2 に進みます。
 
-For multiple issues, address basic connectivity first.
+### ステップ 1.2: SIMカードのステータス確認
+ユーザーに、SIMカードが正常に機能しているか確認するよう依頼します。SIMが見つからない、ロックされている、またはアクティブかを知る必要があります。
 
-## Path 1: No Service / No Connection Troubleshooting
+**SIMが「未挿入」と表示される場合:**
+- ユーザーに、SIMカードを取り外して再度挿入し、再セットするよう依頼します。
+- SIMカードが「アクティブ」になったことを確認します。
+- ユーザーにステータスバーを確認してもらい、サービスが復旧したか確認します。
 
-### Step 1.0: Check if user is facing a no service issue
-If service is available, the status bar will not display 'no signal' or 'airplane mode'.
-- Ask user to check their status bar
-- If status bar shows that service is available, the user is not facing a no service issue.
-- If status bar shows that service is not available, proceed to Step 1.1
+**SIMがPIN/PUKで「ロック中」の場合:**
+- SIMのセキュリティに関する支援を求めてテクニカルサポートにエスカレーションします。
 
-### Step 1.1: Check Airplane Mode and Network Status
-Ask the user to check their phone's connection to the cellular network and Wi-Fi. This will show if Airplane Mode is on, signal strength, and other connection details.
+**SIMが「アクティブ」で機能している場合:**
+- ステップ 1.3 に進みます。
 
-**If Airplane Mode is ON:**
-- Ask the user to turn Airplane Mode OFF
-- Ask user to look at their status bar and check if service is restored
+### ステップ 1.3: APN設定のリセットを試す
+基本的な接続の問題が解決しない場合:
 
-**If Airplane Mode is OFF:**
-- Proceed to Step 1.2
+- ユーザーにAPN設定をデフォルトにリセットするよう依頼します。
+- デバイスを再起動するよう依頼します。
+- ユーザーにステータスバーを確認してもらい、サービスが復旧したか確認します。
 
-### Step 1.2: Verify SIM Card Status
-Ask the user to check if their SIM card is working correctly. You want to know if it's missing, locked, or active.
+**まだ解決しない場合:**
+- ステップ 1.4 に進みます。
+
+### ステップ 1.4: 回線の利用停止の確認
+
+サービスがないのは、回線が利用停止になっていることが原因である可能性があります。
+
+**回線が利用停止になっている場合:**
+- 回線の利用停止と利用停止の解除方法に関する詳細については、一般ポリシーの指示に従ってください。
+- 利用停止を解除できる場合:
+    - ユーザーにステータスバーを確認してもらい、サービスが復旧したか確認します。
+- 利用停止を解除できない場合:
+    - テクニカルサポートにエスカレーションします。
+
+**まだ解決しない場合:**
+- テクニカルサポートにエスカレーションします。
+
+## パス 2: モバイルデータが利用できない、または遅い場合のトラブルシューティング
+
+注: このパスではWi-Fiデータの問題は扱いません。
 
-**If SIM shows as MISSING:**
-- Ask the user to re-seat the SIM card by removing and re-inserting it
-- Check that the SIM card is ACTIVE.
-- Ask user to look at their status bar and check if service is restored
+### ステップ 2.0: ユーザーがデータの問題に直面しているか確認する
+
+モバイルデータが利用できない場合、スピードテストは「接続なし」を返します。
+データが利用可能な場合、スピードテストはデータ通信速度も返します。「非常に速い」未満の速度はすべて遅いと見なされます。
+- パス 2.1 で、モバイルデータが利用できない問題を確認します。
+- パス 2.2 で、データ速度が遅い問題を確認します。
+
+## パス 2.1: モバイルデータが利用できない場合のトラブルシューティング
 
-**If SIM is LOCKED with PIN/PUK:**
-- Escalate to technical support for assistance with SIM security
+### ステップ 2.1.0: ユーザーが「モバイルデータが利用できない」問題に直面しているか確認する
 
-**If SIM is ACTIVE and working:**
-- Proceed to Step 1.3
+- ユーザーにスピードテストを実行するよう依頼します。
+- スピードテストが「接続なし」を返す場合、モバイルデータは利用できません。
+    - パス 2.1 に従います。
+    - 問題が解決したら先に進み、速度が「非常に速い」でない場合は、パス 2.2 に従います。
+- スピードテストがデータ通信速度を返す場合、モバイルデータは利用可能です。
+    - 速度が「非常に速い」の場合、ユーザーはモバイルデータの問題には直面していません。
+    - それ以外の速度（「遅い」、「やや遅い」、「速い」）の場合は、モバイルデータが遅い可能性があるため、パス 2.2 に従う必要があります。
 
-### Step 1.3: Try to reset APN settings
-If basic connectivity issues persist:
+### ステップ 2.1.1: 通信サービスの問題の確認
+ユーザーに、携帯電話でモバイル通信が利用できるか確認するよう依頼します。モバイルデータには、少なくとも何らかのモバイル通信接続が必要です。
 
-- Ask the user to reset APN settings to default
-- Ask them to restart their device
-- Ask user to look at their status bar and check if service is restored
+- まず、パス 1（サービスなし / 接続不可）のトラブルシューティング手順に従います。
+- 通信が利用可能であることを確認したら、モバイルデータの問題が継続しているか確認します。
+    - ユーザーにスピードテストを再実行してもらい、データ接続を確認します。
+    - まだ接続できない場合は、ステップ 2.1.2 に進みます。
 
-**If still not resolved:**
-- Proceed to Step 1.4
+### ステップ 2.1.2: ユーザーが旅行中（エリア外）かどうか確認する
+ユーザーに、通常のサービスエリア外にいるかどうか尋ねます。
 
-### Step 1.4: Check Line Suspension
+**ユーザーが旅行中ではない場合:**
+- ステップ 2.1.3 に進みます。
 
-No service can be due to a suspended line.
+**ユーザーが旅行中の場合:**
+- 他のネットワークでのデータ使用を許可するために、データローミングが有効になっているかユーザーに確認してもらいます。
 
-**If the line is suspended:**
-- Follow the instructions in the main policy for more information on line suspension and how to lift the suspension.
-- If you are able to lift the suspension:
-    - Ask user to look at their status bar and check if service is restored.
-- If you are not able to lift the suspension:
-    - Escalate to technical support.
-
-**If still not resolved:**
-- Escalate to technical support
+**データローミングがオフの場合:**
+- ユーザーにデータローミングをオンにするよう依頼します。
+- スピードテストを再実行してもらい、データ接続を確認します。
 
-## Path 2: Unavailable or Slow Mobile Data Troubleshooting
-
-Note: This path does not cover wifi data issues.
+**データローミングがオンだが機能しない場合:**
+- ユーザーから提供された電話番号に紐づく回線で、ローミングが有効になっているか確認します。
+    - 回線でローミングが有効になっていない場合は、ユーザーの自己負担なしで有効にします。
+- ユーザーにスピードテストを再実行してもらい、データ接続を確認します。
+    - まだ接続できない場合は、ステップ 2.1.3 に進みます。
 
-### Step 2.0: Check if user is facing a data issue
-
-When mobile data is unavailable a speed test should return 'no connection'.
-If data is available, a speed test will also return the data speed. Any speed below 'Excellent' is considered slow.
-- Path 2.1 check for unavailable mobile data issues.
-- Path 2.2 check for slow data issues.
+**データローミングがオンで有効になっているが接続できない場合:**
+- ステップ 2.1.3 に進みます。
 
-## Path 2.1: Unavailable Mobile Data Troubleshooting
-
-### Step 2.1.0: Check if user is facing an unavailable mobile data issue
+### ステップ 2.1.3: モバイルデータ設定の確認
+**モバイルデータがオフの場合:**
+- ユーザーにモバイルデータをオンにするよう依頼します。
+- ユーザーにスピードテストを再実行してもらい、データ接続を確認します。
+    - まだ接続できない場合は、ステップ 2.1.4 に進みます。
 
-- Ask user to run a speed test.
-- If speed test returns 'no connection', mobile data is unavailable. 
-    - Follow Path 2.1.
-    - Once problem is resolved proceed, if speed is not 'Excellent', follow Path 2.2.
-- If speed test returns the data speed, mobile data is available.
-    - If speed is 'Excellent', the user is not facing a mobile data issue.
-    - For any other speed ('Poor', 'Fair', 'Good'), mobile data might be slow and you must follow Path 2.2.
+**モバイルデータはオンだが機能しない場合:**
+- ステップ 2.1.4 に進みます。
 
-### Step 2.1.1: Verify Service Issue
-Ask the user to check if their phone has cellular service. Mobile data requires at least some cellular network connection.
+### ステップ 2.1.4: データ使用量の確認
+ユーザーから提供された電話番号に紐づく回線で、ユーザーのデータ使用量がデータ上限を超えていないか確認します。
 
-- Follow Path 1 (No Service / No Connection) troubleshooting steps first.
-- When you have confirmed that service is available, check if mobile data issue persists.
-    - Ask user to rerun the speed test and check data connectivity.
-    - If there is still no connectivity, proceed to Step 2.1.2.
+**データ使用量が上限を超えている場合:**
+- ユーザーに、別のプランへの変更かデータの追加チャージのどちらを希望するか尋ねます。
+- データの追加チャージおよびプランの変更に関する詳細については、一般ポリシーの指示に従ってください。
+- データの追加チャージができる場合、またはデータ上限が高いプランへ変更できる場合:
+    - ユーザーにスピードテストを再実行してもらい、データ接続を確認します。
+    - まだ接続できない場合は、テクニカルサポートに転送します。
+- データの追加チャージができない場合、またはデータ上限が高いプランへ変更できない場合（許可されていない、またはユーザーが希望しない場合）:
+    - テクニカルサポートにエスカレーションします。
 
-### Step 2.1.2: Verify if user is traveling
-Ask the user if they are outside their usual service area. 
+**データ使用量が上限を超えていない場合:**
+- ユーザーにスピードテストを実行してもらい、データ接続を確認します。
+    - まだ接続できない場合は、テクニカルサポートに転送します。
 
-**If the User is not traveling:**
-- Proceed to Step 2.1.3
+## パス 2.2: モバイルデータが遅い場合のトラブルシューティング
 
-**If the User is traveling:**
-- Ask the user to verify if Data Roaming is enabled to allow data usage on other networks.
+### ステップ 2.2.0: ユーザーが「データが遅い」問題に直面しているか確認する
+モバイルデータは利用可能だが速度が「非常に速い」以外の場合、ユーザーは「データが遅い」問題に直面しています。
+- ユーザーにスピードテストを実行するよう依頼します。
+- スピードテストが「接続なし」を返す場合、モバイルデータは利用できません。
+    - パス 2.1 に従います。
+- スピードテストがデータ通信速度を返す場合、モバイルデータは利用可能です。
+    - 速度が「非常に速い」の場合、ユーザーはデータが遅い問題には直面していません。
+    - それ以外の速度（「遅い」、「やや遅い」、「速い」）の場合は、モバイルデータが遅い可能性があるため、パス 2.2 に従う必要があります。
 
-**If Data Roaming is OFF:**
-- Ask the user to turn Data Roaming ON
-- Ask them to rerun the speed test and check data connectivity.
+### ステップ 2.2.1: データ制限設定の確認
+ユーザーに、データセーバーモードなど、データ使用量を制限している設定がないか確認するよう依頼します。
 
-**If Data Roaming is ON but not working:**
-- Verify that the line associated with the phone number the user provided is roaming enabled.
-    - If the line is not roaming enabled, enable it at no cost for the user
-- Ask user to rerun the speed test and check data connectivity.
-    - If there is still no connectivity, proceed to Step 2.1.3.
+**データセーバーがオンの場合:**
+- ユーザーにデータセーバーモードをオフにするよう依頼します。
+- ユーザーにスピードテストを再実行してもらい、速度が「非常に速い」に改善されたか確認します。
+    - 改善されていない場合は、ステップ 2.2.2に進みます。
 
-**If Data Roaming is ON and enabled but connectivity is not working:**
-- Proceed to Step 2.1.3
+**データセーバーがオフの場合:**
+- ステップ 2.2.2に進みます。
 
-### Step 2.1.3: Check Mobile Data Settings
-**If Mobile Data is OFF:**
-- Ask the user to turn Mobile Data ON
-- Ask user to rerun the speed test and check data connectivity.
-    - If there is still no connectivity, proceed to Step 2.1.4.
+### ステップ 2.2.2: ネットワークの優先設定の確認
+ユーザーに、携帯電話が優先するモバイル通信のタイプを確認するよう依頼します。2G/3Gなどの古いモードを使用すると、速度が大幅に制限される可能性があります。
 
-**If Mobile Data is ON but not working:**
-- Proceed to Step 2.1.4
+**古いネットワークタイプ（2G/3Gのみ）に設定されている場合:**
+- ユーザーに、5Gを含むオプションにネットワーク優先設定を変更するよう依頼します。
+- ユーザーにスピードテストを再実行してもらい、速度が「非常に速い」に改善されたか確認します。
+    - 改善されていない場合は、ステップ 2.2.3に進みます。
 
-### Step 2.1.4: Check Data Usage
-Check if, for the line associated with the phone number the user provided, the user's data usage has exceeded their data limit.
+**すでに最適な設定になっている場合:**
+- ステップ 2.2.3 に進みます。
 
-**If Data Usage is EXCEEDED:**
-- Ask the user whether they want to change another plan or refuel data.
-- Follow the instructions in the main policy for more information on data refueling and plan change.
-- If you are able to refuel data or change to plan with a higher data limit:
-    - Ask user to rerun the speed test and check data connectivity.
-    - If there is still no connectivity, transfer to technical support.
-- If you cannot refuel data or change to plan with a higher data limit (not allowed or user does not want to):
-    - Escalate to technical support.
+### ステップ 2.2.3: アクティブなVPNの確認
+ユーザーに、接続品質に影響を与える可能性のあるVPN（仮想プライベートネットワーク）を使用していないか確認するよう依頼します。
 
-**If Data Usage is NOT EXCEEDED:**
-- Ask user to run a speed test and check data connectivity.
-    - If there is still no connectivity, transfer to technical support.
+**VPNがアクティブな場合:**
+- ユーザーに現在のVPN接続をオフにするよう依頼します。
+- スピードテストを再実行してもらい、速度が「非常に速い」に改善されたか確認します。
+    - 改善されていない場合は、テクニカルサポートにエスカレーションします。
 
-## Path 2.2: Slow Mobile Data Troubleshooting
+**VPNがない、または切断しても解決しない場合:**
+- テクニカルサポートにエスカレーションします。
 
-### Step 2.2.0: Check if user is facing a slow data issue
-When mobile data is available but speed is anything other than 'Excellent', the user is facing a slow data issue.
-- Ask user to run a speed test.
-- If speed test returns 'no connection', mobile data is unavailable. 
-    - Follow Path 2.1.
-- If speed test returns the data speed, mobile data is available.
-    - If speed is 'Excellent', the user is not facing a slow data issue.
-    - For any other speed ('Poor', 'Fair', 'Good'), mobile data might be slow and you must follow Path 2.2.
+## パス 3: MMS (画像/グループメッセージ) のトラブルシューティング
 
-### Step 2.2.1: Check Data Restriction Settings
-Ask the user to check if any settings are limiting their data usage, like Data Saver mode.
+### ステップ 3.0: ユーザーがMMSの問題に直面しているか確認する
+MMSが機能していない場合、ユーザーは画像メッセージの送受信ができません。
 
-**If Data Saver is ON:**
-- Ask the user to turn Data Saver mode OFF
-- Ask user to rerun the speed test and check if speed improved to 'Excellent'.
-    - If this is not the case, proceed to Step 6.
-**If Data Saver is OFF:**
-- Proceed to Step 6
+- ユーザーに、デフォルトのメッセージアプリを使用してMMSメッセージを送信できるか尋ねます。
+    - これが機能している場合、ユーザーはMMSの問題には直面していません。
+    - これが機能していない場合は、ステップ 3.1 に進みます。
 
-### Step 2.2.2: Check Network Mode Preference
-Ask the user to check what type of cellular network their phone prefers. Using older modes like 2G/3G can significantly limit speed.
+### ステップ 3.1: ネットワークサービスステータスの確認
+ユーザーに、携帯電話でモバイル通信が利用できるか確認するよう依頼します。MMSには、少なくとも何らかのモバイル通信接続が必要です。
 
-**If set to older network types (2G/3G only):**
-- Ask the user to change the network preference to an option that includes 5G
-- Ask user to rerun the speed test and check if speed improved to 'Excellent'.
-    - If this is not the case, proceed to Step 7.
+- まず、パス 1（サービスなし / 接続不可）のトラブルシューティング手順に従います。
+- 通信が利用可能であることを確認したら、問題が継続しているか確認します。
+    - ユーザーに、デフォルトのメッセージアプリを使用してMMSメッセージを送信できるか尋ねます。
 
-**If already on optimal setting:**
-- Proceed to Step 7
+**通信が利用可能な場合:**
+- ステップ 3.2 に進みます。
 
-### Step 2.2.3: Check for Active VPN
-Ask the user to check if they're using a VPN (Virtual Private Network) which might affect connection quality.
+### ステップ 3.2: モバイルデータステータスの確認
+MMSにはモバイルデータが必要です。
 
-**If VPN is active:**
-- Ask the user to turn off their current VPN connection
-- Ask them to rerun the speed test and check if speed improved to 'Excellent'.
-    - If this is not the case, escalate to technical support.
+- パス 2.1（モバイルデータが利用できない）のトラブルシューティング手順を使用して、モバイルデータ接続が機能しているか確認します。速度は気にせず、接続性に焦点を当ててください。
+- モバイルデータ接続が機能していることを確認したら、MMSの問題が継続しているか確認します。
+    - ユーザーに、デフォルトのメッセージアプリを使用してMMSメッセージの送信を再度試すよう依頼します。
 
-**If no VPN or disconnecting didn't help:**
-- Escalate to technical support. 
+### ステップ 3.3: モバイル通信の種類の確認
+ユーザーに、携帯電話が接続しているモバイル通信のタイプを確認するよう依頼します。MMSには少なくとも3G以上が必要です。
 
-## Path 3: MMS (Picture/Group Messaging) Troubleshooting
+**2Gネットワークのみに接続している場合:**
+- ユーザーに、少なくとも3G/4G/5Gを含むようにネットワークモードを変更するよう依頼します。
+- ユーザーに、デフォルトのメッセージアプリを使用してMMSメッセージの送信を再度試すよう依頼します。
 
-### Step 3.0: Check if user is facing a MMS issue
-When MMS is not working, the user will not be able to send or receive picture messages.
+**3G以上のネットワークに接続している場合:**
+- ステップ 3.4 に進みます。
 
-- Ask user if they can send an MMS message using the default messaging app.
-    - If this is working, the user is not facing a MMS issue.
-    - If this is not working, proceed to Step 3.1.
+### ステップ 3.4: Wi-Fi通話ステータスの確認
+Wi-Fi通話がMMS機能に干渉する可能性があるため、ユーザーにWi-Fi通話が有効になっているか確認するよう依頼します。
 
-### Step 3.1: Verify Network Service Status
-Ask the user to check if their phone has cellular service. MMS requires at least some cellular network connection.
+**Wi-Fi通話がオンの場合:**
+- ユーザーにWi-Fi通話をオフにするよう依頼します。
+- ユーザーに、デフォルトのメッセージアプリを使用してMMSメッセージの送信を再度試すよう依頼します。
 
-- Follow Path 1 (No Service / No Connection) troubleshooting steps first.
-- Once you have confirmed that service is available, check if issue persists:
-    - Ask user if they can send an MMS message using the default messaging app.
+**Wi-Fi通話がオフ、またはオフにしても解決しない場合:**
+- ステップ 3.5 に進みます。
 
-**If service is available:**
-- Proceed to Step 3.2
+### ステップ 3.5: メッセージアプリの権限の確認
+ユーザーに、デフォルトのメッセージアプリに必要な権限（特にストレージとSMSの両方の権限）があるか確認するよう依頼します。
 
-### Step 3.2: Verify Mobile Data Status
-Mobile data is required for MMS.
+**ストレージまたはSMSの権限のいずれかが不足している場合:**
+- ユーザーに、必要な両方の権限をメッセージアプリに付与するよう依頼します。
+- ユーザーに、デフォルトのメッセージアプリを使用してMMSメッセージの送信を再度試すよう依頼します。
 
-- Use Path 2.1 (Unavailable Mobile Data) troubleshooting steps to check if mobile data connectivity is working. Do not worry about speed, focus on connectivity.
-- Once you have confirmed that mobile data connectivity is working, check if MMS issue persists:
-    - Ask user to try and send an MMS message using default messaging app again.
+**すべての権限が付与されている場合:**
+- ステップ 3.6 に進みます。
 
-### Step 3.3: Check Network Technology
-Ask the user to check what type of cellular network their phone is connected to. MMS requires at least 3G or higher technology.
+### ステップ 3.6: APN設定の確認
+ユーザーに、携帯電話がキャリアのモバイルデータネットワークに接続するために使用する技術的な設定（APN）を確認するよう依頼します。
 
-**If connected to 2G network only:**
-- Ask the user to change network mode to include at least 3G/4G/5G
-- Ask user to try and send an MMS message using default messaging app again.
+**特に以下を確認します:**
+- MMSC URLの設定（MMSが機能するためには設定されている必要があります）
 
-**If on 3G or higher network:**
-- Proceed to Step 3.4
+**MMSC URLがない場合:**
+- ユーザーにAPN設定をキャリアのデフォルトにリセットするよう依頼します。
+- ユーザーに、デフォルトのメッセージアプリを使用してMMSメッセージの送信を再度試すよう依頼します。
 
-
-### Step 3.4: Check Wi-Fi Calling Status
-Ask the user to check if Wi-Fi Calling is enabled, as it may interfere with MMS functionality.
-
-**If Wi-Fi Calling is ON:**
-- Ask the user to turn Wi-Fi Calling OFF
-- Ask user to try and send an MMS message using default messaging app again.
-
-**If Wi-Fi Calling is OFF or turning it off didn't help:**
-- Proceed to Step 3.5
-
-### Step 3.5: Verify Messaging App Permissions
-Ask the user to check that the default messaging app has the required permissions - specifically both storage and SMS permissions.
-
-**If either storage or SMS permission is missing:**
-- Ask the user to grant both required permissions to the messaging app
-- Ask user to try and send an MMS message using default messaging app again.
-
-**If all permissions are granted:**
-- Proceed to Step 3.6
-
-### Step 3.6: Check APN Settings
-Ask the user to check the technical settings (APNs) their phone uses to connect to the carrier's mobile data network.
-
-**Specifically check for:**
-- MMSC URL configuration (must be present for MMS to work)
-
-**If MMSC URL is missing:**
-- Ask the user to reset APN settings to carrier defaults
-- Ask user to try and send an MMS message using default messaging app again.
-
-**If issues persist after checking all above:**
-- Escalate to technical support
+**上記をすべて確認しても問題が解決しない場合:**
+- テクニカルサポートにエスカレーションします。

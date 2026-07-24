@@ -29,11 +29,11 @@ class Plan(BaseModel):
 
 
 class DeviceType(str, Enum):
-    PHONE = "phone"
-    ROUTER = "router"
-    TABLET = "tablet"
-    WATCH = "watch"
-    OTHER = "other"
+    PHONE = "スマートフォン"
+    ROUTER = "ルーター"
+    TABLET = "タブレット"
+    WATCH = "スマートウォッチ"
+    OTHER = "その他"
 
 
 class Device(BaseModel):
@@ -60,10 +60,10 @@ class Device(BaseModel):
 
 
 class LineStatus(str, Enum):
-    ACTIVE = "Active"
-    SUSPENDED = "Suspended"
-    PENDING_ACTIVATION = "Pending Activation"
-    CLOSED = "Closed"
+    ACTIVE = "有効"
+    SUSPENDED = "利用停止"
+    PENDING_ACTIVATION = "有効化待ち"
+    CLOSED = "解約済み"
 
 
 class Line(BaseModel):
@@ -115,12 +115,12 @@ class LineItem(BaseModel):
 
 
 class BillStatus(str, Enum):
-    DRAFT = "Draft"
-    ISSUED = "Issued"
-    AWAITING_PAYMENT = "Awaiting Payment"
-    PAID = "Paid"
-    OVERDUE = "Overdue"
-    DISPUTED = "Disputed"
+    DRAFT = "下書き"
+    ISSUED = "発行済み"
+    AWAITING_PAYMENT = "支払い待ち"
+    PAID = "支払い済み"
+    OVERDUE = "延滞"
+    DISPUTED = "係争中"
 
 
 class Bill(BaseModel):
@@ -149,15 +149,15 @@ class Bill(BaseModel):
 
 
 class AccountStatus(str, Enum):
-    ACTIVE = "Active"
-    SUSPENDED = "Suspended"
-    PENDING_VERIFICATION = "Pending Verification"
-    CLOSED = "Closed"
+    ACTIVE = "有効"
+    SUSPENDED = "利用停止"
+    PENDING_VERIFICATION = "確認待ち"
+    CLOSED = "解約済み"
 
 
 class PaymentMethodType(str, Enum):
-    CREDIT_CARD = "Credit Card"
-    DEBIT_CARD = "Debit Card"
+    CREDIT_CARD = "クレジットカード"
+    DEBIT_CARD = "デビットカード"
     PAYPAL = "PayPal"
 
 

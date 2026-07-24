@@ -33,14 +33,14 @@ def update_pydantic_model_with_dict(
 
 
 class SimStatus(str, Enum):
-    ACTIVE = "active"
-    MISSING = "missing"
-    LOCKED_PIN = "locked_pin"
-    LOCKED_PUK = "locked_puk"
+    ACTIVE = "アクティブ"
+    MISSING = "未挿入"
+    LOCKED_PIN = "PINロック中"
+    LOCKED_PUK = "PUKロック中"
 
 
 class NetworkTechnology(str, Enum):
-    NONE = "none"
+    NONE = "なし"
     TWO_G = "2G"
     THREE_G = "3G"
     FOUR_G = "4G"
@@ -55,34 +55,34 @@ class NetworkModePreference(str, Enum):
 
 
 class SignalStrength(str, Enum):
-    NONE = "none"  # No signal bars
-    POOR = "poor"  # 1 bar
-    FAIR = "fair"  # 2 bars
-    GOOD = "good"  # 3 bars
-    EXCELLENT = "excellent"  # 4+ bars
+    NONE = "圏外"  # No signal bars
+    POOR = "弱い"  # 1 bar
+    FAIR = "やや弱い"  # 2 bars
+    GOOD = "良好"  # 3 bars
+    EXCELLENT = "非常に良好"  # 4+ bars
 
 
 class PerformanceLevel(str, Enum):
-    UNKNOWN = "unknown"
-    POOR = "poor"
-    FAIR = "fair"
-    GOOD = "good"
-    EXCELLENT = "excellent"
+    UNKNOWN = "不明"
+    POOR = "遅い"
+    FAIR = "やや遅い"
+    GOOD = "速い"
+    EXCELLENT = "非常に速い"
 
 
 class NetworkStatus(str, Enum):
-    CONNECTED = "connected"
-    SEARCHING = "searching"
-    NO_SERVICE = "no_service"
-    EMERGENCY_ONLY = "emergency_only"
+    CONNECTED = "接続済み"
+    SEARCHING = "検索中"
+    NO_SERVICE = "サービスなし"
+    EMERGENCY_ONLY = "緊急通話のみ"
 
 
 # --- Nested Models for Complex Attributes ---
 
 
 class APNNames(str, Enum):
-    INTERNET = "internet"
-    BROKEN = "broken"
+    INTERNET = "インターネット"
+    BROKEN = "不正"
 
 
 class APNSettings(BaseModel):
