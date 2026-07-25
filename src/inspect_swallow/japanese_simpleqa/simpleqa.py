@@ -3,7 +3,7 @@ from typing import Literal
 
 from inspect_ai import Task, task
 from inspect_ai.agent import AgentPrompt, AgentSubmit, react, run
-from inspect_ai.model import CompactionEdit
+from inspect_ai.model import CompactionEdit, GenerateConfig, get_model
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Generate, Solver, TaskState, generate, solver
 from inspect_ai.tool import Tool, ToolResult, tool, tool_with
@@ -53,6 +53,8 @@ DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {
     "tavily": {"extract_depth": "advanced", "format": "text"},
     "web_browser": False,
 }
+DEFAULT_GRADER_MODEL = "openai/gpt-5.4-mini"
+DEFAULT_GRADER_REASONING_EFFORT = "medium"
 WEB_SEARCH_DESCRIPTION = (
     "Web検索ツール。短く焦点を絞ったクエリを使い、"
     "関連するページのタイトル、スニペット、関連度スコア、URLを取得します。"
@@ -98,7 +100,8 @@ def japanese_simpleqa(
     reproduce the original paper's scoring methodology (string-matching A/B/C
     letters with the F-score metric), pass ``-T scorer=original``.
 
-    The grader model is not hardcoded: bind it to the ``grader`` model role, e.g.
+    The grader model defaults to ``openai/gpt-5.4-mini`` with medium reasoning
+    effort, and can be overridden by binding the ``grader`` model role, e.g.
 
     .. code-block:: bash
 
@@ -136,6 +139,14 @@ def japanese_simpleqa(
         ),
         sandbox=None,
         message_limit=50,
+        model_roles={
+            "grader": get_model(
+                DEFAULT_GRADER_MODEL,
+                config=GenerateConfig(
+                    reasoning_effort=DEFAULT_GRADER_REASONING_EFFORT
+                ),
+            )
+        },
         version=EVAL_VERSION.comparability_version,
         metadata=EVAL_VERSION.to_metadata(),
     )
