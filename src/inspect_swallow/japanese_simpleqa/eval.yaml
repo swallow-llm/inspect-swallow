@@ -1,0 +1,23 @@
+title: "Japanese SimpleQA with Web Research"
+description: |-
+  A benchmark for evaluating Japanese short-form factuality on 1,000 questions,
+  with optional Tavily web research.
+group: Knowledge
+version: "5-D"
+tasks:
+  - name: japanese_simpleqa
+    dataset_samples: 1000
+tags:
+  - Agent
+  - LLM-as-a-judge
+metadata:
+  requires_internet: true
+  sandbox: []
+
+external_assets:
+  - type: huggingface
+    source: google/simpleqa-verified
+  - type: github
+    source: pfnet-research/japanese-simpleqa
+    fetch_method: inspect_swallow.utils.load_csv_dataset
+    state: pinned
