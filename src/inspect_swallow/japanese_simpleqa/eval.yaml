@@ -3,7 +3,10 @@ description: |-
   A benchmark for evaluating Japanese short-form factuality on 1,000 questions,
   with optional Tavily web research.
 group: Knowledge
-version: "5-D"
+contributors:
+  - s-mizuki-nlp
+  - Hishi057
+version: "6-D"
 tasks:
   - name: japanese_simpleqa
     dataset_samples: 1000

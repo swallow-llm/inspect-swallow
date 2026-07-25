@@ -216,4 +216,3 @@ for Qwen3-32B with Web search enabled, compare against the `w/ RAG` condition.
 * Replaced the SimpleQA Verified dataset with vendored Japanese SimpleQA JSONL.
 * Added fixed 1,000-question sampling from the original 3,000-question dataset.
 * Added Japanese task instructions, answer format instructions, and model-visible tool descriptions.
-* Set the default grader to `openai/gpt-5.4-mini` with medium reasoning effort.
