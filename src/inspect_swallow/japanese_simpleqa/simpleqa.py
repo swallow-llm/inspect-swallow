@@ -2,15 +2,22 @@ from pathlib import Path
 from typing import Literal
 
 from inspect_ai import Task, task
-from inspect_ai.agent import react, run
+from inspect_ai.agent import AgentPrompt, AgentSubmit, react, run
 from inspect_ai.model import CompactionEdit
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Generate, Solver, TaskState, generate, solver
+from inspect_ai.tool import Tool, ToolResult, tool, tool_with
 
-from inspect_swallow.browse_comp.prompts import QUERY_TEMPLATE
 from inspect_swallow.japanese_simpleqa.dataset import japanese_simpleqa_dataset
 from inspect_swallow.japanese_simpleqa.grader_templates import (
     JAPANESE_SIMPLEQA_GRADER_TEMPLATE,
+)
+from inspect_swallow.japanese_simpleqa.prompts import (
+    ASSISTANT_PROMPT,
+    CONTINUE_PROMPT,
+    QUERY_TEMPLATE,
+    REACT_PROMPT,
+    SUBMIT_PROMPT,
 )
 from inspect_swallow.japanese_simpleqa.scorer import (
     simpleqa_schema_tool_scorer,
@@ -46,6 +53,34 @@ DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {
     "tavily": {"extract_depth": "advanced", "format": "text"},
     "web_browser": False,
 }
+WEB_SEARCH_DESCRIPTION = (
+    "Web検索ツール。短く焦点を絞ったクエリを使い、"
+    "関連するページのタイトル、スニペット、関連度スコア、URLを取得します。"
+)
+WEB_SEARCH_PARAMETERS = {
+    "query": (
+        "検索クエリ。特定の名前や語句を完全一致させる場合は、"
+        "ダブルクォートで囲んでください。"
+    )
+}
+TAVILY_EXTRACT_DESCRIPTION = (
+    "Tavily Extract APIを使ってWebページの内容を取得するツール。"
+    "web_searchで返されたURL、または既知のURLの本文を読むために使います。"
+)
+TAVILY_EXTRACT_PARAMETERS = {"url": "内容を抽出するWebページのURL。"}
+
+
+@tool(name="submit")
+def submit_answer() -> Tool:
+    async def execute(answer: str) -> ToolResult:
+        """評価のために回答を提出します。
+
+        Args:
+            answer (str): 提出する回答。
+        """
+        return answer
+
+    return execute
 
 
 @task
@@ -151,24 +186,49 @@ def browsing_solver(
             "for page content instead."
         )
 
-    tools = [web_search(providers=_search_providers)]
+    tools = [
+        tool_with(
+            web_search(providers=_search_providers),
+            description=WEB_SEARCH_DESCRIPTION,
+            parameters=WEB_SEARCH_PARAMETERS,
+        )
+    ]
+
+    instructions = [
+        "- web_search() を使って関連するページを見つけます"
+        "（タイトル、スニペット、関連度スコア、URL）。"
+    ]
 
     # tavily_extract: enabled unless explicitly set to False
     tavily_val = _bp.get("tavily")
     if tavily_val is not False:
         tools.append(
-            tavily_extract(
-                tavily_val if isinstance(tavily_val, dict) else None
+            tool_with(
+                tavily_extract(
+                    tavily_val if isinstance(tavily_val, dict) else None
+                ),
+                description=TAVILY_EXTRACT_DESCRIPTION,
+                parameters=TAVILY_EXTRACT_PARAMETERS,
             )
         )
+        instructions.append(
+            "- tavily_extract(url) を使ってページの全文を読みます。"
+        )
 
-    # No task-specific prompt: rely on react's standard assistant prompt so the
-    # model is not primed to search. Tool descriptions and schemas are injected
-    # automatically from `tools`, so they need not be repeated in the prompt.
     web_surfer = react(
         name="web_surfer",
-        description="Web research assistant",
+        description="Web調査アシスタント",
+        prompt=AgentPrompt(
+            instructions=REACT_PROMPT.format(
+                tool_instructions="\n".join(instructions)
+            ),
+            handoff_prompt=None,
+            assistant_prompt=ASSISTANT_PROMPT,
+            submit_prompt=SUBMIT_PROMPT,
+        ),
         tools=tools,
+        submit=AgentSubmit(tool=submit_answer()),
+        on_continue=CONTINUE_PROMPT,
         compaction=CompactionEdit(
             threshold=0.9,
             keep_thinking_turns=1,
