@@ -15,9 +15,7 @@ metadata:
   sandbox: []
 
 external_assets:
-  - type: huggingface
-    source: google/simpleqa-verified
   - type: github
     source: pfnet-research/japanese-simpleqa
-    fetch_method: inspect_swallow.utils.load_csv_dataset
-    state: pinned
+    fetch_method: packaged local JSONL
+    state: vendored
