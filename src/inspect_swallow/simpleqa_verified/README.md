@@ -15,6 +15,7 @@ This task extends the Inspect Evals implementation as follows:
 * Keeps OpenAI built-in web search out of the default tool configuration.
 * Adds `CompactionEdit`, retaining the most recent tool uses.
 * Sets a 50-message limit for each sample.
+* Appends a response-format instruction to the user prompt by default (toggle with `with_answer_format`), used with and without browsing.
 * Extends the `tool` scorer to also report the SimpleQA `f_score` (see [Scorer](#scorer)).
 
 The grading protocol and dataset are unchanged from [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/); the `original` scorer is upstream-identical.
@@ -93,6 +94,7 @@ eval(simpleqa_verified)
 | `with_browsing` | `bool` | `false` | Enable the web research agent |
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
 | `browsing_providers` | `dict \| None` | See [browsing_providers](#browsing_providers) | Page browsing tool configuration |
+| `with_answer_format` | `bool` | `true` | Append the response-format task instruction to the user prompt |
 
 ### search_providers
 
