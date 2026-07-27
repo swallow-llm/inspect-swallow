@@ -10,11 +10,9 @@ from inspect_ai.model import (
     Content,
     ContentReasoning,
     ContentToolUse,
-    GenerateConfig,
     Model,
     ModelOutput,
     get_model,
-    model_roles,
 )
 from inspect_ai.tool import Tool
 from inspect_ai.util import StoreModel, store_as
@@ -80,17 +78,6 @@ class CustomerServiceAgentConfig:
 
 
 DEFAULT_MESSAGE_LIMIT = 200
-DEFAULT_USER_MODEL = "openai/gpt-5.4-mini"
-
-
-def get_user_model() -> Model:
-    if "user" in model_roles():
-        return get_model(role="user")
-
-    return get_model(
-        DEFAULT_USER_MODEL,
-        config=GenerateConfig(reasoning_effort="medium"),
-    )
 
 
 @agent
@@ -106,7 +93,7 @@ def user_simulator_agent(
     async def execute(state: AgentState) -> AgentState:
         """The user_simulator agent, simulates user, then simulates agent, in a loop."""
         llm_agent_model = get_model()
-        user_model = get_user_model()
+        user_model = get_model(role="user")
         user_state = state
         stored_agent_state = store_as(StoredAgentState, config.instance)
 
