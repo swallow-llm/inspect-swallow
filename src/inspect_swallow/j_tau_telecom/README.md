@@ -13,13 +13,13 @@ This implementation differs from the default Inspect Evals τ²-bench implementa
 * Only the Telecom domain is included. The Airline, Retail, and Banking domains are not ported.
 * The English Telecom tasks, databases, policies, technical-support documents, and user-simulator guidelines are replaced with the corresponding Japanese data from J-tau telecom.
 * Enum values in the Telecom data models are adapted to accept the Japanese values used by `db.toml` and `user_db.toml`.
+* The agent and user tool descriptions, tool return/error messages, the customer-support system instructions, and the conversation-opening message are localized to Japanese, copied verbatim from J-tau telecom.
 * All runtime data is stored under `inspect_swallow.j_tau_telecom` and included as package data. The evaluation does not depend on `vendor/j-tau-bench` at runtime.
-* The default user-simulator model is `openai/gpt-5.4-mini` with `reasoning_effort="medium"`.
+* By default the user simulator uses the model under evaluation (as in upstream τ²-bench); override it with the `user` model role.
 * The default user-simulator message limit is 200.
 * No sandbox or web-search tool is used.
 
-The Japanese tasks, policies, databases, and user-simulator guidelines are copied from J-tau telecom; no evaluation prompt was newly translated or generated for this port.
-To keep the implementation changes minimal, the agent and user tool descriptions, tool return messages, and customer-support system instructions remain based on the English Inspect Evals implementation.
+The Japanese tasks, policies, databases, user-simulator guidelines, tool descriptions/messages, and system instructions are all copied from J-tau telecom; no evaluation prompt was newly translated or generated for this port.
 
 ## Target Models
 
@@ -144,15 +144,12 @@ With the default single trial (`N=1`), this corresponds to the Pass^1 rate used 
 
 ## Evaluation Report
 
-### [4-B] - 2026-07-24
+### [1-A] - 2026-07-27
 
-* Replaced the English Telecom tasks, databases, policies, technical-support documents, and user-simulator guidelines with the Japanese J-tau telecom data. The `base` split remains 114 tasks.
+* Ported the Telecom domain from the Inspect Evals implementation of τ²-bench and replaced the English tasks, databases, policies, technical-support documents, and user-simulator guidelines with the Japanese J-tau telecom data. The `base` split contains 114 tasks.
 * Updated the Telecom and user-device data-model enum values to accept the Japanese values used by the J-tau databases.
-* Added `openai/gpt-5.4-mini` with `reasoning_effort="medium"` as the default user-simulator model while preserving support for overrides through the `user` model role.
-* Increased the default user-simulator message limit from 100 to 200.
+* Localized the agent and user tool descriptions, tool return/error messages, the customer-support system instructions, and the conversation-opening message to Japanese, copied verbatim from J-tau telecom.
+* The user simulator uses the model under evaluation by default, matching upstream τ²-bench behavior; override it with the `user` model role.
+* The default user-simulator message limit is 200.
 * Removed the hard-coded `temperature=0.0` setting so model or provider defaults and explicit model-role settings are respected.
-* Kept the existing Telecom tools, evaluation flow, and scoring logic unchanged; no Japanese evaluation prompt was newly generated for this version.
-
-### [before 3-A]
-
-* See the [upstream `inspect_evals` changelog](https://github.com/UKGovernmentBEIS/inspect_evals/blob/main/src/inspect_evals/tau2/README.md).
+* This is an independent task versioned separately from upstream `inspect_evals/tau2`, not a continuation of its version numbering.

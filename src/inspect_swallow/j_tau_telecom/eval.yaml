@@ -5,7 +5,7 @@ group: Assistants
 contributors:
   - s-mizuki-nlp
   - Hishi057
-version: "4-B"
+version: "1-A"
 tasks:
   - name: j_tau_telecom
     dataset_samples: 114
