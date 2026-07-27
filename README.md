@@ -18,13 +18,12 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 
 ## 実装したベンチマーク
 
-* [Web検索QA] SimpleQA Verified Web検索対応版 [inspect_swallow/simpleqa](./src/inspect_swallow/simpleqa_verified/)
+* [Web検索QA] SimpleQA Verified Web検索対応版 [inspect_swallow/simpleqa_verified](./src/inspect_swallow/simpleqa_verified/)
+* [日本語][Web検索QA] Japanese SimpleQA [inspect_swallow/japanese_simpleqa](./src/inspect_swallow/japanese_simpleqa/)
 
 ## 実装予定のベンチマーク
 
 * [情報検索] BrowseComp & Web検索改良版
-* [Web検索QA] SimpleQA Verified Web検索対応版
-* [日本語][Web検索QA] Japanese SimpleQA
 * [自動応答ボット] J-tau Telecom
 
 詳細は右のリンクを参照．[Swallowプロジェクト エージェント型タスクで評価するベンチマークの一覧](https://nlp-titech.slack.com/docs/T7EAFSVDY/F0B6PV6T0PK)
