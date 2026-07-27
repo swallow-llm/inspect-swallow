@@ -173,3 +173,10 @@ configuration for every condition.
 * Chromium `web_browser` is not supported.
 * Added context compaction and a 50-message limit.
 * Kept the original SimpleQA A/B/C scorer and f_score unchanged.
+
+### 6-E
+
+* Restored the upstream scorer selection (`tool` default / `original`) with regex grade parsing and `grade_parse`; the grader is bound via the `grader` model role (removed the `scorer_model` parameter).
+* Extended the `tool` scorer to also report the SimpleQA `f_score`.
+* Simplified the web research agent to a plain `react` agent (removed the custom prompt).
+* Added `with_answer_format` to toggle the response-format instruction (default on), applied with and without browsing.
