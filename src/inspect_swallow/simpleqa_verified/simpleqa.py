@@ -5,7 +5,7 @@ from inspect_ai import Task, task
 from inspect_ai.agent import react, run
 from inspect_ai.model import CompactionEdit
 from inspect_ai.scorer import Scorer
-from inspect_ai.solver import Generate, Solver, TaskState, generate, solver
+from inspect_ai.solver import Generate, Solver, TaskState, solver
 
 from inspect_swallow.browse_comp.prompts import QUERY_TEMPLATE
 from inspect_swallow.simpleqa_verified.dataset import simpleqa_verified_dataset
@@ -55,6 +55,7 @@ def simpleqa_verified(
     with_browsing: bool = False,
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
+    with_answer_format: bool = True,
 ) -> Task:
     """
     Inspect implementation for the SimpleQA Verified benchmark.
@@ -83,14 +84,17 @@ def simpleqa_verified(
         browsing_providers: Page browsing provider configuration. Defaults to
             Tavily Extract with plain text and advanced extraction. Chromium
             web_browser is not supported by this task.
+        with_answer_format: Append the response-format task instruction to the
+            user prompt. Enabled by default.
     """
     task_solver = (
         browsing_solver(
             search_providers=search_providers,
             browsing_providers=browsing_providers,
+            with_answer_format=with_answer_format,
         )
         if with_browsing
-        else generate()
+        else default_solver(with_answer_format=with_answer_format)
     )
 
     return Task(
@@ -123,10 +127,33 @@ def _resolve_scorer(
     return simpleqa_schema_tool_scorer(grader_template=grader_template)
 
 
+def _user_prompt(question: str, with_answer_format: bool) -> str:
+    """Build the user prompt, optionally appending the answer-format instruction.
+
+    Used by both solvers so the prompt does not depend on whether browsing is
+    enabled.
+    """
+    if with_answer_format:
+        return QUERY_TEMPLATE.format(Question=question)
+    return question
+
+
+@solver
+def default_solver(with_answer_format: bool = True) -> Solver:
+    """Answer without web research, using the model's own knowledge."""
+
+    async def solve(state: TaskState, generate: Generate) -> TaskState:
+        state.user_prompt.text = _user_prompt(state.input_text, with_answer_format)
+        return await generate(state)
+
+    return solve
+
+
 @solver
 def browsing_solver(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
+    with_answer_format: bool = True,
 ) -> Solver:
     """Answer SimpleQA Verified questions with Tavily web research tools."""
     _search_providers = (
@@ -180,9 +207,7 @@ def browsing_solver(
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         agent_state = await run(
             web_surfer,
-            QUERY_TEMPLATE.format(
-                Question=state.input_text,
-            ),
+            _user_prompt(state.input_text, with_answer_format),
         )
         state.output.completion = agent_state.output.completion  # type: ignore[attr-defined]
         return state
