@@ -1,0 +1,35 @@
+task:
+  task: inspect_swallow/japanese_simpleqa
+  args:
+    scorer: tool # metric = accuracy
+    with_browsing: true
+    search_providers:
+      tavily:
+        include_answer: false
+        search_depth: advanced
+        country: japan
+    browsing_providers:
+      tavily:
+        format: text
+        extract_depth: advanced
+
+model:
+  model: openrouter/openai/gpt-oss-120b
+
+model_roles:
+  grader:
+    model: openai/gpt-5.4-mini
+    config:
+      reasoning_effort: none
+
+generate_config:
+  max_retries: 3
+  reasoning_effort: medium
+
+eval_config:
+  epochs: 1
+  message_limit: 50
+  score_on_error: true
+  max_samples: 20
+  sample_shuffle: 42
+  limit: 10
