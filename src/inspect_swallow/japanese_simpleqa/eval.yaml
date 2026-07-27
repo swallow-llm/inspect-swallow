@@ -1,15 +1,14 @@
 title: "Japanese SimpleQA with Web Research"
 description: |-
-  A benchmark for evaluating Japanese short-form factuality on 1,000 questions,
-  with optional Tavily web research.
+  A benchmark for evaluating Japanese short-form factuality, with optional web research.
 group: Knowledge
 contributors:
   - s-mizuki-nlp
   - Hishi057
-version: "6-D"
+version: "1-A"
 tasks:
   - name: japanese_simpleqa
-    dataset_samples: 1000
+    dataset_samples: 3000
 tags:
   - Agent
   - LLM-as-a-judge
