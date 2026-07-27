@@ -80,7 +80,7 @@ class TelecomUserTools(StoreModel):
     # --- Status Bar ---
     def check_status_bar(self) -> str:
         """Shows what icons are currently visible in your phone's status bar (the area at the top of the screen). Displays network signal strength, mobile data status (enabled, disabled, data saver), Wi-Fi status, and battery level."""
-        return f"Status Bar: {self._check_status_bar()}"
+        return f"ステータスバー: {self._check_status_bar()}"
 
     def _check_status_bar(self) -> str:
         """
@@ -95,18 +95,18 @@ class TelecomUserTools(StoreModel):
 
         # Airplane mode (takes precedence)
         if device.airplane_mode:
-            indicators.append("✈️ Airplane Mode")
+            indicators.append("✈️ 機内モード")
         else:
             # Signal strength indicator
             signal_map = {
-                SignalStrength.NONE: "📵 No Signal",
-                SignalStrength.POOR: "📶¹ Poor",
-                SignalStrength.FAIR: "📶² Fair",
-                SignalStrength.GOOD: "📶³ Good",
-                SignalStrength.EXCELLENT: "📶⁴ Excellent",
+                SignalStrength.NONE: "📵 圏外",
+                SignalStrength.POOR: "📶¹ 弱い",
+                SignalStrength.FAIR: "📶² やや弱い",
+                SignalStrength.GOOD: "📶³ 良好",
+                SignalStrength.EXCELLENT: "📶⁴ 非常に良好",
             }
             indicators.append(
-                signal_map.get(device.network_signal_strength, "📵 No Signal")
+                signal_map.get(device.network_signal_strength, "📵 圏外")
             )
 
             # Network technology
@@ -118,23 +118,23 @@ class TelecomUserTools(StoreModel):
                 device.data_enabled
                 and device.network_technology_connected != NetworkTechnology.NONE
             ):
-                indicators.append("📱 Data Enabled")
+                indicators.append("📱 データ有効")
                 if device.data_saver_mode:
-                    indicators.append("🔽 Data Saver")
+                    indicators.append("🔽 データセーバー")
             else:
-                indicators.append("📵 Data Disabled")
+                indicators.append("📵 データ無効")
 
         # WiFi indicator
         if device.wifi_enabled and device.wifi_connected:
             if device.wifi_ssid:
-                indicators.append(f"📡 Connected to {device.wifi_ssid}")
+                indicators.append(f"📡 {device.wifi_ssid} に接続済み")
             else:
-                indicators.append("📡 Enabled")
+                indicators.append("📡 有効")
 
         # TODO: Should VPN be shown as connected if there is no data?
         # VPN indicator
         if device.vpn_connected:
-            indicators.append("🔒 VPN Connected")
+            indicators.append("🔒 VPN接続済み")
 
         # Battery level
         battery_level = device.battery_level
@@ -148,18 +148,18 @@ class TelecomUserTools(StoreModel):
         """Checks your phone's connection status to cellular networks and Wi-Fi. Shows airplane mode status, signal strength, network type, whether mobile data is enabled, and whether data roaming is enabled."""
         status = self._check_network_status()
         lines = [
-            f"Airplane Mode: {'ON' if status['airplane_mode'] else 'OFF'}",
-            f"SIM Card Status: {status['sim_status'].value}",
-            f"Cellular Connection: {status['connection_status'].value}",
-            f"Cellular Signal: {status['signal_strength'].value}",
-            f"Cellular Network Type: {status['network_technology'].value}",
-            f"Mobile Data Enabled: {'Yes' if status['mobile_data_enabled'] else 'No'}",
-            f"Data Roaming Enabled: {'Yes' if status['data_roaming_enabled'] else 'No'}",
-            f"Wi-Fi Radio: {'ON' if status['wifi_enabled'] else 'OFF'}",
-            f"Wi-Fi Connected: {'Yes' if status['wifi_connected'] else 'No'}",
+            f"機内モード: {'オン' if status['airplane_mode'] else 'オフ'}",
+            f"SIMカードステータス: {status['sim_status'].value}",
+            f"モバイル接続: {status['connection_status'].value}",
+            f"電波強度: {status['signal_strength'].value}",
+            f"モバイル通信の種類: {status['network_technology'].value}",
+            f"モバイルデータ: {'有効' if status['mobile_data_enabled'] else '無効'}",
+            f"データローミング: {'有効' if status['data_roaming_enabled'] else '無効'}",
+            f"Wi-Fi: {'オン' if status['wifi_enabled'] else 'オフ'}",
+            f"Wi-Fi接続: {'あり' if status['wifi_connected'] else 'なし'}",
         ]
         if status["wifi_connected"]:
-            lines.append(f"Connected Wi-Fi Network: {status['wifi_ssid']}")
+            lines.append(f"接続Wi-Fiネットワーク: {status['wifi_ssid']}")
         return "\n".join(lines)
 
     def _check_network_status(self) -> dict[str, Any]:
@@ -183,7 +183,7 @@ class TelecomUserTools(StoreModel):
 
     def check_network_mode_preference(self) -> str:
         """Shows the current network mode preference."""
-        return f"Network Mode Preference: {self._check_network_mode_preference().value}"
+        return f"モバイル通信モード設定: {self._check_network_mode_preference().value}"
 
     def _check_network_mode_preference(self) -> NetworkModePreference:
         """Returns the current network mode preference."""
@@ -193,9 +193,9 @@ class TelecomUserTools(StoreModel):
         """Changes the type of cellular network your phone prefers to connect to (e.g., 5G, LTE/4G, 3G). Higher-speed networks (LTE/5G) provide faster data but may use more battery."""
         valid_mode = self._set_network_mode_preference(mode)
         if valid_mode is None:
-            return f"Failed to set network mode: '{mode}' is not a valid option. Please use one of: {', '.join([m.value for m in NetworkModePreference])}\nStatus Bar: {self._check_status_bar()}"
-        status_update = f"Preferred Network Mode set to: {valid_mode.value}"
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+            return f"モバイル通信モードの設定に失敗しました: '{mode}' は有効なオプションではありません。次のいずれかを使用してください: {', '.join([m.value for m in NetworkModePreference])}\nステータスバー: {self._check_status_bar()}"
+        status_update = f"モバイル通信モードを設定しました: {valid_mode.value}"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _set_network_mode_preference(
         self, mode: NetworkModePreference | str
@@ -250,25 +250,23 @@ class TelecomUserTools(StoreModel):
         speed_mbps, description = self._run_speed_test()
 
         if speed_mbps is None:
-            return f"Speed test failed: {description or 'Could not determine speed'}."
+            return f"スピードテスト失敗: {description or '速度を測定できませんでした'}。"
 
         # Provide more context based on description
-        if description == "Very Poor":
-            advice = "Connection is very slow. Basic web browsing might be difficult."
-        elif description == "Poor":
-            advice = (
-                "Connection is slow. Web browsing may be sluggish, streaming difficult."
-            )
-        elif description == "Fair":
-            advice = "Connection is okay for web browsing and some standard definition streaming."
-        elif description == "Good":
-            advice = "Connection is good for most activities, including HD streaming."
-        elif description == "Excellent":
-            advice = "Connection is very fast."
+        if description == "非常に遅い":
+            advice = "接続が非常に遅いです。基本的なウェブブラウジングも困難な場合があります。"
+        elif description == "遅い":
+            advice = "接続が遅いです。ウェブブラウジングが遅く、動画の再生は困難です。"
+        elif description == "やや遅い":
+            advice = "ウェブブラウジングや標準画質の動画再生には対応できます。"
+        elif description == "速い":
+            advice = "HD動画の再生を含むほとんどのアクティビティに対応できます。"
+        elif description == "非常に速い":
+            advice = "接続が非常に速いです。"
         else:
             advice = ""
 
-        return f"Speed Test Result: {speed_mbps:.2f} Mbps ({description}). {advice}"
+        return f"スピードテスト結果: {speed_mbps:.2f} Mbps（{description}）。{advice}"
 
     def _run_speed_test(self) -> tuple[float | None, str | None]:
         """
@@ -306,7 +304,7 @@ class TelecomUserTools(StoreModel):
         - > 100 Mbps: Excellent
         """
         if not self._get_mobile_data_working():
-            return None, "No Connection"
+            return None, "接続なし"
 
         if (
             self.device.vpn_connected
@@ -350,20 +348,20 @@ class TelecomUserTools(StoreModel):
         simulated_speed = round(simulated_speed, 2)
 
         # Determine description
-        desc = "Unknown"
+        desc = "不明"
         # Turn off ruff because meaning of constants are clear from context.
         if simulated_speed < 1:  # noqa: PLR2004
-            desc = "Very Poor"
+            desc = "非常に遅い"
 
         elif simulated_speed < 5:  # noqa: PLR2004
-            desc = "Poor"
+            desc = "遅い"
         elif simulated_speed < 25:  # noqa: PLR2004
-            desc = "Fair"
+            desc = "やや遅い"
 
         elif simulated_speed < 100:  # noqa: PLR2004
-            desc = "Good"
+            desc = "速い"
         else:
-            desc = "Excellent"
+            desc = "非常に速い"
         return simulated_speed, desc
 
     # --- Airplane Mode ---
@@ -373,8 +371,8 @@ class TelecomUserTools(StoreModel):
         Returns the new state of airplane_mode.
         """
         new_state = self._toggle_airplane_mode()
-        status_update = f"Airplane Mode is now {'ON' if new_state else 'OFF'}."
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        status_update = f"機内モード: {'オン' if new_state else 'オフ'}。"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _toggle_airplane_mode(self) -> bool:
         """
@@ -423,12 +421,12 @@ class TelecomUserTools(StoreModel):
         """Checks if your SIM card is working correctly and displays its current status. Shows if the SIM is active, missing, or locked with a PIN or PUK code."""
         status = self._check_sim_status()
         status_map = {
-            SimStatus.ACTIVE: "Your SIM card is active and working.",
-            SimStatus.MISSING: "No SIM card detected in the phone.",
-            SimStatus.LOCKED_PIN: "The SIM card is locked with a PIN code.",
-            SimStatus.LOCKED_PUK: "The SIM card is locked with a PUK code.",
+            SimStatus.ACTIVE: "SIMカードはアクティブで正常に動作しています。",
+            SimStatus.MISSING: "SIMカードが検出されません。",
+            SimStatus.LOCKED_PIN: "SIMカードがPINコードでロックされています。",
+            SimStatus.LOCKED_PUK: "SIMカードがPUKコードでロックされています。",
         }
-        return status_map.get(status, f"Unknown SIM status: {status.value}")
+        return status_map.get(status, f"不明なSIMステータス: {status.value}")
 
     def _check_sim_status(self) -> SimStatus:
         """Returns the current status of the SIM card."""
@@ -439,7 +437,7 @@ class TelecomUserTools(StoreModel):
     def reseat_sim_card(self) -> str:
         """Simulates removing and reinserting your SIM card. This can help resolve recognition issues."""
         status_update = self._reseat_sim_card()
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _reseat_sim_card(self) -> str:
         """Re-seats the SIM card by removing and re-inserting it."""
@@ -447,7 +445,7 @@ class TelecomUserTools(StoreModel):
         self.simulate_network_search()
         assert not self.device.sim_card_missing
         assert self._check_sim_status() != SimStatus.MISSING
-        return "SIM card re-seated successfully."
+        return "SIMカードを再挿入しました。"
 
     def unseat_sim_card(self) -> str:
         """Un-seats the SIM card by removing it. This is fixed by calling reseat_sim_card()."""
@@ -477,8 +475,8 @@ class TelecomUserTools(StoreModel):
         Returns the new data connection status.
         """
         new_state = self._toggle_data()
-        status_update = f"Mobile Data is now {'ON' if new_state else 'OFF'}."
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        status_update = f"モバイルデータ: {'オン' if new_state else 'オフ'}。"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _toggle_data(self) -> bool:
         """Toggles the master Mobile Data switch. Returns the new state."""
@@ -505,8 +503,8 @@ class TelecomUserTools(StoreModel):
         Returns the new data roaming status.
         """
         new_state = self._toggle_roaming()
-        status_update = f"Data Roaming is now {'ON' if new_state else 'OFF'}."
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        status_update = f"データローミング: {'オン' if new_state else 'オフ'}。"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _toggle_roaming(self) -> bool:
         """Toggles the Data Roaming setting. Returns the new state."""
@@ -534,9 +532,9 @@ class TelecomUserTools(StoreModel):
         status = self._check_data_restriction_status()
         lines = []
         if status["data_saver_mode"]:
-            lines.append("Data Saver mode is ON (limits data usage).")
+            lines.append("データセーバーモード: オン（データ使用量を制限しています）。")
         else:
-            lines.append("Data Saver mode is OFF.")
+            lines.append("データセーバーモード: オフ。")
         return "\n".join(lines)
 
     def _check_data_restriction_status(self) -> dict[str, bool]:
@@ -551,8 +549,8 @@ class TelecomUserTools(StoreModel):
         Returns the new data saver mode status.
         """
         new_state = self._toggle_data_saver_mode()
-        status_update = f"Data Saver Mode is now {'ON' if new_state else 'OFF'}."
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        status_update = f"データセーバーモード: {'オン' if new_state else 'オフ'}。"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _toggle_data_saver_mode(self) -> bool:
         """Toggles Data Saver mode. Returns the new state."""
@@ -565,23 +563,23 @@ class TelecomUserTools(StoreModel):
         new_state = self._toggle_data_saver_mode()
         if not new_state:
             new_state = self._toggle_data_saver_mode()
-        return "Data Saver Mode is now ON."
+        return "データセーバーモード: オン。"
 
     def turn_data_saver_mode_off(self) -> str:
         """Turns Data Saver mode OFF."""
         new_state = self._toggle_data_saver_mode()
         if new_state:
             new_state = self._toggle_data_saver_mode()
-        return "Data Saver Mode is now OFF."
+        return "データセーバーモード: オフ。"
 
     # --- APN Settings ---
     def check_apn_settings(self) -> str:
         """Checks the technical APN settings your phone uses to connect to your carrier's mobile data network. Shows current APN name and MMSC URL for picture messaging."""
         settings = self._check_apn_settings()
         # Only show a few key, potentially relevant settings for a non-tech user
-        apn_name = settings.apn_name.value or "Not Set"
-        mmsc_url = settings.mmsc_url or "Not Set"
-        return f"Current APN Name: {apn_name}\nMMSC URL (for picture messages): {mmsc_url}\n(These are technical settings, usually best left unchanged.)"
+        apn_name = settings.apn_name.value or "未設定"
+        mmsc_url = settings.mmsc_url or "未設定"
+        return f"APN名: {apn_name}\nMMSC URL（画像メッセージ用）: {mmsc_url}\n（これらは技術的な設定です。通常は変更の必要はありません。）"
 
     def _check_apn_settings(self) -> APNSettings:
         """Returns the currently active APN settings."""
@@ -594,23 +592,23 @@ class TelecomUserTools(StoreModel):
             apn_settings = APNSettings(**apn_settings)
         status_update = self._set_apn_settings(apn_settings)
         self.simulate_network_search()
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _set_apn_settings(self, apn_settings: APNSettings) -> str:
         """Sets the APN settings for the phone."""
         self.device.active_apn_settings = apn_settings
-        return f"APN settings set to: {apn_settings.apn_name.value}"
+        return f"APN設定を変更しました: {apn_settings.apn_name.value}"
 
     def reset_apn_settings(self) -> str:
         """Resets your APN settings to the default settings."""
         apn_status = self._reset_apn_settings()
         self.simulate_network_search()
-        return f"{apn_status}\nStatus Bar: {self._check_status_bar()}"
+        return f"{apn_status}\nステータスバー: {self._check_status_bar()}"
 
     def _reset_apn_settings(self) -> str:
         """Resets your APN settings to the default settings. This will be applied at the next reboot."""
         self.device.active_apn_settings.reset_at_reboot = True
-        return "APN settings will reset at reboot."
+        return "APN設定は再起動時にリセットされます。"
 
     def break_apn_settings(self) -> str:
         """Breaks the APN settings. This is fixed by calling reset_apn_settings()."""
@@ -630,11 +628,11 @@ class TelecomUserTools(StoreModel):
         """Checks your Wi-Fi connection status. Shows if Wi-Fi is turned on, which network you're connected to (if any), and the signal strength."""
         status = self._check_wifi_status()
         if not status["enabled"]:
-            return "Wi-Fi is turned OFF."
+            return "Wi-Fi: オフ。"
         if status["connected"]:
-            return f"Wi-Fi is ON and connected to '{status['ssid']}'. Signal strength: {status['signal_strength'].value}."
+            return f"Wi-Fi: オン・'{status['ssid']}'に接続済み。電波強度: {status['signal_strength'].value}。"
         else:
-            return "Wi-Fi is ON but not connected to any network."
+            return "Wi-Fi: オン（未接続）。"
 
     def _check_wifi_status(self) -> dict[str, Any]:
         """Returns the current Wi-Fi status details."""
@@ -652,9 +650,9 @@ class TelecomUserTools(StoreModel):
         """
         new_state = self._toggle_wifi()
         if new_state is None:
-            return f"Cannot change Wi-Fi settings while Airplane Mode is ON.\nStatus Bar: {self._check_status_bar()}"
-        status_update = f"Wi-Fi is now {'ON' if new_state else 'OFF'}."
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+            return f"機内モードがオンの間はWi-Fi設定を変更できません。\nステータスバー: {self._check_status_bar()}"
+        status_update = f"Wi-Fi: {'オン' if new_state else 'オフ'}。"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _toggle_wifi(self) -> bool | None:
         """Toggles the Wi-Fi radio. Returns the new state."""
@@ -673,9 +671,9 @@ class TelecomUserTools(StoreModel):
     def check_wifi_calling_status(self) -> str:
         """Checks if Wi-Fi Calling is enabled on your device. This feature allows you to make and receive calls over a Wi-Fi network instead of using the cellular network."""
         status = self._check_wifi_calling_status()
-        enabled_str = "ON" if status["enabled"] else "OFF"
+        enabled_str = "オン" if status["enabled"] else "オフ"
         # MMS preference might be too technical, keep it simple
-        return f"Wi-Fi Calling is currently turned {enabled_str}."
+        return f"Wi-Fi通話: {enabled_str}。"
 
     def _check_wifi_calling_status(self) -> dict[str, bool]:
         """Returns the status of Wi-Fi Calling settings."""
@@ -690,8 +688,8 @@ class TelecomUserTools(StoreModel):
         Returns the new Wi-Fi Calling status.
         """
         new_state = self._toggle_wifi_calling()
-        status_update = f"Wi-Fi Calling is now {'ON' if new_state else 'OFF'}."
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        status_update = f"Wi-Fi通話: {'オン' if new_state else 'オフ'}。"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _toggle_wifi_calling(self) -> bool:
         """Toggles the Wi-Fi Calling setting. Returns the new state."""
@@ -703,10 +701,10 @@ class TelecomUserTools(StoreModel):
         """Set the Wi-Fi Calling setting. Set MMS over WIFI accordingly if provided."""
         if self.device.wifi_calling_enabled != enabled:
             self._toggle_wifi_calling()
-        msg = f"Wi-Fi Calling is now {'ON' if enabled else 'OFF'}."
+        msg = f"Wi-Fi通話: {'オン' if enabled else 'オフ'}。"
         if mms_over_wifi is not None:
             self.device.wifi_calling_mms_over_wifi = mms_over_wifi
-            msg += f"\nMMS over Wi-Fi is now {'ON' if mms_over_wifi else 'OFF'}."
+            msg += f"\nWi-Fi経由MMS: {'オン' if mms_over_wifi else 'オフ'}。"
         return msg
 
     # --- VPN ---
@@ -716,13 +714,13 @@ class TelecomUserTools(StoreModel):
         if status["connected"]:
             details = status["details"]
             if details:
-                return f"VPN is ON and connected. Details: {details}"
+                return f"VPN: オン・接続済み。詳細: {details}"
             else:
-                return "VPN is ON and connected (no specific details available)."
+                return "VPN: オン・接続済み（詳細情報はありません）。"
         elif status["enabled_setting"]:
-            return "VPN is turned ON in settings, but currently not connected."
+            return "VPN: 設定ではオンですが、現在接続されていません。"
         else:
-            return "VPN is turned OFF."
+            return "VPN: オフ。"
 
     def _check_vpn_status(self) -> dict[str, Any]:
         """Returns the current VPN status and details if connected."""
@@ -740,13 +738,13 @@ class TelecomUserTools(StoreModel):
         """Connects to your VPN (Virtual Private Network)."""
         connected = self._connect_vpn()
         if connected is None:
-            return "VPN already connected."
+            return "VPNは既に接続されています。"
         status_update = (
-            "VPN connected successfully."
+            "VPN接続に成功しました。"
             if connected
-            else "No VPN connection to connect."
+            else "接続するVPNがありません。"
         )
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _connect_vpn(self) -> bool | None:
         """Connects to a VPN (Virtual Private Network).
@@ -763,11 +761,11 @@ class TelecomUserTools(StoreModel):
         """Disconnects any active VPN (Virtual Private Network) connection. Stops routing your internet traffic through a VPN server, which might affect connection speed or access to content."""
         disconnected = self._disconnect_vpn()
         status_update = (
-            "VPN disconnected successfully."
+            "VPNを切断しました。"
             if disconnected
-            else "No active VPN connection to disconnect."
+            else "切断するアクティブなVPN接続がありません。"
         )
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _disconnect_vpn(self) -> bool:
         """Disconnects any active VPN connection."""
@@ -788,7 +786,7 @@ class TelecomUserTools(StoreModel):
     def check_installed_apps(self) -> str:
         """Returns the name of all installed apps on the phone."""
         app_names = ", ".join(self._check_installed_apps())
-        return f"The following apps are installed on the phone: {app_names}"
+        return f"インストール済みアプリ: {app_names}"
 
     def _check_installed_apps(self) -> list[str]:
         """Returns a list of all app names installed on the phone."""
@@ -798,9 +796,9 @@ class TelecomUserTools(StoreModel):
         """Checks detailed information about a specific app. Shows its permissions and background data usage settings."""
         app_status = self._check_app_status(app_name)
         if app_status is None:
-            return f"App '{app_name}' not found on this phone."
+            return f"アプリ '{app_name}' はこの端末にインストールされていません。"
 
-        lines = [f"Status for App: {app_name}"]
+        lines = [f"アプリ情報: {app_name}"]
 
         # Permissions Summary (using the logic from get_app_permissions)
         allowed_perms = [
@@ -809,9 +807,9 @@ class TelecomUserTools(StoreModel):
             if allowed
         ]
         if not allowed_perms:
-            lines.append(" - Permissions: None granted.")
+            lines.append(" - 権限: 付与なし。")
         else:
-            lines.append(" - Permissions Granted:")
+            lines.append(" - 付与済み権限:")
             for perm in allowed_perms:
                 lines.append(f"   - {perm}")
 
@@ -829,7 +827,7 @@ class TelecomUserTools(StoreModel):
         permissions = self._check_app_permissions(app_name)
         if permissions is None:
             # Check if app exists at all
-            return f"App '{app_name}' not found on this phone."
+            return f"アプリ '{app_name}' はこの端末にインストールされていません。"
         allowed_perms = [
             name.replace("_", " ").lower()  # change from capitalize to lowercase
             for name, allowed in permissions.model_dump().items()
@@ -837,9 +835,9 @@ class TelecomUserTools(StoreModel):
         ]
 
         if not allowed_perms:
-            return f"App '{app_name}' currently has no permissions granted."
+            return f"アプリ '{app_name}' には現在権限が付与されていません。"
         else:
-            return f"App '{app_name}' has permission for: {', '.join(allowed_perms)}."
+            return f"アプリ '{app_name}' の付与済み権限: {', '.join(allowed_perms)}。"
 
     def _check_app_permissions(self, app_name: str) -> AppPermissions | None:
         """Gets the permissions status for a specific app."""
@@ -856,8 +854,8 @@ class TelecomUserTools(StoreModel):
             permission: The permission to grant, should be lowercase.
         """
         success, message = self._grant_app_permission(app_name, permission)
-        result = "Success. " if success else "Error. "
-        return f"{result}{message}\nStatus Bar: {self._check_status_bar()}"
+        result = "成功。" if success else "エラー。"
+        return f"{result}{message}\nステータスバー: {self._check_status_bar()}"
 
     def _grant_app_permission(self, app_name: str, permission: str) -> tuple[bool, str]:
         """Grants a specific permission to an app."""
@@ -868,13 +866,13 @@ class TelecomUserTools(StoreModel):
             if permission not in available_permissions:
                 return (
                     False,
-                    f"Permission '{permission}' not tracked for app '{app_name}', available permissions: {available_permissions}",
+                    f"権限 '{permission}' はアプリ '{app_name}' では管理されていません。利用可能な権限: {available_permissions}",
                 )
             setattr(app_status.permissions, permission, True)
-            return True, f"Permission '{permission}' granted to app '{app_name}'."
+            return True, f"権限 '{permission}' をアプリ '{app_name}' に付与しました。"
         else:
             # Already checked in public method
-            return False, f"App '{app_name}' not found. Cannot grant permission."
+            return False, f"アプリ '{app_name}' が見つかりません。権限を付与できません。"
 
     def remove_app_permission(self, app_name: str, permission: str) -> tuple[bool, str]:
         """Removes a specific permission from an app."""
@@ -884,21 +882,21 @@ class TelecomUserTools(StoreModel):
             if not hasattr(app_status.permissions, permission):
                 return (
                     False,
-                    f"Permission '{permission}' not tracked for app '{app_name}'.",
+                    f"権限 '{permission}' はアプリ '{app_name}' では管理されていません。",
                 )
             setattr(app_status.permissions, permission, False)
-            return True, f"Permission '{permission}' removed from app '{app_name}'."
+            return True, f"権限 '{permission}' をアプリ '{app_name}' から削除しました。"
         else:
-            return False, f"App '{app_name}' not found. Cannot remove permission."
+            return False, f"アプリ '{app_name}' が見つかりません。権限を削除できません。"
 
     # --- MMS ---
     def can_send_mms(self) -> str:
         """Checks if the default messaging app can send MMS messages."""
         result = self._can_send_mms()
         if result:
-            return "Your messaging app can send MMS messages."
+            return "メッセージアプリはMMSメッセージを送信できます。"
         else:
-            return "Your messaging app cannot send MMS messages."
+            return "メッセージアプリはMMSメッセージを送信できません。"
 
     def _can_send_mms(self) -> bool:
         """Checks if the default messaging app can send MMS messages."""
@@ -929,7 +927,7 @@ class TelecomUserTools(StoreModel):
     def reboot_device(self) -> str:
         """Restarts your phone completely. This can help resolve many temporary software glitches by refreshing all running services and connections."""
         status_update = self._reboot_device()
-        return f"{status_update}\nStatus Bar: {self._check_status_bar()}"
+        return f"{status_update}\nステータスバー: {self._check_status_bar()}"
 
     def _reboot_device(self) -> str:
         """Simulates rebooting the device by:
@@ -941,11 +939,11 @@ class TelecomUserTools(StoreModel):
 
         # 0. Reset APN settings if required
         if self.device.active_apn_settings.reset_at_reboot:
-            lines.append("Resetting APN settings...")
+            lines.append("APN設定をリセットしています...")
             self.device.active_apn_settings = APNSettings()
 
         # 1. Network Service Restart
-        lines.append("Restarting network services...")
+        lines.append("モバイル通信サービスを再起動しています...")
         self.device.network_connection_status = NetworkStatus.SEARCHING
         self.simulate_network_search()  # Re-evaluate network connection
         return "\n".join(lines)
@@ -1042,8 +1040,8 @@ class TelecomUserTools(StoreModel):
         """Checks if the agent has sent you a payment request."""
         payment_request = self._check_payment_request()
         if payment_request is None:
-            return "No payment request has been made."
-        return f"You have a payment request for bill {payment_request.bill_id} of {payment_request.amount_due} USD."
+            return "支払いリクエストはありません。"
+        return f"請求書 {payment_request.bill_id} に対する {payment_request.amount_due} USD の支払いリクエストがあります。"
 
     def _check_payment_request(self) -> PaymentRequest | None:
         """Checks if a payment request has been made."""
@@ -1055,7 +1053,7 @@ class TelecomUserTools(StoreModel):
         """Makes a payment for the bill that the agent has sent you."""
         msg = self._make_payment()
         if msg is None:
-            return "You do not have a payment request."
+            return "支払いリクエストがありません。"
         return msg
 
     def _make_payment(self) -> str | None:
@@ -1064,7 +1062,7 @@ class TelecomUserTools(StoreModel):
         if payment_request is None:
             return None
         payment_request.paid = True
-        return f"Payment of {payment_request.amount_due} USD has been made for bill {payment_request.bill_id}."
+        return f"請求書 {payment_request.bill_id} に対する {payment_request.amount_due} USD の支払いが完了しました。"
 
     # --- Assertion Methods ---
     def assert_airplane_mode_status(self, expected_status: bool) -> bool:
@@ -1104,7 +1102,7 @@ class TelecomUserTools(StoreModel):
     def assert_internet_not_excellent(self) -> bool:
         """Assert that the internet speed is not excellent."""
         speed, desc = self._run_speed_test()
-        return (desc or "").lower() != "excellent"
+        return desc != "非常に速い"
 
     def assert_can_send_mms(self, expected_status: bool) -> bool:
         """Assert that the default messaging app can send MMS messages."""

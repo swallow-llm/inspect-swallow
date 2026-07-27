@@ -81,7 +81,7 @@ class TelecomAgentTools(StoreModel):
                 if line and line.phone_number == phone_number:
                     return customer
 
-        raise ToolError(f"Customer with phone number {phone_number} not found")
+        raise ToolError(f"電話番号 {phone_number} の顧客が見つかりません")
 
     def get_customer_by_id(self, customer_id: str) -> Customer:
         """
@@ -97,7 +97,7 @@ class TelecomAgentTools(StoreModel):
             if customer.customer_id == customer_id:
                 return customer
 
-        raise ToolError(f"Customer with ID {customer_id} not found")
+        raise ToolError(f"顧客ID {customer_id} が見つかりません")
 
     def get_customer_by_name(self, full_name: str, dob: str) -> list[Customer]:
         """
@@ -140,7 +140,7 @@ class TelecomAgentTools(StoreModel):
         for line in self.db.lines:
             if line.phone_number == phone_number:
                 return line
-        raise ToolError(f"Line with phone number {phone_number} not found")
+        raise ToolError(f"電話番号 {phone_number} の回線が見つかりません")
 
     # Helper method to get a line by ID
     def _get_line_by_id(self, line_id: str) -> Line:
@@ -159,7 +159,7 @@ class TelecomAgentTools(StoreModel):
         for line in self.db.lines:
             if line.line_id == line_id:
                 return line
-        raise ToolError(f"Line with ID {line_id} not found")
+        raise ToolError(f"回線ID {line_id} が見つかりません")
 
     # Helper method to get a plan by ID
     def _get_plan_by_id(self, plan_id: str) -> Plan:
@@ -178,7 +178,7 @@ class TelecomAgentTools(StoreModel):
         for plan in self.db.plans:
             if plan.plan_id == plan_id:
                 return plan
-        raise ToolError(f"Plan with ID {plan_id} not found")
+        raise ToolError(f"プランID {plan_id} が見つかりません")
 
     # Helper method to get a device by ID
     def _get_device_by_id(self, device_id: str) -> Device:
@@ -197,7 +197,7 @@ class TelecomAgentTools(StoreModel):
         for device in self.db.devices:
             if device.device_id == device_id:
                 return device
-        raise ToolError(f"Device with ID {device_id} not found")
+        raise ToolError(f"デバイスID {device_id} が見つかりません")
 
     # Helper method to get a bill by ID
     def _get_bill_by_id(self, bill_id: str) -> Bill:
@@ -216,7 +216,7 @@ class TelecomAgentTools(StoreModel):
         for bill in self.db.bills:
             if bill.bill_id == bill_id:
                 return bill
-        raise ToolError(f"Bill with ID {bill_id} not found")
+        raise ToolError(f"請求書ID {bill_id} が見つかりません")
 
     def _get_target_line(self, customer_id: str, line_id: str) -> Line:
         """
@@ -234,7 +234,7 @@ class TelecomAgentTools(StoreModel):
         """
         customer = self.get_customer_by_id(customer_id)
         if line_id not in customer.line_ids:
-            raise ToolError(f"Line {line_id} not found for customer {customer_id}")
+            raise ToolError(f"顧客 {customer_id} に回線 {line_id} が見つかりません")
         return self._get_line_by_id(line_id)
 
     def get_available_plan_ids(self) -> list[str]:
@@ -267,7 +267,7 @@ class TelecomAgentTools(StoreModel):
         elif id.startswith("P"):
             return self._get_plan_by_id(id).model_dump()
         else:
-            raise ToolError(f"Unknown ID format or type: {id}")
+            raise ToolError(f"不明なIDの形式またはタイプです: {id}")
 
     def suspend_line(
         self, customer_id: str, line_id: str, reason: str
@@ -292,13 +292,13 @@ class TelecomAgentTools(StoreModel):
         target_line = self._get_target_line(customer_id, line_id)
 
         if target_line.status != LineStatus.ACTIVE:
-            raise ToolError("Line must be active to suspend")
+            raise ToolError("回線を利用停止にするには、有効な状態である必要があります")
 
         target_line.status = LineStatus.SUSPENDED
         target_line.suspension_start_date = get_today()
 
         return {
-            "message": "Line suspended successfully. $5/month holding fee will apply.",
+            "message": "回線を利用停止にしました。月額 $5 の保留手数料が適用されます。",
             "line": target_line,
         }
 
@@ -325,13 +325,13 @@ class TelecomAgentTools(StoreModel):
             LineStatus.SUSPENDED,
             LineStatus.PENDING_ACTIVATION,
         ]:
-            raise ToolError("Line must be suspended to resume")
+            raise ToolError("回線を再開するには、利用停止中である必要があります")
 
         target_line.status = LineStatus.ACTIVE
         target_line.suspension_start_date = None
 
         return {
-            "message": "Line resumed successfully",
+            "message": "回線を再開しました。",
             "line": target_line,
         }
 
@@ -385,16 +385,16 @@ class TelecomAgentTools(StoreModel):
         """
         customer = self.get_customer_by_id(customer_id)
         if not customer:
-            raise ToolError(f"Customer {customer_id} not found")
+            raise ToolError(f"顧客 {customer_id} が見つかりません")
 
         bills = self._get_bills_awaiting_payment(customer)
         if len(bills) != 0:
-            raise ToolError("A bill is already awaiting payment for this customer")
+            raise ToolError("この顧客には既に支払い待ちの請求書があります")
         if bill_id not in customer.bill_ids:
-            raise ToolError(f"Bill {bill_id} not found for customer {customer_id}")
+            raise ToolError(f"顧客 {customer_id} に請求書 {bill_id} が見つかりません")
         bill = self._get_bill_by_id(bill_id)
         bill.status = BillStatus.AWAITING_PAYMENT
-        return f"Payment request sent to the customer for bill {bill.bill_id}"
+        return f"請求書 {bill.bill_id} の支払いリクエストをお客様に送信しました。"
 
     def _get_bills_awaiting_payment(self, customer: Customer) -> list[Bill]:
         """Returns the bills in the customer's bill_ids list that are in the AWAITING_PAYMENT status."""
@@ -409,7 +409,7 @@ class TelecomAgentTools(StoreModel):
         """Sets the bill to paid."""
         bill = self._get_bill_by_id(bill_id)
         bill.status = BillStatus.PAID
-        return f"Bill {bill_id} set to paid"
+        return f"請求書 {bill_id} を支払い済みに設定しました"
 
     def _apply_one_time_charge(
         self, customer_id: str, amount: float, description: str
@@ -477,7 +477,7 @@ class TelecomAgentTools(StoreModel):
             description=description,
             amount=amount,
             date=get_today(),
-            item_type="Credit" if amount < 0 else "Charge",
+            item_type="クレジット" if amount < 0 else "請求",
         )
         draft_bill.line_items.append(line_item)
 
@@ -538,7 +538,7 @@ class TelecomAgentTools(StoreModel):
         target_line = self._get_target_line(customer_id, line_id)
 
         target_line.data_used_gb = data_used_gb
-        return f"Data usage set to {data_used_gb} GB for line {line_id}"
+        return f"回線 {line_id} のデータ使用量を {data_used_gb} GB に設定しました"
 
     def enable_roaming(self, customer_id: str, line_id: str) -> str:
         """
@@ -557,11 +557,11 @@ class TelecomAgentTools(StoreModel):
         target_line = self._get_target_line(customer_id, line_id)
 
         if target_line.roaming_enabled:
-            return "Roaming was already enabled"
+            return "ローミングは既に有効です。"
 
         target_line.roaming_enabled = True
 
-        return "Roaming enabled successfully"
+        return "ローミングを有効にしました。"
 
     def disable_roaming(self, customer_id: str, line_id: str) -> str:
         """
@@ -580,11 +580,11 @@ class TelecomAgentTools(StoreModel):
         target_line = self._get_target_line(customer_id, line_id)
 
         if not target_line.roaming_enabled:
-            return "Roaming was already disabled"
+            return "ローミングは既に無効です。"
 
         target_line.roaming_enabled = False
 
-        return "Roaming disabled successfully"
+        return "ローミングを無効にしました。"
 
     def transfer_to_human_agents(self, summary: str) -> str:
         """Transfer the user to a human agent, with a summary of the user's issue.
@@ -599,7 +599,7 @@ class TelecomAgentTools(StoreModel):
         Returns:
             A message indicating the user has been transferred to a human agent.
         """
-        return "Transfer successful"
+        return "担当者への転送が完了しました。"
 
     def refuel_data(
         self, customer_id: str, line_id: str, gb_amount: float
@@ -623,11 +623,11 @@ class TelecomAgentTools(StoreModel):
         target_line = self._get_target_line(customer_id, line_id)
 
         if gb_amount <= 0:
-            raise ToolError("Refuel amount must be positive")
+            raise ToolError("チャージ量は正の値である必要があります")
 
         plan = self._get_plan_by_id(target_line.plan_id)
         if not plan:
-            raise ToolError("Plan not found for this line")
+            raise ToolError("この回線のプランが見つかりません")
 
         charge_amount = gb_amount * plan.data_refueling_price_per_gb
 
@@ -636,11 +636,11 @@ class TelecomAgentTools(StoreModel):
         self._apply_one_time_charge(
             customer_id,
             charge_amount,
-            f"Data refueling: {gb_amount} GB at ${plan.data_refueling_price_per_gb}/GB",
+            f"データチャージ: {gb_amount} GB（${plan.data_refueling_price_per_gb}/GB）",
         )
 
         return {
-            "message": f"Successfully added {gb_amount} GB of data for line {line_id} for ${charge_amount:.2f}",
+            "message": f"回線 {line_id} に {gb_amount} GB のデータを追加しました（料金: ${charge_amount:.2f}）。",
             "new_data_refueling_gb": target_line.data_refueling_gb,
             "charge": charge_amount,
         }
@@ -652,17 +652,17 @@ class TelecomAgentTools(StoreModel):
         """Suspends a line for an unpaid bill."""
         line = self._get_line_by_id(line_id)
         if line.status != LineStatus.ACTIVE:
-            raise ToolError("Line must be active to suspend for unpaid bill")
+            raise ToolError("未払い請求書による利用停止には、回線が有効な状態である必要があります")
 
         plan = self._get_plan_by_id(line.plan_id)
         amount = plan.price_per_month
-        description = f"Charge for line {line.line_id}"
+        description = f"回線 {line.line_id} の料金"
 
         if amount <= 0:
-            raise ToolError("Amount must be positive for overdue bill")
+            raise ToolError("延滞請求書の金額は正の値である必要があります")
         customer = self.get_customer_by_id(customer_id)
         if not customer:
-            raise ToolError(f"Customer {customer_id} not found")
+            raise ToolError(f"顧客 {customer_id} が見つかりません")
 
         overdue_bill_ids: list[str] = []
         for bill_id in customer.bill_ids:
@@ -670,7 +670,7 @@ class TelecomAgentTools(StoreModel):
             if bill.status == BillStatus.OVERDUE:
                 overdue_bill_ids.append(bill_id)
         if len(overdue_bill_ids) > 0:
-            raise ToolError("Customer already has an overdue bill")
+            raise ToolError("この顧客には既に延滞中の請求書があります")
 
         today = get_today()
 
@@ -695,7 +695,7 @@ class TelecomAgentTools(StoreModel):
             description=description,
             amount=amount,
             date=get_today(),
-            item_type="Charge" if amount > 0 else "Credit",
+            item_type="請求" if amount > 0 else "クレジット",
         )
         overdue_bill.line_items.append(line_item)
         overdue_bill.total_due += amount
@@ -705,7 +705,7 @@ class TelecomAgentTools(StoreModel):
         line.suspension_start_date = get_today()
         if contract_ended:
             line.contract_end_date = last_day_of_last_month
-        return f"Line {line_id} suspended for unpaid bill {new_bill_id}. Contract ended: {contract_ended}"
+        return f"未払い請求書 {new_bill_id} により回線 {line_id} を利用停止にしました。契約終了: {contract_ended}"
 
     ### Assertions
     def assert_data_refueling_amount(
@@ -728,12 +728,12 @@ class TelecomAgentTools(StoreModel):
         """Assert that the overdue bill exists."""
         customer = self.get_customer_by_id(customer_id)
         if not customer:
-            raise ToolError(f"Customer {customer_id} not found")
+            raise ToolError(f"顧客 {customer_id} が見つかりません")
         if overdue_bill_id not in customer.bill_ids:
-            raise ToolError(f"Overdue bill {overdue_bill_id} not found")
+            raise ToolError(f"延滞請求書 {overdue_bill_id} が見つかりません")
         bill = self._get_bill_by_id(overdue_bill_id)
         if bill.status != BillStatus.OVERDUE:
-            raise ToolError(f"Overdue bill {overdue_bill_id} is not overdue")
+            raise ToolError(f"請求書 {overdue_bill_id} は延滞状態ではありません")
         return True
 
     def assert_no_overdue_bill(self, overdue_bill_id: str) -> bool:
