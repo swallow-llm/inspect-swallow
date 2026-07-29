@@ -111,7 +111,20 @@ task:
 
 ## Evaluation Report
 
-TBD
+Results of version 2-A. All runs used the `daytona` sandbox with 2 vCPU / 8 GB RAM / 10 GB disk.
+
+| Model | Reasoning | Samples | Pass@1 % (ours) | Pass@1 % (official) | Diff (pt) |
+|---|---|---|---|---|---|
+| `vllm/openai/gpt-oss-120b` | medium | 200 | 25.0 | 16.2 | +8.8 |
+| `openrouter/anthropic/claude-sonnet-4.5` | on | 100 | 55.0 | 43.6 | +11.4 |
+| `openai/gpt-5.2` | medium | 200 | 52.5 | 55.6 | -3.1 |
+
+Samples are a subset of the full 731-task dataset, so the numbers carry a non-trivial sampling error; combined with the anti-exploitation modifications of cais/swebenchpro, the `Diff` column is a sanity check rather than a strict comparison.
+
+Sources for the official scores:
+
+* gpt-oss-120b, claude-sonnet-4.5: [SWE-bench Pro Public Leaderboard](https://scale.com/leaderboard/swe_bench_pro_public).
+* gpt-5.2: the OpenAI GPT-5.2 release announcement. The leaderboard entry appears to be measured with `reasoning_effort: none`, which is why we cite the release article instead.
 
 ## Changelog
 
