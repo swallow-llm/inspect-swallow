@@ -14,6 +14,7 @@ This implementation differs from the default Inspect Evals τ²-bench implementa
 * The English Telecom tasks, databases, policies, technical-support documents, user-simulator guidelines, tool descriptions and responses are replaced with the corresponding Japanese data from J-tau telecom.
 * Enum values in the Telecom data models are adapted to accept the Japanese values used by `db.toml` and `user_db.toml`.
 * The default user-simulator message limit is 200.
+* Sample limits (message/token/cost) raised inside the user-simulator loop are re-raised.
 
 The Japanese tasks, policies, databases, user-simulator guidelines, tool descriptions/messages, and system instructions are all copied from [J-tau telecom](https://github.com/sbintuitions/j-tau-bench); no evaluation prompt was newly translated or generated for this port.
 

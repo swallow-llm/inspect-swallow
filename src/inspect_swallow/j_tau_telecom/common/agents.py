@@ -15,7 +15,7 @@ from inspect_ai.model import (
     get_model,
 )
 from inspect_ai.tool import Tool
-from inspect_ai.util import StoreModel, store_as
+from inspect_ai.util import LimitExceededError, StoreModel, store_as
 from pydantic import BaseModel, Field
 
 
@@ -142,6 +142,9 @@ def user_simulator_agent(
                 user_state.messages.append(
                     flip_assistant_message_to_user(agent_output.message)
                 )
+            except LimitExceededError:
+                # Let message/token/cost limits terminate the sample.
+                raise
             except Exception as e:
                 print(f"Error in user_simulator_agent loop: {e}")
         return user_state
