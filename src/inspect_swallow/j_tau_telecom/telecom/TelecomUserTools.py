@@ -3,7 +3,7 @@
 from typing import Any, Literal
 
 from inspect_ai.util import StoreModel
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from inspect_swallow.j_tau_telecom.telecom.user_data_model import (
     APNNames,
@@ -589,7 +589,10 @@ class TelecomUserTools(StoreModel):
     def set_apn_settings(self, apn_settings: APNSettings | dict[str, Any]) -> str:
         """Sets the APN settings for the phone."""
         if isinstance(apn_settings, dict):
-            apn_settings = APNSettings(**apn_settings)
+            try:
+                apn_settings = APNSettings(**apn_settings)
+            except ValidationError as e:
+                return f"APN設定の変更に失敗しました: {e}\nステータスバー: {self._check_status_bar()}"
         status_update = self._set_apn_settings(apn_settings)
         self.simulate_network_search()
         return f"{status_update}\nステータスバー: {self._check_status_bar()}"

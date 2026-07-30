@@ -15,6 +15,7 @@ This implementation differs from the default Inspect Evals τ²-bench implementa
 * Enum values in the Telecom data models are adapted to accept the Japanese values used by `db.toml` and `user_db.toml`.
 * The default user-simulator message limit is 200.
 * Sample limits (message/token/cost) raised inside the user-simulator loop are re-raised.
+* `set_apn_settings` returns a validation error message instead of raising, as the J-tau telecom reference implementation and `set_network_mode_preference` already do for invalid input.
 
 The Japanese tasks, policies, databases, user-simulator guidelines, tool descriptions/messages, and system instructions are all copied from [J-tau telecom](https://github.com/sbintuitions/j-tau-bench); no evaluation prompt was newly translated or generated for this port.
 
@@ -108,7 +109,12 @@ The final environment state is compared to the desired end state, and the task i
 
 ## Changelog
 
+### [2-A] - 2026-07-30
+
+* Return a validation error message from `set_apn_settings` instead of raising, so that an invalid `apn_name` no longer discards the turn.
+
 ### [1-A] - 2026-07-27
 
+* Re-raise message/token/cost limits from the user-simulator loop so that a sample terminates at the limit instead of continuing.
 * Ported the Telecom domain from the Inspect Evals implementation of τ²-bench and replaced the task resources with Japanese J-tau telecom data.
 * Localized the user-device data-model enum values, agent and user tool descriptions, tool return/error messages, the customer-support system instructions, and the conversation-opening message to Japanese, copied verbatim from J-tau telecom.
