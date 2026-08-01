@@ -130,7 +130,22 @@ The packaged dataset is copied from
 
 ## Evaluation Report
 
-**To Be Updated.**
+Results of version 1-A.
+
+| Model | Reasoning | Samples | Web Search Tool| Web Browse Tool	|  F1 % (ours) | F1 % (official) | Diff (pt) |
+|---|---|---|---|---|---|---|---|
+| `openai/GPT-5` | medium | 200 | No | No |  46.5 | 48.0 | -1.5 |
+| `vllm/Qwen/Qwen3-32B` | on | 200 | tavily w/o AI answer	|	tavily extract API | 84.8 | 40.0 | +44.8 |
+
+Note that `vllm/Qwen/Qwen3-32B` was run with context length of 131072 using YaRN.
+
+Samples are a subset of the full 3000-task dataset, so the numbers carry a non-trivial sampling error.
+
+Sources for the official scores:
+
+* Table 4 and 5 of https://ipsj.ixsq.nii.ac.jp/records/2006071
+
+
 
 ## Changelog
 
