@@ -1,0 +1,31 @@
+task:
+  task: inspect_swallow/simpleqa_verified
+  args:
+    scorer: tool # metric = accuracy
+    with_browsing: true
+    search_providers:
+      tavily:
+        include_answer: true
+        search_depth: advanced
+    browsing_providers: 
+      tavily: false
+
+model:
+  model: openrouter/openai/gpt-oss-120b
+
+model_roles:
+  grader:
+    model: openai/gpt-5.4-mini
+    config:
+      reasoning_effort: medium
+
+generate_config:
+  max_retries: 3
+  reasoning_effort: medium
+
+eval_config:
+  epochs: 1
+  message_limit: 200
+  score_on_error: true
+  max_samples: 20
+  limit: 10
