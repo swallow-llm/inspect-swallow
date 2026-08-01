@@ -145,20 +145,18 @@ The dataset is exactly the same as in the official implementation. Refer to [ins
 Refer to [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/) for the grading protocol and metric definitions.
 
 ## Evaluation Report
+| Task Version | Model | Reasoning | Samples | Web Search Tool	| Web Browse Tool | Accuracy (ours) |
+|---|---|---|---|---|---|---|
+| 4-C |`openrouter/openai/gpt-oss-120b` | medium | 1000 | なし | なし | 0.118 | 
+| 6-E |  `openrouter/openai/gpt-oss-120b` | medium | 200 | tavily with AI answer | なし | 0.955 | 
+| 6-E | `openrouter/openai/gpt-oss-120b` | medium | 200 | tavily w/o AI answer | tavily extract API | 0.970 |
+| 4-C | `openrouter/anthropic/claude-sonnet-4.5` | on | 1000 | なし | なし | 0.225 |
+| 6-E | `openrouter/anthropic/claude-sonnet-4.5` | on | 200 | tavily with AI answer | なし | 0.950 |
+| 6-E | `openrouter/anthropic/claude-sonnet-4.5` | on | 200 | tavily w/o AI answer | tavily extract API | 0.965 |
 
-**To Be Updated.**
+Note that here we use accuracy as the primary metric, while the official leaderboard such as [SimpleQA Verified Leaderboard](https://www.kaggle.com/benchmarks/deepmind/simpleqa-verified) uses f_score.
 
-The planned comparison evaluates gpt-oss-120b with medium reasoning and Claude
-Sonnet 4.5 with reasoning enabled under three conditions:
-
-1. Web research off.
-2. Tavily Search AI answer on, page extraction off.
-3. Tavily Search AI answer off, Tavily Extract on.
-
-Run small samples before the full 1,000-question evaluation. When using
-`scorer="original"`, record f_score, correctness, attempted rate, and
-correctness given attempted using the same dataset revision and grader
-configuration for every condition.
+Samples are a subset of the full 1000-task dataset, so those that did not run on the full dataset carry a non-trivial sampling error.
 
 ## Changelog
 
