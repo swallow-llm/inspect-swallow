@@ -147,11 +147,11 @@ Refer to [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_eva
 ## Evaluation Report
 | Task Version | Model | Reasoning | Samples | Web Search Tool	| Web Browse Tool | Accuracy (ours) |
 |---|---|---|---|---|---|---|
-| 4-C |`openrouter/openai/gpt-oss-120b` | medium | 1000 | なし | なし | 0.118 | 
-| 6-E |  `openrouter/openai/gpt-oss-120b` | medium | 200 | tavily with AI answer | なし | 0.955 | 
+| 4-C |`openrouter/openai/gpt-oss-120b` | medium | 1000 | no | no | 0.118 | 
+| 6-E |  `openrouter/openai/gpt-oss-120b` | medium | 200 | tavily with AI answer | no | 0.955 | 
 | 6-E | `openrouter/openai/gpt-oss-120b` | medium | 200 | tavily w/o AI answer | tavily extract API | 0.970 |
-| 4-C | `openrouter/anthropic/claude-sonnet-4.5` | on | 1000 | なし | なし | 0.225 |
-| 6-E | `openrouter/anthropic/claude-sonnet-4.5` | on | 200 | tavily with AI answer | なし | 0.950 |
+| 4-C | `openrouter/anthropic/claude-sonnet-4.5` | on | 1000 | no | no | 0.225 |
+| 6-E | `openrouter/anthropic/claude-sonnet-4.5` | on | 200 | tavily with AI answer | no | 0.950 |
 | 6-E | `openrouter/anthropic/claude-sonnet-4.5` | on | 200 | tavily w/o AI answer | tavily extract API | 0.965 |
 
 Note that here we use accuracy as the primary metric, while the official leaderboard such as [SimpleQA Verified Leaderboard](https://www.kaggle.com/benchmarks/deepmind/simpleqa-verified) uses f_score.
