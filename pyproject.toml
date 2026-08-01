@@ -5,7 +5,7 @@ description = "A custom benchmark for swallow with inspect ai"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [    
-    "inspect-ai==0.3.241",
+    "inspect-ai>=0.3.245",
     "inspect-sandboxes",
     "openai",
     "platformdirs",
