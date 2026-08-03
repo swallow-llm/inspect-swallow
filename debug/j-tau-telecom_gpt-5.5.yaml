@@ -1,5 +1,7 @@
 task:
   task: inspect_swallow/j_tau_telecom
+  args:
+    assistant_json_instruction: none
 
 model:
   model: openai/gpt-5.5
@@ -19,3 +21,6 @@ eval_config:
   message_limit: 200
   score_on_error: true
   max_samples: 20
+
+metadata:
+  expected_version: 2-B
