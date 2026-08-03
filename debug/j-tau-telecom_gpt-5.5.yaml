@@ -10,7 +10,7 @@ generate_config:
 
 model_roles:
   user:
-    model: openai/gpt-5.4-mini
+    model: openai/gpt-5.6-luna
     config:
       reasoning_effort: medium
 
