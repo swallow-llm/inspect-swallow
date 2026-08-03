@@ -81,6 +81,17 @@ eval(j_tau_telecom, model="openai/gpt-5.4-mini")
 | `shuffle` | `bool` | `True` | Shuffle the dataset before evaluation |
 | `message_limit` | `int \| None` | `None` (200) | Maximum number of user-simulator loop iterations |
 | `tasks_file_override` | `str \| None` | `None` | Load tasks from an alternative JSON or JSON-GZip file |
+| `assistant_json_instruction` | `"upstream" \| "tool_arguments" \| "none"` | `"upstream"` | JSON sentence appended to the customer-support agent's system instruction |
+
+`assistant_json_instruction` selects the closing sentence of the customer-support agent's system instruction:
+
+| Value | Sentence |
+|---|---|
+| `upstream` | 出力は必ず有効なJSONのみを生成するようにしてください。 |
+| `tool_arguments` | ツール呼び出しの引数は必ず有効なJSONを生成してください。 |
+| `none` | (omitted) |
+
+`upstream` reproduces the J-tau/tau2 telecom system instruction. Under that wording some models write tool calls as JSON in the response body instead of calling tools; the other two values scope the requirement to tool-call arguments or drop it.
 
 Task parameters can be passed with `-T`. For example:
 
@@ -108,6 +119,10 @@ It includes:
 The final environment state is compared to the desired end state, and the task is considered successful if they match. Refer to [inspect_evals/tau2](https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals/tau2) for details.
 
 ## Changelog
+
+### [2-B] - 2026-08-03
+
+* Added the `assistant_json_instruction` task parameter. The default reproduces the upstream system instruction.
 
 ### [2-A] - 2026-07-30
 
