@@ -85,10 +85,18 @@ def user_simulator_agent(
     config: CustomerServiceAgentConfig,
     message_limit: int | None = None,
     tools: list[Tool] | None = None,
+    assistant_json_instruction: Literal[
+        "upstream", "tool_arguments", "none"
+    ] = "upstream",
 ) -> Agent:
     """Tau2 user simulator simulates a user by generating messages and flipping the user/assistant roles."""
     if message_limit is None:
         message_limit = DEFAULT_MESSAGE_LIMIT
+    json_instruction = {
+        "upstream": "出力は必ず有効なJSONのみを生成するようにしてください。",
+        "tool_arguments": "ツール呼び出しの引数は必ず有効なJSONを生成してください。",
+        "none": "",
+    }[assistant_json_instruction]
 
     async def execute(state: AgentState) -> AgentState:
         """The user_simulator agent, simulates user, then simulates agent, in a loop."""
@@ -106,7 +114,7 @@ def user_simulator_agent(
     - ツール呼び出しを実行する。
     これら2つを同時に行うことはできません。
 
-    ユーザーの役に立つよう心がけ、常にポリシーに従ってください。出力は必ず有効なJSONのみを生成するようにしてください。
+    ユーザーの役に立つよう心がけ、常にポリシーに従ってください。{json_instruction}
     </instructions>
     {config.get_domain_policy()}
     """
@@ -156,5 +164,13 @@ def get_user_simulator_agent(
     config: CustomerServiceAgentConfig,
     message_limit: int | None = None,
     tools: list[Tool] | None = None,
+    assistant_json_instruction: Literal[
+        "upstream", "tool_arguments", "none"
+    ] = "upstream",
 ) -> Agent:
-    return user_simulator_agent(config, message_limit=message_limit, tools=tools)
+    return user_simulator_agent(
+        config,
+        message_limit=message_limit,
+        tools=tools,
+        assistant_json_instruction=assistant_json_instruction,
+    )

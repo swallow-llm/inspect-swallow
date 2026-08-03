@@ -1,3 +1,5 @@
+from typing import Literal
+
 from inspect_ai.agent import Agent
 
 from inspect_swallow.j_tau_telecom.common.agents import (
@@ -33,7 +35,12 @@ def get_domain_policy(workflow: bool) -> str:
 
 
 def get_user_agent(
-    instance: str, message_limit: int | None = None, workflow: bool = False
+    instance: str,
+    message_limit: int | None = None,
+    workflow: bool = False,
+    assistant_json_instruction: Literal[
+        "upstream", "tool_arguments", "none"
+    ] = "upstream",
 ) -> Agent:
     return get_user_simulator_agent(
         config=CustomerServiceAgentConfig(
@@ -43,4 +50,5 @@ def get_user_agent(
         ),
         message_limit=message_limit,
         tools=[t() for t in all_telecom_user_tools],
+        assistant_json_instruction=assistant_json_instruction,
     )

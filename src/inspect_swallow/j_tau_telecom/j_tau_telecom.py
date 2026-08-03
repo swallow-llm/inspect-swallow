@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from inspect_ai import Task, task
 from inspect_ai.agent import as_solver
@@ -17,6 +18,9 @@ def j_tau_telecom(
     shuffle: bool = True,
     message_limit: int | None = None,
     tasks_file_override: str | None = None,
+    assistant_json_instruction: Literal[
+        "upstream", "tool_arguments", "none"
+    ] = "upstream",
 ) -> Task:
     instance = "TelecomAgent"
     return Task(
@@ -28,7 +32,11 @@ def j_tau_telecom(
         solver=[
             telecom_initializer(),
             as_solver(
-                get_user_agent(instance=instance, message_limit=message_limit),
+                get_user_agent(
+                    instance=instance,
+                    message_limit=message_limit,
+                    assistant_json_instruction=assistant_json_instruction,
+                ),
             ),
         ],
         scorer=telecom_scorer(),
