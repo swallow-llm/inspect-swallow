@@ -1,0 +1,414 @@
+"""Converters for Harbor tasks to Inspect AI structures.
+
+Duplicated from inspect_harbor._harbor.converters (v0.5.14) per
+DEVELOPMENT_GUIDE.md. See PLAN.md for rationale.
+"""
+
+import math
+import os
+import re
+from typing import Any
+
+import yaml
+from harbor.environments.docker.docker import _sanitize_docker_image_name
+from harbor.models.task.task import Task as HarborTask
+from harbor.models.trial.paths import EnvironmentPaths
+from inspect_ai.dataset import Sample
+from inspect_ai.util import (
+    ComposeBuild,
+    ComposeConfig,
+    ComposeService,
+    SandboxEnvironmentConfigType,
+    SandboxEnvironmentSpec,
+)
+from inspect_ai.util._sandbox.compose import (
+    ComposeDeploy,
+    ComposeDeviceReservation,
+    ComposeResourceConfig,
+    ComposeResourceReservations,
+)
+
+from inspect_swallow.swebench_pro.sandbox_utils import resolve_env_vars
+
+_NETWORK_MODE_NO_NETWORK = "no-network"  # harbor's NetworkMode.NO_NETWORK value
+
+
+def harbor_to_compose_config(
+    harbor_task: HarborTask,
+    override_cpus: int | None = None,
+    override_memory_mb: int | None = None,
+    override_gpus: int | None = None,
+    compose_extensions: dict[str, Any] | None = None,
+) -> ComposeConfig:
+    """Convert Harbor task environment to Inspect ComposeConfig.
+
+    Args:
+        harbor_task: The Harbor task to convert.
+        override_cpus: Override the number of CPUs for the default service.
+        override_memory_mb: Override the memory (in MB) for the default service.
+        override_gpus: Override the number of GPUs for the default service.
+        compose_extensions: Top-level compose extension fields (`x-*` keys),
+            exactly as they would appear at the top level of a compose.yaml
+            (e.g. the `x-daytona` settings documented by inspect_sandboxes).
+            Deep-merged over the generated config; caller values win.
+
+    Returns:
+        ComposeConfig: The compose configuration for the task.
+    """
+    env_dir = harbor_task.paths.environment_dir
+    compose_yaml_path = env_dir / "docker-compose.yaml"
+    dockerfile_path = env_dir / "Dockerfile"
+    env_config = harbor_task.config.environment
+
+    # Extract resource configuration from Harbor config, applying overrides
+    cpus = float(override_cpus) if override_cpus is not None else float(env_config.cpus)
+
+    # Harbor's default of 2048 MB (2 GB) is too restrictive for modern agents.
+    # Enforce a minimum of 6144 MB (6 GB) unless explicitly overridden.
+    MIN_MEMORY_MB = 6144  # 6 GB
+    memory_mb = (
+        override_memory_mb
+        if override_memory_mb is not None
+        else max(env_config.memory_mb, MIN_MEMORY_MB)
+    )
+
+    gpus = override_gpus if override_gpus is not None else env_config.gpus
+    gpu_deploy = _create_gpu_deploy_config(gpus, env_config.gpu_types)
+
+    storage_mb = env_config.storage_mb
+    disk_gb = math.ceil(storage_mb / 1024) if storage_mb else None
+
+    build_timeout_sec = env_config.build_timeout_sec
+
+    # Use existing docker-compose.yaml if present
+    if compose_yaml_path.exists():
+        with open(compose_yaml_path, encoding="utf-8") as f:
+            raw_yaml = f.read()
+
+        raw_yaml = _expand_compose_vars(raw_yaml, harbor_task, cpus, memory_mb)
+        compose_dict = yaml.safe_load(raw_yaml)
+        compose_config = ComposeConfig(**compose_dict)
+
+        if compose_config.services:
+            _, default_service = _find_default_service(compose_config)
+            default_service.cpus = cpus
+            default_service.mem_limit = f"{memory_mb}m"
+            if gpu_deploy:
+                default_service.deploy = gpu_deploy
+
+            # Network isolation applies to all services.
+            if _is_no_network(env_config):
+                for service in compose_config.services.values():
+                    if service.networks:
+                        continue
+                    service.network_mode = "none"
+
+            # Pin a stable `image:` tag make them reusable across runs.
+            for svc_name, svc in compose_config.services.items():
+                if svc.build is not None and not svc.image:
+                    svc.image = _sanitize_docker_image_name(
+                        f"hb__{harbor_task.name}__{svc_name}"
+                    )
+
+        return _apply_compose_extensions(
+            _with_daytona_extensions(
+                compose_config, disk_gb, cpus, memory_mb, build_timeout_sec
+            ),
+            compose_extensions,
+        )
+    else:
+        # Build programmatically from Dockerfile or docker_image.
+        # Resolve ``${VAR}`` / ``${VAR:-default}`` references.
+        resolved_env: dict[str, str | None] | None = (
+            {k: v for k, v in resolve_env_vars(env_config.env).items()}
+            if env_config.env
+            else None
+        )
+        service = ComposeService(
+            # Use prebuilt image if specified, otherwise tag our build output
+            # with a deterministic name derived from the task.
+            image=(
+                env_config.docker_image
+                or _sanitize_docker_image_name(f"hb__{harbor_task.name}")
+            ),
+            # Use Dockerfile if it exists and no prebuilt image specified
+            build=(
+                ComposeBuild(context=str(env_dir))
+                if dockerfile_path.exists() and not env_config.docker_image
+                else None
+            ),
+            cpus=cpus,
+            mem_limit=f"{memory_mb}m",
+            command="tail -f /dev/null",
+            init=True,
+            network_mode="none" if _is_no_network(env_config) else "bridge",
+            deploy=gpu_deploy,
+            environment=resolved_env,
+        )
+
+        return _apply_compose_extensions(
+            _with_daytona_extensions(
+                ComposeConfig(services={"default": service}),
+                disk_gb,
+                cpus,
+                memory_mb,
+                build_timeout_sec,
+            ),
+            compose_extensions,
+        )
+
+
+def _with_daytona_extensions(
+    compose_config: ComposeConfig,
+    disk_gb: int | None,
+    cpus: float,
+    memory_mb: int,
+    build_timeout_sec: float | None,
+) -> ComposeConfig:
+    """Set `x-daytona.resources.disk`/`timeout`, preserving other x-daytona keys.
+
+    Note: `inspect_sandboxes`' `x-daytona.resources` (once set) *replaces* the
+    whole `Resources` object rather than merging with the one derived from the
+    compose service's `cpus`/`mem_limit` — so when `disk_gb` is set we must
+    also carry the already-computed `cpus`/`memory_mb` into `resources`, or
+    they'd silently reset to Daytona's own defaults.
+    """
+    if disk_gb is None and build_timeout_sec is None:
+        return compose_config
+    x_daytona = {**compose_config.extensions.get("x-daytona", {})}
+    if disk_gb is not None:
+        x_daytona["resources"] = {
+            **x_daytona.get("resources", {}),
+            "cpu": max(1, math.ceil(cpus)),
+            "memory": max(1, math.ceil(memory_mb / 1024)),
+            "disk": disk_gb,
+        }
+    if build_timeout_sec is not None:
+        x_daytona["timeout"] = build_timeout_sec
+    setattr(compose_config, "x-daytona", x_daytona)
+    return compose_config
+
+
+def _apply_compose_extensions(
+    compose_config: ComposeConfig,
+    compose_extensions: dict[str, Any] | None,
+) -> ComposeConfig:
+    """Deep-merge caller-supplied top-level `x-*` fields into the config.
+
+    Caller values win over generated ones; untouched nested keys (e.g. the
+    generated `x-daytona.resources.cpu` when only `disk` is overridden) are
+    preserved.
+    """
+    if not compose_extensions:
+        return compose_config
+    for key, value in compose_extensions.items():
+        existing = compose_config.extensions.get(key)
+        if isinstance(value, dict) and isinstance(existing, dict):
+            value = _deep_merge(existing, value)
+        setattr(compose_config, key, value)
+    return compose_config
+
+
+def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def harbor_task_to_sample(
+    harbor_task: HarborTask,
+    sandbox_env_name: str = "docker",
+    override_cpus: int | None = None,
+    override_memory_mb: int | None = None,
+    override_gpus: int | None = None,
+    compose_extensions: dict[str, Any] | None = None,
+    sample_id: str | None = None,
+) -> Sample:
+    """Convert a Harbor task to an Inspect AI Sample.
+
+    Args:
+        harbor_task: The Harbor task to convert.
+        sandbox_env_name: Sandbox environment name (default: ``docker``).
+        override_cpus: Override the number of CPUs for the environment.
+        override_memory_mb: Override the memory (in MB) for the environment.
+        override_gpus: Override the number of GPUs for the environment.
+        compose_extensions: Top-level compose extension fields (`x-*` keys).
+            See `harbor_to_compose_config`.
+        sample_id: Override the resulting ``Sample.id``. Defaults to
+            ``harbor_task.name`` when ``None``. Used by the loader to
+            disambiguate samples whose Harbor names collide.
+
+    Returns:
+        Sample: Inspect AI sample with sandbox configuration.
+    """
+    compose_config = harbor_to_compose_config(
+        harbor_task,
+        override_cpus=override_cpus,
+        override_memory_mb=override_memory_mb,
+        override_gpus=override_gpus,
+        compose_extensions=compose_extensions,
+    )
+
+    metadata: dict[str, Any] = {
+        "task_name": harbor_task.name,
+        "task_dir": str(harbor_task.task_dir),
+        "test_path": str(harbor_task.paths.test_path),
+        "tests_dir": str(harbor_task.paths.tests_dir),
+        "solution_dir": str(harbor_task.paths.solution_dir),
+        "solve_path": str(harbor_task.paths.solve_path),
+        "verifier_timeout_sec": harbor_task.config.verifier.timeout_sec,
+        "verifier_env": harbor_task.config.verifier.env,
+        "solution_env": harbor_task.config.solution.env,
+        "verifier_user": _user_to_str(harbor_task.config.verifier.user),
+        "agent_user": _user_to_str(harbor_task.config.agent.user),
+        "harbor_config": harbor_task.config.model_dump(),
+    }
+
+    if harbor_task.config.task is not None:
+        package_info = harbor_task.config.task
+        metadata["package_name"] = package_info.name
+        metadata["package_description"] = package_info.description
+        metadata["package_keywords"] = list(package_info.keywords)
+        metadata["package_authors"] = [a.model_dump() for a in package_info.authors]
+
+    return Sample(
+        input=harbor_task.instruction,
+        id=sample_id if sample_id is not None else harbor_task.name,
+        sandbox=SandboxEnvironmentSpec(sandbox_env_name, compose_config),
+        metadata=metadata,
+    )
+
+
+def _user_to_str(user: str | int | None) -> str | None:
+    """Coerce Harbor's ``user`` config (str | int | None) to Inspect's ``str | None``."""
+    return str(user) if user is not None else None
+
+
+def _find_default_service(config: ComposeConfig) -> tuple[str, ComposeService]:
+    """Find the default service in a compose config.
+
+    Priority: ``x-default: true`` > service named "default" or "main" > first.
+    """
+    for name, svc in config.services.items():
+        if svc.x_default:
+            return name, svc
+    for candidate in ("default", "main"):
+        if candidate in config.services:
+            return candidate, config.services[candidate]
+    name = next(iter(config.services))
+    return name, config.services[name]
+
+
+def _create_gpu_deploy_config(
+    gpus: int, gpu_types: list[str] | None
+) -> ComposeDeploy | None:
+    """Create GPU deployment configuration for ComposeService.
+
+    Args:
+        gpus: Number of GPUs to reserve (0 means no GPUs).
+        gpu_types: List of acceptable GPU types (e.g., ['H100', 'A100']).
+                   Stored in device options for informational purposes.
+
+    Returns:
+        ComposeDeploy configuration with GPU reservations, or None if gpus=0.
+    """
+    if gpus <= 0:
+        return None
+
+    device_options = {}
+    if gpu_types:
+        # Store GPU types in options for potential use by sandbox providers
+        device_options["gpu_types"] = ",".join(gpu_types)
+
+    device_reservation = ComposeDeviceReservation(
+        count=gpus,
+        capabilities=["gpu"],
+        options=device_options if device_options else None,
+    )
+
+    return ComposeDeploy(
+        resources=ComposeResourceConfig(
+            reservations=ComposeResourceReservations(devices=[device_reservation])
+        )
+    )
+
+
+def _expand_compose_vars(
+    raw_yaml: str,
+    harbor_task: HarborTask,
+    cpus: float,
+    memory_mb: int,
+) -> str:
+    """Expand ``${VAR}`` and ``${VAR:-default}`` references in a Harbor docker-compose.yaml.
+
+    Limitation: ``HOST_*`` paths (the host side of volume mounts) are set to
+    the same container-side ``EnvironmentPaths`` values as ``ENV_*``. In
+    Harbor's DinD setup these differ, but we cannot resolve host-side paths
+    here because they depend on the sandbox provider.
+    """
+    if "${" not in raw_yaml:
+        return raw_yaml
+
+    env_dir = str(harbor_task.paths.environment_dir)
+    paths = EnvironmentPaths()
+
+    var_map: dict[str, str] = {
+        "CONTEXT_DIR": env_dir,
+        # Mirror Harbor's own ``hb__<task.name>`` + ``_sanitize_docker_image_name``
+        # so package tasks (org/name) produce the same image name Harbor would.
+        "MAIN_IMAGE_NAME": _sanitize_docker_image_name(f"hb__{harbor_task.name}"),
+        "CPUS": str(int(cpus)),
+        "MEMORY": f"{memory_mb}M",
+        "HOST_VERIFIER_LOGS_PATH": str(paths.verifier_dir),
+        "HOST_AGENT_LOGS_PATH": str(paths.agent_dir),
+        "HOST_ARTIFACTS_PATH": str(paths.artifacts_dir),
+        "ENV_VERIFIER_LOGS_PATH": str(paths.verifier_dir),
+        "ENV_AGENT_LOGS_PATH": str(paths.agent_dir),
+        "ENV_ARTIFACTS_PATH": str(paths.artifacts_dir),
+    }
+
+    verifier_env = harbor_task.config.verifier.env
+    if "TEST_DIR" in verifier_env:
+        var_map["TEST_DIR"] = verifier_env["TEST_DIR"]
+    else:
+        var_map["TEST_DIR"] = str(paths.tests_dir)
+
+    for key, value in resolve_env_vars(harbor_task.config.environment.env).items():
+        var_map.setdefault(key, value)
+
+    def _replace(match: re.Match[str]) -> str:
+        body = match.group(1)
+        if ":-" in body:
+            var_name, default = body.split(":-", 1)
+        else:
+            var_name, default = body, None
+        if var_name in var_map:
+            return var_map[var_name]
+        if var_name in os.environ:
+            return os.environ[var_name]
+        if default is not None:
+            return default
+        return match.group(0)
+
+    return re.sub(r"\$\{([^}]+)}", _replace, raw_yaml)
+
+
+def _is_no_network(env_config: SandboxEnvironmentConfigType) -> bool:
+    """Whether an environment should run with no network access.
+
+    Harbor's network-policy field changed across releases:
+    * harbor <0.13 exposes a boolean ``allow_internet``.
+    * harbor >=0.13 migrated to a three-valued ``network_mode`` enum.
+    """
+    # TODO: Drop the legacy ``allow_internet`` fallback and read ``network_mode``
+    # only once we can require harbor >=0.13.
+    allow_internet = getattr(env_config, "allow_internet", None)
+    if allow_internet is not None:
+        return not allow_internet
+
+    network_mode = getattr(env_config, "network_mode", None)
+    return getattr(network_mode, "value", network_mode) == _NETWORK_MODE_NO_NETWORK

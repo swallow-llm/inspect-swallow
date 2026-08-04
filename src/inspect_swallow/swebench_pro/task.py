@@ -1,0 +1,204 @@
+"""Inspect AI Task for the cais/swebenchpro Harbor package.
+
+Duplicated and trimmed from inspect_harbor._harbor.task (v0.5.14) per
+DEVELOPMENT_GUIDE.md: rather than depending on inspect_harbor, we vendor
+the minimal code path we actually use (Harbor-hub package loading only —
+the local-path/git-task/legacy-registry loading branches of the original
+are dropped) so it can be customized (solver, sandbox resourcing) without
+forking harbor or inspect_sandboxes. See PLAN.md for the full rationale.
+"""
+
+import hashlib
+import warnings
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from harbor.models.job.config import DatasetConfig
+from harbor.models.task.task import Task as HarborTask
+from harbor.tasks.client import TaskClient
+from inspect_ai import Task, task
+from inspect_ai._util._async import run_coroutine
+from inspect_ai.model import CompactionSummary
+
+from inspect_swallow.swebench_pro.converters import harbor_task_to_sample
+from inspect_swallow.swebench_pro.scorer import harbor_scorer
+from inspect_swallow.swebench_pro.solvers import (
+    swe_bench_agent_with_inspect_tool_support,
+)
+from inspect_swallow.utils import load_eval_version
+
+PACKAGE_NAME = "cais/swebenchpro"
+
+TASK_DIR = Path(__file__).parent
+EVAL_VERSION = load_eval_version(TASK_DIR)
+
+
+@task
+def cais_swebenchpro(
+    ref: str = "latest",
+    dataset_task_names: list[str] | None = None,
+    dataset_exclude_task_names: list[str] | None = None,
+    n_tasks: int | None = None,
+    overwrite_cache: bool = False,
+    sandbox_env_name: str = "docker",
+    override_cpus: int | None = None,
+    override_memory_mb: int | None = None,
+    override_gpus: int | None = None,
+    compose_extensions: dict[str, Any] | None = None,
+) -> Task:
+    """SWE-bench Pro with anti-exploitation (git history isolation + GitHub network blocking).
+
+    Slug: cais/swebenchpro
+
+    Args:
+        ref: Harbor ref to pin to (digest, revision number, tag, or ``latest``).
+        dataset_task_names: Task names to include (supports glob patterns).
+        dataset_exclude_task_names: Task names to exclude (supports glob patterns).
+        n_tasks: Maximum number of tasks to include (applied after name filtering).
+        overwrite_cache: Force re-download and overwrite cached tasks.
+        sandbox_env_name: Sandbox environment name (default: ``docker``).
+        override_cpus: Override the number of CPUs for the environment.
+        override_memory_mb: Override the memory (in MB) for the environment.
+        override_gpus: Override the number of GPUs for the environment.
+        compose_extensions: Top-level compose extension fields (`x-*` keys),
+            exactly as they would appear at the top level of a compose.yaml —
+            e.g. ``{"x-daytona": {"auto_stop_interval": 60}}`` (see the
+            inspect_sandboxes provider docs for available keys). Deep-merged
+            over the generated sandbox config; caller values win. Providers
+            ignore extension keys they don't recognize.
+
+    Returns:
+        Task: Configured Inspect AI task.
+    """
+    if compose_extensions:
+        invalid_keys = [k for k in compose_extensions if not k.startswith("x-")]
+        if invalid_keys:
+            raise ValueError(
+                "compose_extensions keys must be compose extension fields "
+                f"(start with 'x-'): {invalid_keys}"
+            )
+    harbor_task_objects = load_cais_swebenchpro_tasks(
+        package_ref=ref,
+        dataset_task_names=dataset_task_names,
+        dataset_exclude_task_names=dataset_exclude_task_names,
+        n_tasks=n_tasks,
+        overwrite_cache=overwrite_cache,
+    )
+
+    sample_ids = _disambiguate_sample_ids(harbor_task_objects)
+    samples = [
+        harbor_task_to_sample(
+            ht,
+            sandbox_env_name=sandbox_env_name,
+            override_cpus=override_cpus,
+            override_memory_mb=override_memory_mb,
+            override_gpus=override_gpus,
+            compose_extensions=compose_extensions,
+            sample_id=sid,
+        )
+        for ht, sid in zip(harbor_task_objects, sample_ids, strict=True)
+    ]
+
+    return Task(
+        dataset=samples,
+        solver=swe_bench_agent_with_inspect_tool_support(
+            compaction=CompactionSummary(),
+        ),
+        scorer=harbor_scorer(),
+        version=EVAL_VERSION.comparability_version,
+        metadata=EVAL_VERSION.to_metadata(),
+    )
+
+
+def load_cais_swebenchpro_tasks(
+    package_ref: str = "latest",
+    dataset_task_names: list[str] | None = None,
+    dataset_exclude_task_names: list[str] | None = None,
+    n_tasks: int | None = None,
+    overwrite_cache: bool = False,
+) -> list[HarborTask]:
+    """Download and load cais/swebenchpro tasks from the Harbor hub."""
+    dataset_config = DatasetConfig(
+        name=PACKAGE_NAME,
+        ref=package_ref,
+        task_names=dataset_task_names,
+        exclude_task_names=dataset_exclude_task_names,
+        n_tasks=n_tasks,
+        overwrite=overwrite_cache,
+    )
+
+    async def _resolve_and_download() -> list[Path]:
+        task_configs = await dataset_config.get_task_configs()
+        result = await TaskClient().download_tasks(
+            task_ids=[tc.get_task_id() for tc in task_configs],
+            overwrite=overwrite_cache,
+        )
+        return result.paths
+
+    task_paths = run_coroutine(_resolve_and_download())
+    return _build_harbor_tasks(task_paths)
+
+
+def _disambiguate_sample_ids(harbor_tasks: list[HarborTask]) -> list[str]:
+    """Return a unique ``Sample.id`` for each task."""
+    name_counts = Counter(t.name for t in harbor_tasks)
+    return [
+        t.name
+        if name_counts[t.name] == 1
+        else f"{t.name}@{hashlib.sha256(str(t.task_dir).encode()).hexdigest()[:8]}"
+        for t in harbor_tasks
+    ]
+
+
+def _build_harbor_tasks(task_paths: list[Path]) -> list[HarborTask]:
+    """Construct ``HarborTask`` objects, validating unsupported task.toml shapes."""
+    harbor_tasks = [HarborTask(task_dir=p) for p in task_paths]
+
+    multi_step: list[str] = []
+    windows: list[str] = []
+    healthcheck: list[str] = []
+    mcp_servers: list[str] = []
+    skills_dir: list[str] = []
+
+    for t in harbor_tasks:
+        if t.has_steps:
+            multi_step.append(t.name)
+        env = t.config.environment
+        if str(getattr(env.os, "value", env.os)).lower() == "windows":
+            windows.append(t.name)
+        if env.healthcheck is not None:
+            healthcheck.append(t.name)
+        if env.mcp_servers:
+            mcp_servers.append(t.name)
+        if env.skills_dir is not None:
+            skills_dir.append(t.name)
+
+    blocking: list[str] = []
+    if multi_step:
+        blocking.append(f"Multi-step tasks: {multi_step}")
+    if windows:
+        blocking.append(
+            f"Windows containers (`[environment].os = 'windows'`): {windows}"
+        )
+    if blocking:
+        raise NotImplementedError(
+            "task.toml features not yet supported:\n  - " + "\n  - ".join(blocking)
+        )
+
+    degraded: list[str] = []
+    if healthcheck:
+        degraded.append(f"`[environment].healthcheck`: {healthcheck}")
+    if mcp_servers:
+        degraded.append(f"`[environment].mcp_servers`: {mcp_servers}")
+    if skills_dir:
+        degraded.append(f"`[environment].skills_dir`: {skills_dir}")
+    if degraded:
+        warnings.warn(
+            "task.toml fields declared but not wired up (task will run with "
+            "degraded fidelity):\n  - " + "\n  - ".join(degraded),
+            UserWarning,
+            stacklevel=2,
+        )
+
+    return harbor_tasks

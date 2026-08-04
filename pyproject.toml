@@ -1,16 +1,17 @@
 [project]
 name = "inspect-swallow"
-version = "0.1.0"
+version = "0.3.0"
 description = "A custom benchmark for swallow with inspect ai"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [    
+dependencies = [
     "inspect-ai>=0.3.245",
-    "inspect-sandboxes",
-    "openai",
+    "inspect-sandboxes>=0.4.1",
+    "harbor",
+    "openai>=2.45.0",
     "platformdirs",
     "daytona",
-    "backoff"
+    "backoff",
 ]
 
 [build-system]
