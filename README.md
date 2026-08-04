@@ -5,28 +5,16 @@ Swallowプロジェクトが独自に実装または改変したベンチマー�
 
 ## インストール
 
-pip の場合は以下のとおりです．
+`pip install git+https://github.com/swallow-llm/inspect-swallow-private.git` です．  
 
-```sh
-pip install \
-  git+https://github.com/swallow-llm/inspect-sandboxes-swallow.git \
-  git+https://github.com/swallow-llm/inspect-swallow-private.git
+uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定してください．以下に例を示します．  
+
 ```
-
-
-uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定してください．  
-このとき inspect-sandboxes についても独自のforkを参照するように変更してください．    
-以下に例を示します．  
-
-```toml
-dependencies = [..., "inspect-swallow", "inspect-sandboxes", ...]
+dependencies = [..., "inspect-swallow", ...]
 
 [tool.uv.sources]
 inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-private.git" }
-inspect-sandboxes = { git = "https://github.com/swallow-llm/inspect-sandboxes-swallow.git" }
 ```
-
-inspect-sanboxes はPRを出してマージされましたので，v0.4.0 の次バージョンが出たら，独自forkの参照は削除してよいです．Ref. [Releases](https://github.com/meridianlabs-ai/inspect_sandboxes/releases)
 
 ## 実装予定のベンチマーク
 

@@ -5,21 +5,14 @@ description = "A custom benchmark for swallow with inspect ai"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "inspect-ai==0.3.241",
-    "inspect-sandboxes",
+    "inspect-ai>=0.3.245",
+    "inspect-sandboxes>=0.4.1",
     "harbor",
-    "openai",
+    "openai>=2.45.0",
     "platformdirs",
     "daytona",
     "backoff",
 ]
-
-# NOTE: [tool.uv.sources] does not propagate to downstream consumers. Projects
-# depending on inspect-swallow must declare the same inspect-sandboxes source
-# themselves, or their resolver will pick upstream from PyPI and silently drop
-# the swallow patches (see README).
-[tool.uv.sources]
-inspect-sandboxes = { git = "https://github.com/swallow-llm/inspect-sandboxes-swallow.git" }
 
 [build-system]
 requires = ["setuptools>=61"]
