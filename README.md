@@ -16,12 +16,18 @@ dependencies = [..., "inspect-swallow", ...]
 inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-private.git" }
 ```
 
+## 実装したベンチマーク
+
+ベンチマークの説明，評価設定，および実行方法は，各ベンチマークのREADMEを参照してください．
+
+* [SWE] SWE-Bench Pro [inspect_swallow/swebench_pro](./src/inspect_swallow/swebench_pro/)
+* [Web検索QA] SimpleQA Verified Web検索対応版 [inspect_swallow/simpleqa_verified](./src/inspect_swallow/simpleqa_verified/)
+* [情報検索] BrowseComp Web検索改良版 [inspect_swallow/browse_comp](./src/inspect_swallow/browse_comp/)
+* [日本語][Web検索QA] Japanese SimpleQA [inspect_swallow/japanese_simpleqa](./src/inspect_swallow/japanese_simpleqa/)
+
 ## 実装予定のベンチマーク
 
-* [情報検索] BrowseComp & Web検索改良版
-* [Web検索QA] SimpleQA Verified Web検索対応版
-* [日本語][Web検索QA] Japanese SimpleQA
-* [自動応答ボット] J-tau Telecom
+* [日本語][自動応答ボット] J-tau Telecom
 
 詳細は右のリンクを参照．[Swallowプロジェクト エージェント型タスクで評価するベンチマークの一覧](https://nlp-titech.slack.com/docs/T7EAFSVDY/F0B6PV6T0PK)
 
@@ -31,20 +37,6 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 2. `src/inspect_swallow/_registry.py`で追加したベンチマークを登録
 
 実装ガイドも参照してください．Ref. [ベンチマーク実装ガイド](./DEVELOPMENT_GUIDE.md)
-
-## 各ベンチマーク評価コマンド実行例
-
-### browse_comp
-
-
-```sh
-inspect eval inspect_swallow/browse_comp \
-  --model openrouter/openai/gpt-oss-20b \
-  --limit 5 \
-  -T with_browsing=true \
-  --sandbox daytona \
-  --max-connections 1
-```
 
 ---
 

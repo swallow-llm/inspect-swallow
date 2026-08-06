@@ -1,0 +1,23 @@
+title: "Japanese SimpleQA with Web Research"
+description: |-
+  A benchmark for evaluating Japanese short-form factuality, with optional web research.
+group: Knowledge
+contributors:
+  - s-mizuki-nlp
+  - Hishi057
+version: "1-A"
+tasks:
+  - name: japanese_simpleqa
+    dataset_samples: 3000
+tags:
+  - Agent
+  - LLM-as-a-judge
+metadata:
+  requires_internet: true
+  sandbox: []
+
+external_assets:
+  - type: github
+    source: pfnet-research/japanese-simpleqa
+    fetch_method: packaged local JSONL
+    state: vendored

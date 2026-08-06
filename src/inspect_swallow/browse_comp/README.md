@@ -2,7 +2,9 @@
 
 [BrowseComp](https://arxiv.org/pdf/2504.12516) ("Browsing Competition") is a benchmark for evaluating agents' ability to browse the web. The benchmark consists of questions that are very challenging to solve without access to a browser.  
 This eval extends the [default inspect_evals/browsecomp](https://ukgovernmentbeis.github.io/inspect_evals/evals/browse_comp/) implementation by fully leveraging [Tavily APIs](https://www.tavily.com/).
-<!-- Usage: Automatically Generated -->
+
+Task ID: `inspect_swallow/browse_comp`
+
 ## Difference from default implementation
 
 We extended / enhanced BrowseComp implementation as follows: 
