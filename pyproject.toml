@@ -12,6 +12,15 @@ dependencies = [
     "platformdirs",
     "daytona",
     "backoff",
+    "pydantic>=2.10.0",
+    "pyyaml>=5.1.0",
+    "toml>=0.10.2",
+    "typing-extensions",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
 ]
 
 [build-system]
@@ -22,7 +31,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-inspect_swallow = ["assets/*.json", "japanese_simpleqa/data/*"]
+inspect_swallow = ["assets/*.json", "japanese_simpleqa/data/*", "j_tau_telecom/data/**/*"]
 "*" = ["*.yaml"]
 
 [project.scripts]

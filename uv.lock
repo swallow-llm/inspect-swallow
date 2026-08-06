@@ -1332,6 +1332,15 @@ dependencies = [
     { name = "inspect-sandboxes" },
     { name = "openai" },
     { name = "platformdirs" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "toml" },
+    { name = "typing-extensions" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
 ]
 
 [package.metadata]
@@ -1343,7 +1352,14 @@ requires-dist = [
     { name = "inspect-sandboxes", specifier = ">=0.4.1" },
     { name = "openai", specifier = ">=2.45.0" },
     { name = "platformdirs" },
+    { name = "pydantic", specifier = ">=2.10.0" },
+    { name = "pyyaml", specifier = ">=5.1.0" },
+    { name = "toml", specifier = ">=0.10.2" },
+    { name = "typing-extensions" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "jinja2"
