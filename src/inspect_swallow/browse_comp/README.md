@@ -165,7 +165,7 @@ Refer to the [inspect_evals/browse_comp](https://ukgovernmentbeis.github.io/insp
 
 ## Evaluation Report
 
-The table below reports our results on this benchmark, using the Tavily APIs for web surfing.
+The table below reports our results on this benchmark version `3-B`, using the Tavily APIs for web surfing.
 Our scores differ by roughly 10–15 points from those reported by the model developers or in prior work. We suspect the main cause is the difference in the search backend, i.e. the quality of the search results.
 
 |model|reasoning|web search|web browsing|num. samples|accuracy (ours)|accuracy (official)|diff|
@@ -190,7 +190,7 @@ We also confirmed that API parameters other than `search_depth` and `extract_dep
 
 ## Changelog
 
-### [3-A] - 2026-06-29
+### [3-B] - 2026-06-29
 
 - Forked from [inspect_evals/browse_comp](https://ukgovernmentbeis.github.io/inspect_evals/evals/browse_comp/).  
 - Enhanced web surfing tools by optimizing to Tavily APIs. Refer to the "Difference from default implementation" for details.
