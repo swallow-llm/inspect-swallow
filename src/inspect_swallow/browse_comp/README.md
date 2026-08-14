@@ -8,7 +8,7 @@ Task ID: `inspect_swallow/browse_comp`
 ## Difference from default implementation
 
 We extended / enhanced BrowseComp implementation as follows: 
-* Fully-fledged support for [Tavily Search API](https://docs.tavily.com/documentation/api-reference/) parameters. E.g., `include_answer: false`
+* Fully-fledged support for [Tavily API](https://docs.tavily.com/documentation/api-reference/) parameters. E.g., `include_answer: false`
 * Added `tavily_extract()` web page content extraction tool, using [Tavily Extract API](https://docs.tavily.com/documentation/api-reference/) as an effective alternative to the built-in [`web_browser()`](https://inspect.aisi.org.uk/tools-standard.html) tool. It supports PDF content extraction and is resistant to anti-bot blocks targeting headless browser crawlers. The tool has fully-fledged support for Tavily Extract API parameters.
 * Optimized [Tavily APIs](https://docs.tavily.com/documentation/api-reference/) usage based on the [best practices guide](https://docs.tavily.com/documentation/best-practices/best-practices-search): automatic exact-match detection, search query best practices, and extraction format.
 * Removed Docker sandbox dependency when the built-in `web_browser()` tool is disabled.
@@ -145,16 +145,12 @@ When using `tavily` as a provider, Tavily Extract API parameters can be fully co
 
 ## Scorer model
 
-The scorer model judges whether the agent's answer is semantically equivalent to the ground truth. By default it uses the same model as the eval (`--model`). We recommend a capable, low-cost model such as `openai/gpt-4o-mini`.
+The scorer model judges whether the agent's answer is semantically equivalent to the ground truth. By default it uses the same model as the eval (`--model`). We recommend a capable, low-cost model such as `openai/gpt-5.4-mini`.
 
 ```bash
 # Use a different model for scoring
 uv run inspect eval inspect_swallow/browse_comp \
-  -T scorer_model=openai/gpt-4o-mini
-
-# Pass GenerateConfig options alongside the model
-uv run inspect eval inspect_swallow/browse_comp \
-  -T 'scorer_model={"openai/gpt-4o-mini": {"reasoning_effort": "medium"}}'
+  -T 'scorer_model={"openai/gpt-5.4-mini": {"reasoning_effort": "medium"}}'
 ```
 
 ## Dataset
