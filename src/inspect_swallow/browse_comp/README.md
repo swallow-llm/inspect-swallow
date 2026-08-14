@@ -169,33 +169,28 @@ Refer to the [inspect_evals/browse_comp](https://ukgovernmentbeis.github.io/insp
 
 ## Evaluation Report
 
-**To Be Updated.**
+The table below reports our results on this benchmark, using the Tavily APIs for web surfing.
+Our scores differ by roughly 10–15 points from those reported by the model developers or in prior work. We suspect the main cause is the difference in the search backend, i.e. the quality of the search results.
 
-The original authors evaluated the BrowseComp dataset (1266 samples) on the following models: gpt-4o, gpt-4o w/ browsing, gpt-4.5, o1, and deep research.
-At the [current pricing](https://openai.com/api/pricing/) as of May 21st, 2025, running the eval for the lowest performing model, gpt-4o, costs about $20.
-Back-of-the-envelope calculations for o1 put the cost of this eval at around $350-400 making it prohibitively expensive for self-funding.
+|model|reasoning|web search|web browsing|num. samples|accuracy (ours)|accuracy (official)|diff|
+|---|---|---|---|---|---|---|---|
+|vllm/Qwen/Qwen3.5-27B|on|Tavily Search|Tavily Extract|50|50.0|61.0 [1]|-11.0|
+|vllm/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16|on|Tavily Search|Tavily Extract|50|40.0|31.3 [2]|+8.7|
+|openai/GPT-5.4|medium|Tavily Search|Tavily Extract|50|68.0|82.7 [3]|-14.7|
+|openrouter/openai/gpt-oss-120b|medium|Tavily Search|Tavily Extract|50|26.0|39.5 [4]|-13.5|
 
-The following table shows the results produced by this eval vs the results from the original authors:
+[1] Qwen3.5-27B Model card. https://huggingface.co/Qwen/Qwen3.5-27B  
+[2] NVIDIA-Nemotron-3-Super-120B Model card. https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16  
+[3] Introducing GPT-5.4. https://openai.com/index/introducing-gpt-5-4/  
+[4] Feng et al., AgentSwing: Adaptive Parallel Context Management Routing for Long-Horizon Web Agents. [arXiv](https://arxiv.org/abs/2603.27490)
 
-|          | Model              | Accuracy (%) | Calibration Error (%) | Comment                                                                     |
-| -------- | ------------------ | ------------ | --------------------- | --------------------------------------------------------------------------- |
-| _Theirs_ | gpt-4o             | 0.6%         | 69%                   | No browsing                                                                 |
-| _Ours_   | gpt-4o             | 0.9% (+0.3%) | 56%  (-13%)           | No browsing                                                                 |
-| -------- | ------------------ | ------------ | --------------------- | --------------------------------------------------------------------------- |
-| _Theirs_ | gpt-4o w/ browsing | 1.9%         | 82%                   |                                                                             |
-| _Ours_   | gpt-4o w/ browsing | 2.5% (+0.6%) | 80% (-2%)             | Evaluated on first 276 samples (22%). Using OpenAI's built-in browsing tool |
-| -------- | ------------------ | ------------ | --------------------- | --------------------------------------------------------------------------- |
-| _Theirs_ | o1                 | 9.9%         | 65%                   |                                                                             |
-| _Ours_   | o1                 | 10% (+0.1%)  | 48%  (-17%)           | Only evaluated on first 100 samples                                         |
-| -------- | ------------------ | ------------ | --------------------- | --------------------------------------------------------------------------- |
+We used GPT-5.4-mini (medium reasoning effort) as the scorer and set the message limit to 300.
+The Tavily API settings were as follows:
 
-## Evaluation Report (with web browsing)
-|model|web search tool|web browsing tool|num samples|accuracy|accuracy (official)|
-|---|---|---|---|---|---|
-|vllm/Qwen/Qwen3.5-27B|tavily w/o AI answer (search_depth: advanced)|tavily extract API|50|50.0|61.0|
-|	vllm/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16|tavily w/o AI answer (search_depth: advanced)|tavily extract API|50|40.0|31.3|
-|openai/GPT-5.4|tavily w/o AI answer (search_depth: advanced)|	tavily extract API|50| 68.0 | 82.7 |
-|openrouter/openai/gpt-oss-120b	|	tavily w/o AI answer (search_depth: advanced)	|tavily extract API|	50	|26.0	|	39.5|
+* Tavily Search API: `search_depth: advanced`, `max_results: 5`, `include_answer: false`
+* Tavily Extract API: `extract_depth: advanced`, `format: text`
+
+We also confirmed that API parameters other than `search_depth` and `extract_depth` (e.g., `topic`, `country`, `include_domains`) have a relatively minor impact on the benchmark scores.
 
 ## Changelog
 
