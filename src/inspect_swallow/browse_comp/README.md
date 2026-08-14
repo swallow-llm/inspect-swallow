@@ -188,6 +188,25 @@ The Tavily API settings were as follows:
 
 We also confirmed that API parameters other than `search_depth` and `extract_depth` (e.g., `topic`, `country`, `include_domains`) have a relatively minor impact on the benchmark scores.
 
+### Comparison with the upstream implementation
+
+The table below compares this eval with the upstream [inspect_evals/browse_comp](https://ukgovernmentbeis.github.io/inspect_evals/evals/browse_comp/) (version 2-A) on the same models. Upstream exposes no configuration for its web surfing tools.
+
+|task id|model|reasoning|web search|web browsing|num. samples|accuracy|
+|---|---|---|---|---|---|---|
+|inspect_swallow/browse_comp|vllm/Qwen/Qwen3.5-27B|on|Tavily Search|Tavily Extract|50|50.0|
+|inspect_evals/browse_comp|vllm/Qwen/Qwen3.5-27B|on|Tavily Search + AI answer|web_browser|100|12.0|
+|inspect_swallow/browse_comp|vllm/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16|on|Tavily Search|Tavily Extract|50|40.0|
+|inspect_evals/browse_comp|openrouter/nvidia/nemotron-3-super-120b-a12b|on|Tavily Search + AI answer|web_browser|100|9.0|
+|inspect_swallow/browse_comp|openai/GPT-5.4|medium|Tavily Search|Tavily Extract|50|68.0|
+|inspect_evals/browse_comp|openai/GPT-5.4|medium|Tavily Search + AI answer|web_browser|200|26.0|
+
+Note that this is not an apples-to-apples comparison: the sample counts, the inference provider, and the judge prompt all differ.
+Even so, the scores are substantially higher with our implementation. We do not claim that our scores are the correct ones, but we believe the following differences let the score reflect the model's own capability more directly.
+
+* The model reads search results, not an answer: upstream returns the Tavily-generated answer, and inaccuracies in that answer sometimes lead the model to an incorrect final answer. Ours returns the search results themselves (title, URL, and snippet).
+* Retrieval failures: upstream browses with the built-in [`web_browser()`](https://inspect.aisi.org.uk/tools-standard.html#sec-web-browser) tool, which is often blocked by websites and cannot read PDFs. Ours uses the Tavily Extract API, which is more robust in these respects.
+
 ## Changelog
 
 ### [3-B] - 2026-06-29
