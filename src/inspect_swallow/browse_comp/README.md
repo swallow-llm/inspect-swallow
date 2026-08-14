@@ -189,6 +189,14 @@ The following table shows the results produced by this eval vs the results from 
 | _Ours_   | o1                 | 10% (+0.1%)  | 48%  (-17%)           | Only evaluated on first 100 samples                                         |
 | -------- | ------------------ | ------------ | --------------------- | --------------------------------------------------------------------------- |
 
+## Evaluation Report (with web browsing)
+|model|web search tool|web browsing tool|num samples|accuracy|accuracy (official)|
+|---|---|---|---|---|---|
+|vllm/Qwen/Qwen3.5-27B|tavily w/o AI answer (search_depth: advanced)|tavily extract API|50|50.0|61.0|
+|	vllm/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16|tavily w/o AI answer (search_depth: advanced)|tavily extract API|50|40.0|31.3|
+|openai/GPT-5.4|tavily w/o AI answer (search_depth: advanced)|	tavily extract API|50| 68.0 | 82.7 |
+|openrouter/openai/gpt-oss-120b	|	tavily w/o AI answer (search_depth: advanced)	|tavily extract API|	50	|26.0	|	39.5|
+
 ## Changelog
 
 ### [3-A] - 2026-06-29
