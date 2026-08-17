@@ -2,13 +2,13 @@
   "ai21/jamba-large-1.7": {
     "context_length": 256000
   },
-  "aion-labs/aion-1.0": {
-    "context_length": 131072
-  },
-  "aion-labs/aion-1.0-mini": {
-    "context_length": 131072
-  },
   "aion-labs/aion-2.0": {
+    "context_length": 131072
+  },
+  "aion-labs/aion-3.0": {
+    "context_length": 131072
+  },
+  "aion-labs/aion-3.0-mini": {
     "context_length": 131072
   },
   "aion-labs/aion-rp-llama-3.1-8b": {
@@ -41,7 +41,13 @@
   "anthropic/claude-fable-5": {
     "context_length": 1000000
   },
+  "anthropic/claude-fable-5:batch": {
+    "context_length": 1000000
+  },
   "anthropic/claude-haiku-4.5": {
+    "context_length": 200000
+  },
+  "anthropic/claude-haiku-4.5:batch": {
     "context_length": 200000
   },
   "anthropic/claude-opus-4": {
@@ -50,10 +56,19 @@
   "anthropic/claude-opus-4.1": {
     "context_length": 200000
   },
+  "anthropic/claude-opus-4.1:batch": {
+    "context_length": 200000
+  },
   "anthropic/claude-opus-4.5": {
     "context_length": 200000
   },
+  "anthropic/claude-opus-4.5:batch": {
+    "context_length": 200000
+  },
   "anthropic/claude-opus-4.6": {
+    "context_length": 1000000
+  },
+  "anthropic/claude-opus-4.6:batch": {
     "context_length": 1000000
   },
   "anthropic/claude-opus-4.7": {
@@ -62,10 +77,25 @@
   "anthropic/claude-opus-4.7-fast": {
     "context_length": 1000000
   },
+  "anthropic/claude-opus-4.7:batch": {
+    "context_length": 1000000
+  },
   "anthropic/claude-opus-4.8": {
     "context_length": 1000000
   },
   "anthropic/claude-opus-4.8-fast": {
+    "context_length": 1000000
+  },
+  "anthropic/claude-opus-4.8:batch": {
+    "context_length": 1000000
+  },
+  "anthropic/claude-opus-5": {
+    "context_length": 1000000
+  },
+  "anthropic/claude-opus-5-fast": {
+    "context_length": 1000000
+  },
+  "anthropic/claude-opus-5:batch": {
     "context_length": 1000000
   },
   "anthropic/claude-sonnet-4": {
@@ -74,31 +104,40 @@
   "anthropic/claude-sonnet-4.5": {
     "context_length": 1000000
   },
+  "anthropic/claude-sonnet-4.5:batch": {
+    "context_length": 1000000
+  },
   "anthropic/claude-sonnet-4.6": {
+    "context_length": 1000000
+  },
+  "anthropic/claude-sonnet-4.6:batch": {
     "context_length": 1000000
   },
   "anthropic/claude-sonnet-5": {
     "context_length": 1000000
   },
-  "arcee-ai/coder-large": {
-    "context_length": 32768
+  "anthropic/claude-sonnet-5:batch": {
+    "context_length": 1000000
   },
   "arcee-ai/trinity-large-thinking": {
     "context_length": 262144
-  },
-  "arcee-ai/trinity-mini": {
-    "context_length": 131072
   },
   "arcee-ai/virtuoso-large": {
     "context_length": 131072
   },
   "baidu/ernie-4.5-vl-424b-a47b": {
-    "context_length": 131072
+    "context_length": 123000
   },
   "bytedance-seed/seed-1.6": {
     "context_length": 262144
   },
   "bytedance-seed/seed-1.6-flash": {
+    "context_length": 262144
+  },
+  "bytedance-seed/seed-2-1-turbo": {
+    "context_length": 262144
+  },
+  "bytedance-seed/seed-2.0-code": {
     "context_length": 262144
   },
   "bytedance-seed/seed-2.0-lite": {
@@ -110,8 +149,8 @@
   "bytedance/ui-tars-1.5-7b": {
     "context_length": 128000
   },
-  "cognitivecomputations/dolphin-mistral-24b-venice-edition:free": {
-    "context_length": 32768
+  "cognitivecomputations/dolphin-mistral-24b-venice-edition": {
+    "context_length": 128000
   },
   "cohere/command-a": {
     "context_length": 256000
@@ -132,7 +171,7 @@
     "context_length": 128000
   },
   "deepseek/deepseek-chat": {
-    "context_length": 131072
+    "context_length": 163840
   },
   "deepseek/deepseek-chat-v3-0324": {
     "context_length": 163840
@@ -141,19 +180,19 @@
     "context_length": 163840
   },
   "deepseek/deepseek-r1": {
-    "context_length": 163840
+    "context_length": 64000
   },
   "deepseek/deepseek-r1-0528": {
     "context_length": 163840
   },
   "deepseek/deepseek-r1-distill-llama-70b": {
-    "context_length": 128000
+    "context_length": 8192
   },
   "deepseek/deepseek-v3.1-terminus": {
     "context_length": 163840
   },
   "deepseek/deepseek-v3.2": {
-    "context_length": 131072
+    "context_length": 163840
   },
   "deepseek/deepseek-v3.2-exp": {
     "context_length": 163840
@@ -161,8 +200,17 @@
   "deepseek/deepseek-v4-flash": {
     "context_length": 1048576
   },
+  "deepseek/deepseek-v4-flash-0731": {
+    "context_length": 1310720
+  },
   "deepseek/deepseek-v4-pro": {
     "context_length": 1048576
+  },
+  "deepseek/deepseek-v4-pro-0813": {
+    "context_length": 1048576
+  },
+  "dots-studio/dots-3-note-preview:free": {
+    "context_length": 512000
   },
   "google/gemini-2.5-flash": {
     "context_length": 1048576
@@ -173,7 +221,10 @@
   "google/gemini-2.5-flash-lite": {
     "context_length": 1048576
   },
-  "google/gemini-2.5-flash-lite-preview-09-2025": {
+  "google/gemini-2.5-flash-lite:batch": {
+    "context_length": 1048576
+  },
+  "google/gemini-2.5-flash:batch": {
     "context_length": 1048576
   },
   "google/gemini-2.5-pro": {
@@ -185,11 +236,17 @@
   "google/gemini-2.5-pro-preview-05-06": {
     "context_length": 1048576
   },
+  "google/gemini-2.5-pro:batch": {
+    "context_length": 1048576
+  },
   "google/gemini-3-flash-preview": {
     "context_length": 1048576
   },
+  "google/gemini-3-flash-preview:batch": {
+    "context_length": 1048576
+  },
   "google/gemini-3-pro-image": {
-    "context_length": 65536
+    "context_length": 131072
   },
   "google/gemini-3-pro-image-preview": {
     "context_length": 65536
@@ -198,7 +255,7 @@
     "context_length": 131072
   },
   "google/gemini-3.1-flash-image-preview": {
-    "context_length": 131072
+    "context_length": 65536
   },
   "google/gemini-3.1-flash-lite": {
     "context_length": 1048576
@@ -209,13 +266,40 @@
   "google/gemini-3.1-flash-lite-preview": {
     "context_length": 1048576
   },
+  "google/gemini-3.1-flash-lite:batch": {
+    "context_length": 1048576
+  },
   "google/gemini-3.1-pro-preview": {
     "context_length": 1048576
   },
   "google/gemini-3.1-pro-preview-customtools": {
-    "context_length": 1048756
+    "context_length": 1048576
+  },
+  "google/gemini-3.1-pro-preview:batch": {
+    "context_length": 1048576
   },
   "google/gemini-3.5-flash": {
+    "context_length": 1048576
+  },
+  "google/gemini-3.5-flash-lite": {
+    "context_length": 1048576
+  },
+  "google/gemini-3.5-flash-lite:batch": {
+    "context_length": 1048576
+  },
+  "google/gemini-3.5-flash:batch": {
+    "context_length": 1048576
+  },
+  "google/gemini-3.6-flash": {
+    "context_length": 1048576
+  },
+  "google/gemini-3.6-flash:batch": {
+    "context_length": 1048576
+  },
+  "google/gemini-3.7-flash": {
+    "context_length": 1048576
+  },
+  "google/gemini-3.7-flash:batch": {
     "context_length": 1048576
   },
   "google/gemma-2-27b-it": {
@@ -225,7 +309,7 @@
     "context_length": 131072
   },
   "google/gemma-3-27b-it": {
-    "context_length": 131072
+    "context_length": 262144
   },
   "google/gemma-3-4b-it": {
     "context_length": 131072
@@ -252,7 +336,7 @@
     "context_length": 1048576
   },
   "gryphe/mythomax-l2-13b": {
-    "context_length": 4096
+    "context_length": 8192
   },
   "ibm-granite/granite-4.0-h-micro": {
     "context_length": 131000
@@ -269,32 +353,29 @@
   "inclusionai/ling-2.6-flash": {
     "context_length": 262144
   },
+  "inclusionai/ling-3.0-flash": {
+    "context_length": 262144
+  },
   "inclusionai/ring-2.6-1t": {
     "context_length": 262144
   },
-  "inflection/inflection-3-pi": {
-    "context_length": 8000
-  },
-  "inflection/inflection-3-productivity": {
-    "context_length": 8000
-  },
-  "kwaipilot/kat-coder-pro-v2": {
+  "kwaipilot/kat-coder-air-v2.5": {
     "context_length": 256000
   },
-  "liquid/lfm-2-24b-a2b": {
+  "kwaipilot/kat-coder-pro-v2": {
+    "context_length": 262144
+  },
+  "kwaipilot/kat-coder-pro-v2.5": {
+    "context_length": 256000
+  },
+  "liquid/lfm-2.5-2.6b:free": {
     "context_length": 128000
-  },
-  "liquid/lfm-2.5-1.2b-instruct:free": {
-    "context_length": 32768
-  },
-  "liquid/lfm-2.5-1.2b-thinking:free": {
-    "context_length": 32768
   },
   "mancer/weaver": {
     "context_length": 8000
   },
-  "meta-llama/llama-3-8b-instruct": {
-    "context_length": 8192
+  "meituan/longcat-2.0": {
+    "context_length": 1048756
   },
   "meta-llama/llama-3.1-70b-instruct": {
     "context_length": 131072
@@ -302,38 +383,38 @@
   "meta-llama/llama-3.1-8b-instruct": {
     "context_length": 131072
   },
-  "meta-llama/llama-3.2-11b-vision-instruct": {
-    "context_length": 131072
-  },
   "meta-llama/llama-3.2-1b-instruct": {
-    "context_length": 131072
+    "context_length": 60000
   },
   "meta-llama/llama-3.2-3b-instruct": {
     "context_length": 131072
   },
-  "meta-llama/llama-3.2-3b-instruct:free": {
-    "context_length": 131072
-  },
   "meta-llama/llama-3.3-70b-instruct": {
-    "context_length": 131072
-  },
-  "meta-llama/llama-3.3-70b-instruct:free": {
     "context_length": 131072
   },
   "meta-llama/llama-4-maverick": {
     "context_length": 1048576
   },
   "meta-llama/llama-4-scout": {
-    "context_length": 10000000
+    "context_length": 1310720
   },
   "meta-llama/llama-guard-4-12b": {
-    "context_length": 163840
+    "context_length": 1048576
+  },
+  "meta/muse-glimmer-30b": {
+    "context_length": 131072
+  },
+  "meta/muse-spark-1.1": {
+    "context_length": 1048576
+  },
+  "meta/muse-spark-1.2": {
+    "context_length": 1048576
   },
   "microsoft/phi-4": {
     "context_length": 16384
   },
   "microsoft/wizardlm-2-8x22b": {
-    "context_length": 65536
+    "context_length": 65535
   },
   "minimax/minimax-01": {
     "context_length": 1000192
@@ -359,11 +440,11 @@
   "minimax/minimax-m3": {
     "context_length": 1048576
   },
+  "minimax/minimax-m3:batch": {
+    "context_length": 524288
+  },
   "mistralai/codestral-2508": {
     "context_length": 256000
-  },
-  "mistralai/devstral-2512": {
-    "context_length": 262144
   },
   "mistralai/ministral-14b-2512": {
     "context_length": 262144
@@ -408,7 +489,7 @@
     "context_length": 128000
   },
   "mistralai/mistral-small-3.2-24b-instruct": {
-    "context_length": 128000
+    "context_length": 256000
   },
   "mistralai/mixtral-8x22b-instruct": {
     "context_length": 65536
@@ -434,19 +515,25 @@
   "moonshotai/kimi-k2.7-code": {
     "context_length": 262144
   },
+  "moonshotai/kimi-k2.7-code:batch": {
+    "context_length": 262144
+  },
+  "moonshotai/kimi-k3": {
+    "context_length": 1048576
+  },
   "morph/morph-v3-fast": {
     "context_length": 81920
   },
   "morph/morph-v3-large": {
     "context_length": 262144
   },
+  "nex-agi/nex-n2-mini": {
+    "context_length": 262144
+  },
   "nex-agi/nex-n2-pro": {
     "context_length": 262144
   },
   "nousresearch/hermes-3-llama-3.1-405b": {
-    "context_length": 131072
-  },
-  "nousresearch/hermes-3-llama-3.1-405b:free": {
     "context_length": 131072
   },
   "nousresearch/hermes-3-llama-3.1-70b": {
@@ -456,9 +543,6 @@
     "context_length": 131072
   },
   "nousresearch/hermes-4-70b": {
-    "context_length": 131072
-  },
-  "nvidia/llama-3.3-nemotron-super-49b-v1.5": {
     "context_length": 131072
   },
   "nvidia/nemotron-3-nano-30b-a3b": {
@@ -474,16 +558,25 @@
     "context_length": 1000000
   },
   "nvidia/nemotron-3-super-120b-a12b:free": {
-    "context_length": 1000000
+    "context_length": 262144
   },
   "nvidia/nemotron-3-ultra-550b-a55b": {
-    "context_length": 1000000
+    "context_length": 512288
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:batch": {
+    "context_length": 512288
   },
   "nvidia/nemotron-3-ultra-550b-a55b:free": {
     "context_length": 1000000
   },
   "nvidia/nemotron-3.5-content-safety:free": {
     "context_length": 128000
+  },
+  "nvidia/nemotron-3.5-lightning": {
+    "context_length": 1000000
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+    "context_length": 1000000
   },
   "nvidia/nemotron-nano-12b-v2-vl:free": {
     "context_length": 128000
@@ -503,6 +596,9 @@
   "openai/gpt-3.5-turbo-instruct": {
     "context_length": 4095
   },
+  "openai/gpt-3.5-turbo:batch": {
+    "context_length": 16385
+  },
   "openai/gpt-4": {
     "context_length": 8191
   },
@@ -512,13 +608,25 @@
   "openai/gpt-4-turbo-preview": {
     "context_length": 128000
   },
+  "openai/gpt-4-turbo:batch": {
+    "context_length": 128000
+  },
   "openai/gpt-4.1": {
     "context_length": 1047576
   },
   "openai/gpt-4.1-mini": {
     "context_length": 1047576
   },
+  "openai/gpt-4.1-mini:batch": {
+    "context_length": 1047576
+  },
   "openai/gpt-4.1-nano": {
+    "context_length": 1047576
+  },
+  "openai/gpt-4.1-nano:batch": {
+    "context_length": 1047576
+  },
+  "openai/gpt-4.1:batch": {
     "context_length": 1047576
   },
   "openai/gpt-4o": {
@@ -539,19 +647,16 @@
   "openai/gpt-4o-mini-2024-07-18": {
     "context_length": 128000
   },
-  "openai/gpt-4o-mini-search-preview": {
+  "openai/gpt-4o-mini:batch": {
     "context_length": 128000
   },
-  "openai/gpt-4o-search-preview": {
+  "openai/gpt-4o:batch": {
     "context_length": 128000
   },
   "openai/gpt-5": {
     "context_length": 400000
   },
-  "openai/gpt-5-chat": {
-    "context_length": 128000
-  },
-  "openai/gpt-5-codex": {
+  "openai/gpt-5-codex:batch": {
     "context_length": 400000
   },
   "openai/gpt-5-image": {
@@ -563,17 +668,23 @@
   "openai/gpt-5-mini": {
     "context_length": 400000
   },
+  "openai/gpt-5-mini:batch": {
+    "context_length": 400000
+  },
   "openai/gpt-5-nano": {
+    "context_length": 400000
+  },
+  "openai/gpt-5-nano:batch": {
     "context_length": 400000
   },
   "openai/gpt-5-pro": {
     "context_length": 400000
   },
-  "openai/gpt-5.1": {
+  "openai/gpt-5-pro:batch": {
     "context_length": 400000
   },
-  "openai/gpt-5.1-chat": {
-    "context_length": 128000
+  "openai/gpt-5.1": {
+    "context_length": 400000
   },
   "openai/gpt-5.1-codex": {
     "context_length": 400000
@@ -582,6 +693,9 @@
     "context_length": 400000
   },
   "openai/gpt-5.1-codex-mini": {
+    "context_length": 400000
+  },
+  "openai/gpt-5.1:batch": {
     "context_length": 400000
   },
   "openai/gpt-5.2": {
@@ -596,8 +710,11 @@
   "openai/gpt-5.2-pro": {
     "context_length": 400000
   },
-  "openai/gpt-5.3-chat": {
-    "context_length": 128000
+  "openai/gpt-5.2-pro:batch": {
+    "context_length": 400000
+  },
+  "openai/gpt-5.2:batch": {
+    "context_length": 400000
   },
   "openai/gpt-5.3-codex": {
     "context_length": 400000
@@ -611,10 +728,22 @@
   "openai/gpt-5.4-mini": {
     "context_length": 400000
   },
+  "openai/gpt-5.4-mini:batch": {
+    "context_length": 400000
+  },
   "openai/gpt-5.4-nano": {
     "context_length": 400000
   },
+  "openai/gpt-5.4-nano:batch": {
+    "context_length": 400000
+  },
   "openai/gpt-5.4-pro": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.4-pro:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.4:batch": {
     "context_length": 1050000
   },
   "openai/gpt-5.5": {
@@ -622,6 +751,51 @@
   },
   "openai/gpt-5.5-pro": {
     "context_length": 1050000
+  },
+  "openai/gpt-5.5-pro:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.5:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-luna": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-luna-pro": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-luna-pro:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-luna:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-sol": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-sol-pro": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-sol-pro:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-sol:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-terra": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-terra-pro": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-terra-pro:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5.6-terra:batch": {
+    "context_length": 1050000
+  },
+  "openai/gpt-5:batch": {
+    "context_length": 400000
   },
   "openai/gpt-audio": {
     "context_length": 128000
@@ -633,9 +807,6 @@
     "context_length": 400000
   },
   "openai/gpt-oss-120b": {
-    "context_length": 131072
-  },
-  "openai/gpt-oss-120b:free": {
     "context_length": 131072
   },
   "openai/gpt-oss-20b": {
@@ -653,10 +824,13 @@
   "openai/o1-pro": {
     "context_length": 200000
   },
-  "openai/o3": {
+  "openai/o1-pro:batch": {
     "context_length": 200000
   },
-  "openai/o3-deep-research": {
+  "openai/o1:batch": {
+    "context_length": 200000
+  },
+  "openai/o3": {
     "context_length": 200000
   },
   "openai/o3-mini": {
@@ -665,19 +839,37 @@
   "openai/o3-mini-high": {
     "context_length": 200000
   },
+  "openai/o3-mini-high:batch": {
+    "context_length": 200000
+  },
+  "openai/o3-mini:batch": {
+    "context_length": 200000
+  },
   "openai/o3-pro": {
+    "context_length": 200000
+  },
+  "openai/o3-pro:batch": {
+    "context_length": 200000
+  },
+  "openai/o3:batch": {
     "context_length": 200000
   },
   "openai/o4-mini": {
     "context_length": 200000
   },
-  "openai/o4-mini-deep-research": {
-    "context_length": 200000
-  },
   "openai/o4-mini-high": {
     "context_length": 200000
   },
+  "openai/o4-mini-high:batch": {
+    "context_length": 200000
+  },
+  "openai/o4-mini:batch": {
+    "context_length": 200000
+  },
   "openrouter/auto": {
+    "context_length": 2000000
+  },
+  "openrouter/auto-beta": {
     "context_length": 2000000
   },
   "openrouter/bodybuilder": {
@@ -710,26 +902,26 @@
   "perplexity/sonar-reasoning-pro": {
     "context_length": 128000
   },
-  "poolside/laguna-m.1": {
+  "poolside/laguna-s-2.1": {
+    "context_length": 1048576
+  },
+  "poolside/laguna-s-2.1:free": {
     "context_length": 262144
   },
-  "poolside/laguna-m.1:free": {
+  "poolside/laguna-xs-2.1": {
     "context_length": 262144
   },
-  "poolside/laguna-xs.2": {
-    "context_length": 262144
-  },
-  "poolside/laguna-xs.2:free": {
+  "poolside/laguna-xs-2.1:free": {
     "context_length": 262144
   },
   "qwen/qwen-2.5-72b-instruct": {
-    "context_length": 131072
+    "context_length": 32768
   },
   "qwen/qwen-2.5-7b-instruct": {
-    "context_length": 131072
+    "context_length": 32768
   },
   "qwen/qwen-2.5-coder-32b-instruct": {
-    "context_length": 128000
+    "context_length": 32768
   },
   "qwen/qwen-plus": {
     "context_length": 1000000
@@ -741,10 +933,10 @@
     "context_length": 1000000
   },
   "qwen/qwen2.5-vl-72b-instruct": {
-    "context_length": 131072
+    "context_length": 128000
   },
   "qwen/qwen3-14b": {
-    "context_length": 131702
+    "context_length": 131072
   },
   "qwen/qwen3-235b-a22b": {
     "context_length": 131072
@@ -759,10 +951,10 @@
     "context_length": 131072
   },
   "qwen/qwen3-30b-a3b-instruct-2507": {
-    "context_length": 131072
+    "context_length": 262144
   },
   "qwen/qwen3-30b-a3b-thinking-2507": {
-    "context_length": 131072
+    "context_length": 81920
   },
   "qwen/qwen3-32b": {
     "context_length": 131072
@@ -771,10 +963,10 @@
     "context_length": 131072
   },
   "qwen/qwen3-coder": {
-    "context_length": 1048576
+    "context_length": 262144
   },
   "qwen/qwen3-coder-30b-a3b-instruct": {
-    "context_length": 160000
+    "context_length": 262144
   },
   "qwen/qwen3-coder-flash": {
     "context_length": 1000000
@@ -785,9 +977,6 @@
   "qwen/qwen3-coder-plus": {
     "context_length": 1000000
   },
-  "qwen/qwen3-coder:free": {
-    "context_length": 1048576
-  },
   "qwen/qwen3-max": {
     "context_length": 262144
   },
@@ -795,9 +984,6 @@
     "context_length": 262144
   },
   "qwen/qwen3-next-80b-a3b-instruct": {
-    "context_length": 262144
-  },
-  "qwen/qwen3-next-80b-a3b-instruct:free": {
     "context_length": 262144
   },
   "qwen/qwen3-next-80b-a3b-thinking": {
@@ -813,16 +999,16 @@
     "context_length": 262144
   },
   "qwen/qwen3-vl-30b-a3b-thinking": {
-    "context_length": 131072
-  },
-  "qwen/qwen3-vl-32b-instruct": {
     "context_length": 262144
   },
+  "qwen/qwen3-vl-32b-instruct": {
+    "context_length": 131072
+  },
   "qwen/qwen3-vl-8b-instruct": {
-    "context_length": 256000
+    "context_length": 262144
   },
   "qwen/qwen3-vl-8b-thinking": {
-    "context_length": 256000
+    "context_length": 131072
   },
   "qwen/qwen3.5-122b-a10b": {
     "context_length": 262144
@@ -834,7 +1020,7 @@
     "context_length": 262144
   },
   "qwen/qwen3.5-397b-a17b": {
-    "context_length": 256000
+    "context_length": 262144
   },
   "qwen/qwen3.5-9b": {
     "context_length": 262144
@@ -863,10 +1049,22 @@
   "qwen/qwen3.6-plus": {
     "context_length": 1000000
   },
+  "qwen/qwen3.7-flash": {
+    "context_length": 1000000
+  },
   "qwen/qwen3.7-max": {
     "context_length": 1000000
   },
   "qwen/qwen3.7-plus": {
+    "context_length": 1000000
+  },
+  "qwen/qwen3.8-2.4t-a95b": {
+    "context_length": 1048576
+  },
+  "qwen/qwen3.8-27b": {
+    "context_length": 262144
+  },
+  "qwen/qwen3.8-max": {
     "context_length": 1000000
   },
   "rekaai/reka-edge": {
@@ -884,11 +1082,11 @@
   "sakana/fugu-ultra": {
     "context_length": 1000000
   },
+  "sakana/sakana-namazu": {
+    "context_length": 262144
+  },
   "sao10k/l3-lunaris-8b": {
     "context_length": 8192
-  },
-  "sao10k/l3.1-70b-hanami-x1": {
-    "context_length": 16000
   },
   "sao10k/l3.1-euryale-70b": {
     "context_length": 131072
@@ -900,13 +1098,13 @@
     "context_length": 262144
   },
   "stepfun/step-3.7-flash": {
-    "context_length": 256000
-  },
-  "switchpoint/router": {
-    "context_length": 131072
+    "context_length": 262144
   },
   "tencent/hunyuan-a13b-instruct": {
     "context_length": 131072
+  },
+  "tencent/hy3": {
+    "context_length": 262144
   },
   "tencent/hy3-preview": {
     "context_length": 262144
@@ -915,19 +1113,31 @@
     "context_length": 131072
   },
   "thedrummer/rocinante-12b": {
-    "context_length": 32768
+    "context_length": 65536
   },
   "thedrummer/skyfall-36b-v2": {
     "context_length": 32768
   },
   "thedrummer/unslopnemo-12b": {
-    "context_length": 32768
+    "context_length": 1024000
+  },
+  "thinkingmachines/inkling": {
+    "context_length": 1048576
+  },
+  "thinkingmachines/inkling-small": {
+    "context_length": 524288
+  },
+  "thinkingmachines/inkling:batch": {
+    "context_length": 524288
   },
   "undi95/remm-slerp-l2-13b": {
     "context_length": 6144
   },
   "upstage/solar-pro-3": {
-    "context_length": 128000
+    "context_length": 131072
+  },
+  "upstage/solar-pro4": {
+    "context_length": 524288
   },
   "writer/palmyra-x5": {
     "context_length": 1040000
@@ -941,14 +1151,20 @@
   "x-ai/grok-4.3": {
     "context_length": 1000000
   },
+  "x-ai/grok-4.5": {
+    "context_length": 500000
+  },
+  "x-ai/grok-4.6": {
+    "context_length": 500000
+  },
   "x-ai/grok-build-0.1": {
     "context_length": 256000
   },
   "xiaomi/mimo-v2.5": {
-    "context_length": 1048576
+    "context_length": 1050000
   },
   "xiaomi/mimo-v2.5-pro": {
-    "context_length": 1048576
+    "context_length": 1050000
   },
   "z-ai/glm-4.5": {
     "context_length": 131072
@@ -960,28 +1176,34 @@
     "context_length": 65536
   },
   "z-ai/glm-4.6": {
-    "context_length": 202752
+    "context_length": 204800
   },
   "z-ai/glm-4.6v": {
     "context_length": 131072
   },
   "z-ai/glm-4.7": {
-    "context_length": 202752
+    "context_length": 204800
   },
   "z-ai/glm-4.7-flash": {
     "context_length": 202752
   },
   "z-ai/glm-5": {
-    "context_length": 202752
+    "context_length": 204800
   },
   "z-ai/glm-5-turbo": {
-    "context_length": 262144
+    "context_length": 202752
   },
   "z-ai/glm-5.1": {
-    "context_length": 202752
+    "context_length": 204800
   },
   "z-ai/glm-5.2": {
     "context_length": 1048576
+  },
+  "z-ai/glm-5.2:batch": {
+    "context_length": 512000
+  },
+  "z-ai/glm-5.2:free": {
+    "context_length": 128000
   },
   "z-ai/glm-5v-turbo": {
     "context_length": 202752
@@ -998,6 +1220,9 @@
   "~anthropic/claude-sonnet-latest": {
     "context_length": 1000000
   },
+  "~deepseek/deepseek-v4-flash-latest": {
+    "context_length": 1310720
+  },
   "~google/gemini-flash-latest": {
     "context_length": 1048576
   },
@@ -1005,12 +1230,15 @@
     "context_length": 1048576
   },
   "~moonshotai/kimi-latest": {
-    "context_length": 262144
+    "context_length": 1048576
   },
   "~openai/gpt-latest": {
     "context_length": 1050000
   },
   "~openai/gpt-mini-latest": {
     "context_length": 400000
+  },
+  "~x-ai/grok-latest": {
+    "context_length": 500000
   }
 }
