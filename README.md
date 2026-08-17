@@ -54,4 +54,16 @@ source .env
 curl -s https://openrouter.ai/api/v1/models \
 -H "Authorization: Bearer $OPENROUTER_API_KEY" \
 > src/inspect_swallow/assets/openrouter_model_info.json
+
+Inspect AI コンソールに "Unable to determine context window for openrouter/..." という警告が出ている場合はモデル情報が漏れています．ファイルを更新してください：
+
+```sh
+source .env
+
+curl -sf https://openrouter.ai/api/v1/models \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+| jq -S '[.data[]
+          | select(.context_length != null)
+          | {key: .id, value: {context_length: .context_length}}] | from_entries' \
+> src/inspect_swallow/assets/openrouter_model_info.json
 ```
