@@ -36,34 +36,3 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 2. `src/inspect_swallow/_registry.py`で追加したベンチマークを登録
 
 実装ガイドも参照してください．Ref. [ベンチマーク実装ガイド](./DEVELOPMENT_GUIDE.md)
-
----
-
-# 保守運用に関する情報
-
-## OpenRouterモデル情報の更新
-
-Inspect AI では，コンテキスト長さなどのモデル情報を使う（たとえばコンテキスト圧縮）のですが，OpenRouterの場合はモデル情報を自動で取得できません．
-そこで本パッケージでは `src/inspect_swallow/assets/openrouter_model_info.json` に OpenRouter のモデル情報を保存しています．  
-パッケージをインポートする際に，Inspect AI 内部DBに未登録のモデルを自動的に登録する仕組みです．
-
-Inspect AI コンソールに "Unable to determine context window for openrouter/..." という警告が出ている場合はモデル情報が漏れています．ファイルを更新してください：
-
-```sh
-source .env
-curl -s https://openrouter.ai/api/v1/models \
--H "Authorization: Bearer $OPENROUTER_API_KEY" \
-> src/inspect_swallow/assets/openrouter_model_info.json
-
-Inspect AI コンソールに "Unable to determine context window for openrouter/..." という警告が出ている場合はモデル情報が漏れています．ファイルを更新してください：
-
-```sh
-source .env
-
-curl -sf https://openrouter.ai/api/v1/models \
-  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
-| jq -S '[.data[]
-          | select(.context_length != null)
-          | {key: .id, value: {context_length: .context_length}}] | from_entries' \
-> src/inspect_swallow/assets/openrouter_model_info.json
-```

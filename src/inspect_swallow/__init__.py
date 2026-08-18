@@ -1,5 +1,3 @@
-__version__ = "0.1.0"
+from importlib.metadata import version
 
-from inspect_swallow._openrouter_models import register_openrouter_model_info
-
-register_openrouter_model_info()
+__version__ = version("inspect-swallow")
