@@ -1,6 +1,7 @@
-from typing import Callable
+from typing import Callable, Literal, Sequence
+from uuid import uuid4
 
-from inspect_ai.model import ChatMessageAssistant
+from inspect_ai.model import ChatMessageAssistant, ChatMessageUser
 from inspect_ai.scorer import (
     CORRECT,
     INCORRECT,
@@ -12,12 +13,19 @@ from inspect_ai.scorer import (
     stderr,
 )
 from inspect_ai.solver import TaskState
+from inspect_ai.tool import ToolError
 from inspect_ai.util import store_as
 
+from inspect_swallow.j_tau.airline.AirlineAgentTools import (
+    AirlineAgentTools,
+    get_airline_tools,
+)
 from inspect_swallow.j_tau.common.agents import StoredAgentState
 from inspect_swallow.j_tau.common.metadata import Tau2MetaData
 from inspect_swallow.j_tau.data_model.tasks import Action, Task
-from inspect_swallow.j_tau.utils import deep_equal_unordered
+from inspect_swallow.j_tau.retail.RetailAgentTools import RetailAgentTools
+from inspect_swallow.j_tau.retail.tools import get_retail_tools
+from inspect_swallow.j_tau.utils import deep_equal_unordered, get_text_content
 
 
 def complete_if_all_complete(scores: list[Score]) -> Score:
@@ -135,6 +143,116 @@ def evaluate_required_actions(
 
         return Score(
             value=CORRECT, explanation="The agent performed all required actions."
+        )
+
+    return score
+
+
+def get_messages_from_agent(state: TaskState) -> str:
+    return (
+        "\n".join(
+            [
+                get_text_content(m.content) or ""
+                for m in state.messages
+                if isinstance(m, ChatMessageUser)
+            ]
+        )
+        .lower()
+        .replace(",", "")
+    )
+
+
+@scorer(metrics=[accuracy(), stderr()])
+def score_communicated_info() -> Scorer:
+    async def score(state: TaskState, target: Target) -> Score:
+        airline_metadata = Tau2MetaData.model_validate(state.metadata)
+        task = airline_metadata.task
+
+        assert task.evaluation_criteria is not None
+        communicate_info = task.evaluation_criteria.communicate_info or []
+
+        messages_from_agent = get_messages_from_agent(state)
+
+        missing_info: list[str] = []
+        for info in communicate_info:
+            if info.lower() in messages_from_agent:
+                continue
+            missing_info.append(info)
+        if len(missing_info) != 0:
+            return Score(
+                value=INCORRECT,
+                explanation=f"The agent did not communicate the following required info: {', '.join(missing_info)}.",
+            )
+        return Score(
+            value=CORRECT, explanation="The agent communicated all required info."
+        )
+
+    return score
+
+
+def get_expected_db(
+    domain: Literal["retail", "airline"], actions: Sequence[Action]
+) -> RetailAgentTools | AirlineAgentTools:
+    instance = f"expected_db_{uuid4()}"
+    tools = (
+        RetailAgentTools(instance=instance)
+        if domain == "retail"
+        else AirlineAgentTools(instance=instance)
+    )
+    tools.initialize()
+
+    for action in actions:
+        # Skip non-database-modifying actions
+        match action.name:
+            case "calculate":
+                continue
+            case "transfer_to_human_agents":
+                continue
+            case _:
+                pass
+        try:
+            tools.__getattribute__(action.name)(**action.arguments)
+        except ToolError as _:
+            pass
+    return tools
+
+
+@scorer(metrics=[accuracy(), stderr()])
+def db_match(
+    domain: Literal["retail", "airline"] = "retail",
+    testing_mock_predicted_db: RetailAgentTools | AirlineAgentTools | None = None,
+) -> Scorer:
+    async def score(state: TaskState, target: Target) -> Score:
+        metadata = Tau2MetaData.model_validate(state.metadata)
+
+        task = metadata.task
+
+        if task.evaluation_criteria is None:
+            return Score(
+                value=CORRECT,
+                explanation="The task is missing evaluation criteria.",
+            )
+        if task.evaluation_criteria.actions is None:
+            return Score(
+                value=CORRECT,
+                explanation="The task is missing action criteria.",
+            )
+
+        expected_db = get_expected_db(domain, task.evaluation_criteria.actions)
+
+        predicted_db = testing_mock_predicted_db or (
+            get_retail_tools() if domain == "retail" else get_airline_tools()
+        )
+
+        db_match = expected_db.db.get_hash() == predicted_db.db.get_hash()
+        if not db_match:
+            return Score(
+                value=INCORRECT,
+                explanation="The retail database does not match the expected state after performing the required actions.",
+            )
+        return Score(
+            value=CORRECT,
+            explanation="The retail database matches the expected state after performing the required actions.",
         )
 
     return score

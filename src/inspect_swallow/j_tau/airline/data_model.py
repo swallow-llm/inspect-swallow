@@ -251,12 +251,15 @@ class FlightDB(DB):
     """全フライト・ユーザー・予約のデータベース。"""  # Database of all flights, users, and reservations.
 
     flights: dict[str, Flight] = Field(
+        default_factory=dict,
         description="フライト番号でインデックスされた全フライトの辞書"  # Dictionary of all flights indexed by flight number
     )
     users: dict[str, User] = Field(
+        default_factory=dict,
         description="ユーザーIDでインデックスされた全ユーザーの辞書"  # Dictionary of all users indexed by user ID
     )
     reservations: dict[str, Reservation] = Field(
+        default_factory=dict,
         description="予約IDでインデックスされた全予約の辞書"  # Dictionary of all reservations indexed by reservation ID
     )
 

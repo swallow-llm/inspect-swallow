@@ -1,0 +1,18 @@
+title: J-tau Airline
+description: An Inspect-native Japanese airline customer-support benchmark derived from the Airline domain of Tau2, using 50 J-tau tasks to evaluate policy following, tool use, and user interaction.
+arxiv: https://arxiv.org/abs/2506.07982
+group: Assistants
+contributors:
+  - s-mizuki-nlp
+version: "1-A"
+tasks:
+  - name: j_tau_airline
+    dataset_samples: 50
+tags:
+  - Agent
+external_assets:
+  - type: git_clone
+    source: "https://github.com/sbintuitions/j-tau-bench.git"
+    fetch_method: git_clone
+    state: pinned
+    comment: "Japanese dataset vendored from J-tau v0.2.0 (commit 567ab58f); see the SB Intuitions announcement: https://www.sbintuitions.co.jp/blog/entry/2026/06/19/100154"

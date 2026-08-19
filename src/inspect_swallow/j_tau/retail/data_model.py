@@ -209,12 +209,15 @@ class RetailDB(DB):
     """Database containing all retail-related data including products, users and orders"""
 
     products: dict[str, Product] = Field(
+        default_factory=dict,
         description="Dictionary of all products indexed by product ID"
     )
     users: dict[str, User] = Field(
+        default_factory=dict,
         description="Dictionary of all users indexed by user ID"
     )
     orders: dict[str, Order] = Field(
+        default_factory=dict,
         description="Dictionary of all orders indexed by order ID"
     )
 

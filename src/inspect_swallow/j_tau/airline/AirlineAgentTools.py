@@ -135,7 +135,7 @@ class AirlineAgentTools(StoreModel):
                 and (flight.dates[date].status == "予約可能")
                 and (
                     leave_after is None
-                    or flight.scheduled_departure_time_est >= leave_after
+                    or flight.scheduled_departure_time_jst >= leave_after
                 )
             )
             if check:
@@ -144,8 +144,8 @@ class AirlineAgentTools(StoreModel):
                     origin=flight.origin,
                     destination=flight.destination,
                     status="予約可能",
-                    scheduled_departure_time_est=flight.scheduled_departure_time_est,
-                    scheduled_arrival_time_est=flight.scheduled_arrival_time_est,
+                    scheduled_departure_time_jst=flight.scheduled_departure_time_jst,
+                    scheduled_arrival_time_jst=flight.scheduled_arrival_time_jst,
                     available_seats=flight.dates[date].available_seats,  # type: ignore
                     prices=flight.dates[date].prices,  # type: ignore
                 )
@@ -384,14 +384,14 @@ class AirlineAgentTools(StoreModel):
             result1.date = date
             date2 = (
                 f"2024-05-{int(date[-2:]) + 1}"
-                if "+1" in result1.scheduled_arrival_time_est
+                if "+1" in result1.scheduled_arrival_time_jst
                 else date
             )
             for result2 in self._search_direct_flight(
                 date=date2,
                 origin=result1.destination,
                 destination=destination,
-                leave_after=result1.scheduled_arrival_time_est,
+                leave_after=result1.scheduled_arrival_time_jst,
             ):
                 result2.date = date2
                 results.append([result1.model_dump(), result2.model_dump()])
