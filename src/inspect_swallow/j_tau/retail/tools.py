@@ -143,6 +143,26 @@ def get_order_details() -> Tool:
 
 
 @tool
+def get_item_details() -> Tool:
+    async def execute(item_id: str) -> str:
+        """商品の在庫詳細を取得します。
+
+        Args:
+            item_id: '6086499569' のような商品ID。商品IDは製品ID（product id）とは異なることに注意してください。
+
+        Returns:
+            Variant: The item details.
+
+        Raises:
+            ToolError: If the item is not found.
+        """
+        retail_tools = get_retail_tools()
+        return retail_tools.get_item_details(item_id)
+
+    return execute
+
+
+@tool
 def get_product_details() -> Tool:
     async def execute(product_id: str) -> str:
         """製品の在庫詳細を取得します。
@@ -427,6 +447,7 @@ all_retail_tools = [
     find_user_id_by_name_zip,
     find_user_id_by_email,
     get_order_details,
+    get_item_details,
     get_product_details,
     get_user_details,
     list_all_product_types,

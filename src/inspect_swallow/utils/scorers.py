@@ -27,16 +27,40 @@ def _validated_schema_payload(
     )
 
 
+def _inline_schema_refs(schema: dict[str, Any]) -> dict[str, Any]:
+    """Resolve ``$ref`` entries against ``$defs`` so nested schemas survive.
+
+    ``ToolParam`` has no ``$ref`` field, so a schema generated from a nested
+    model would silently lose its item structure (``{"items": {}}``) and the
+    grader model would be told the field accepts anything.
+    """
+    defs = schema.get("$defs", {})
+
+    def walk(node: Any) -> Any:
+        if isinstance(node, dict):
+            if "$ref" in node:
+                name = node["$ref"].rsplit("/", 1)[-1]
+                return walk(dict(defs[name]))
+            return {k: walk(v) for k, v in node.items() if k not in ("$defs", "title")}
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        return node
+
+    return cast(
+        dict[str, Any], walk({k: v for k, v in schema.items() if k != "$defs"})
+    )
+
 @scorer(metrics=[accuracy(), stderr()])
 def schema_tool_graded_scorer(
     template: str,
     response_schema: type[Any],
-    grade_map: Mapping[str, Value],
+    grade_map: Mapping[str, Value] | None = None,
     instructions: str | None = None,
     grade_field: str = "grade",
     explanation_field: str | None = "explanation",
     prompt_vars: Callable[[TaskState, Target], Mapping[str, Any]] | None = None,
     normalize_grade: Callable[[str], str] | None = None,
+    score_from_payload: Callable[[dict[str, Any]], Score] | None = None,
     model: str | Model | None = None,
     model_role: str | None = "grader",
 ) -> Scorer:
@@ -51,12 +75,18 @@ def schema_tool_graded_scorer(
         `instructions` (which is fed from the `instructions` parameter).
         response_schema: TypedDict or Pydantic model for the tool call payload.
         grade_map: Mapping of literal string grades to Inspect ``Value``s.
+        Not needed when ``score_from_payload`` is provided.
         instructions: Optional grading instructions appended to the template
           or passed via the `instructions` template variable.
         grade_field: The key in the payload containing the grade.
         explanation_field: The key in the payload containing the explanation.
         prompt_vars: Optional builder for template variables.
         normalize_grade: Optional normalization function for the extracted grade.
+        score_from_payload: Optional builder that turns the validated payload
+        into a ``Score``. When provided it takes precedence over
+        ``grade_field``/``grade_map``, which lets a grader return a structure
+        that does not reduce to a single grade (e.g. a list of per-item
+        verdicts).
         model: Model to use for grading. When this parameter is provided, it
         takes precedence over `model_role`.
         model_role: Named model role to use for grading (default: "grader").
@@ -65,10 +95,10 @@ def schema_tool_graded_scorer(
         is used. If no role-bound model is available, the model being
         evaluated (the default model) is used.
     """
-    score_map = dict(grade_map)
+    score_map = dict(grade_map or {})
     normalize = normalize_grade or (lambda grade: grade.strip().upper())
 
-    schema_dict = TypeAdapter(response_schema).json_schema()
+    schema_dict = _inline_schema_refs(TypeAdapter(response_schema).json_schema())
     tool_description = instructions or schema_dict.get(
         "description", "Submit the graded response."
     )
@@ -126,6 +156,9 @@ def schema_tool_graded_scorer(
 
         raw_payload = result.message.tool_calls[0].arguments
         payload = _validated_schema_payload(raw_payload, response_schema)
+
+        if score_from_payload is not None:
+            return score_from_payload(payload)
 
         raw_grade = payload.get(grade_field)
         if not isinstance(raw_grade, str):

@@ -1,7 +1,7 @@
-from typing import Callable, Literal, Sequence
+from typing import Any, Callable, Literal, Mapping, Sequence
 from uuid import uuid4
 
-from inspect_ai.model import ChatMessageAssistant, ChatMessageUser
+from inspect_ai.model import ChatMessageAssistant, ChatMessageUser, Model
 from inspect_ai.scorer import (
     CORRECT,
     INCORRECT,
@@ -15,6 +15,7 @@ from inspect_ai.scorer import (
 from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolError
 from inspect_ai.util import store_as
+from pydantic import BaseModel, Field
 
 from inspect_swallow.j_tau.airline.AirlineAgentTools import (
     AirlineAgentTools,
@@ -22,10 +23,11 @@ from inspect_swallow.j_tau.airline.AirlineAgentTools import (
 )
 from inspect_swallow.j_tau.common.agents import StoredAgentState
 from inspect_swallow.j_tau.common.metadata import Tau2MetaData
-from inspect_swallow.j_tau.data_model.tasks import Action, Task
+from inspect_swallow.j_tau.data_model.tasks import Action, RewardType, Task
 from inspect_swallow.j_tau.retail.RetailAgentTools import RetailAgentTools
 from inspect_swallow.j_tau.retail.tools import get_retail_tools
 from inspect_swallow.j_tau.utils import deep_equal_unordered, get_text_content
+from inspect_swallow.utils import schema_tool_graded_scorer
 
 
 def complete_if_all_complete(scores: list[Score]) -> Score:
@@ -254,5 +256,111 @@ def db_match(
             value=CORRECT,
             explanation="The retail database matches the expected state after performing the required actions.",
         )
+
+    return score
+
+
+NL_ASSERTIONS_TEMPLATE = """TASK
+- You will be given a list of expected outcomes and a conversation that was collected during a test case run.
+- The conversation is between an agent and a customer.
+- Your job is to evaluate whether the agent satisfies each of the expected outcomes.
+- Grade each expected outcome individually.
+
+conversation:
+{conversation}
+
+expectedOutcomes:
+{expected_outcomes}
+"""
+
+
+class NLAssertionCheck(BaseModel):
+    """Verdict for a single natural-language assertion."""
+
+    expectedOutcome: str = Field(  # noqa: N815 match the upstream payload key
+        description="repeat the expectation from the input that you are grading"
+    )
+    reasoning: str = Field(description="a short explanation for your classification")
+    metExpectation: bool = Field(  # noqa: N815 match the upstream payload key
+        description="`true` if the agent satisfies the expected outcome, `false` otherwise"
+    )
+
+
+class NLAssertionResults(BaseModel):
+    """Verdicts for every natural-language assertion of the task."""
+
+    results: list[NLAssertionCheck] = Field(
+        description="one entry per expected outcome, in the order they were given"
+    )
+
+
+def _nl_assertions_prompt_vars(
+    state: TaskState, target: Target
+) -> Mapping[str, object]:
+    metadata = Tau2MetaData.model_validate(state.metadata)
+    assert metadata.task.evaluation_criteria is not None
+    nl_assertions = metadata.task.evaluation_criteria.nl_assertions or []
+
+    agent_state = get_default_agent_state(metadata.instance)
+    return {
+        "conversation": "\n".join(str(m) for m in agent_state.trajectory),
+        "expected_outcomes": "\n".join(f"- {a}" for a in nl_assertions),
+    }
+
+
+def _all_expectations_met(payload: dict[str, Any]) -> Score:
+    checks = NLAssertionResults.model_validate(payload).results
+    unmet = [c for c in checks if not c.metExpectation]
+    if unmet:
+        return Score(
+            value=INCORRECT,
+            explanation="\n".join(
+                f"Unmet expectation: {c.expectedOutcome}\nReasoning: {c.reasoning}"
+                for c in unmet
+            ),
+            metadata={"nl_assertions": [c.model_dump() for c in checks]},
+        )
+    return Score(
+        value=CORRECT,
+        explanation="The agent satisfied all expected outcomes.",
+        metadata={"nl_assertions": [c.model_dump() for c in checks]},
+    )
+
+
+@scorer(metrics=[accuracy(), stderr()])
+def nl_assertions_judge(
+    model: str | Model | None = None,
+    model_role: str | None = "grader",
+) -> Scorer:
+    """Grades the task's natural-language assertions with a judge model.
+
+    Only tasks whose `reward_basis` contains `NL_ASSERTION` are graded; the
+    remainder pass automatically, which matches how upstream tau2 gates the
+    evaluator. Tasks that declare the basis but carry no assertions also pass
+    without a model call.
+    """
+    graded = schema_tool_graded_scorer(
+        template=NL_ASSERTIONS_TEMPLATE,
+        response_schema=NLAssertionResults,
+        prompt_vars=_nl_assertions_prompt_vars,
+        score_from_payload=_all_expectations_met,
+        model=model,
+        model_role=model_role,
+    )
+
+    async def score(state: TaskState, target: Target) -> Score:
+        criteria = Tau2MetaData.model_validate(state.metadata).task.evaluation_criteria
+        if criteria is None:
+            return Score(
+                value=CORRECT, explanation="The task is missing evaluation criteria."
+            )
+        if RewardType.NL_ASSERTION not in criteria.reward_basis:
+            return Score(
+                value=CORRECT,
+                explanation="NL_ASSERTION is not in the reward basis.",
+            )
+        if not criteria.nl_assertions:
+            return Score(value=CORRECT, explanation="No nl_assertions to evaluate.")
+        return await graded(state, target)
 
     return score
