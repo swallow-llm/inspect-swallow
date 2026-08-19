@@ -99,9 +99,10 @@ class RetailAgentTools(StoreModel):
         Raises:
             ToolError: If the item is not found.
         """
-        for product in self.db.products.values():
+        for _, product in self.db.products.items():
             if item_id in product.variants:
                 return product.variants[item_id]
+
         raise ToolError("Item not found")
 
     def _get_variant(self, product_id: str, variant_id: str) -> Variant:
