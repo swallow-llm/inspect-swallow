@@ -23,4 +23,4 @@ eval_config:
   max_samples: 20
 
 metadata:
-  expected_version: 2-B
+  expected_version: 3-A

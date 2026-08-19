@@ -10,7 +10,7 @@ Each task simulates a conversation between a telecom customer and a customer-sup
 
 This implementation differs from the default Inspect Evals τ²-bench implementation as follows:
 
-* Only the Telecom domain is included. The Airline, Retail, and Banking domains are not ported.
+* The Banking domain is not ported, as J-tau provides no Japanese version of it. See [J-tau Airline](../airline/README.md) and [J-tau Retail](../retail/README.md) for the other two domains.
 * The English Telecom tasks, databases, policies, technical-support documents, user-simulator guidelines, tool descriptions and responses are replaced with the corresponding Japanese data from J-tau telecom.
 * Enum values in the Telecom data models are adapted to accept the Japanese values used by `db.toml` and `user_db.toml`.
 * The default user-simulator message limit is 200.
