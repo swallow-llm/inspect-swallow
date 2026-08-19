@@ -5,6 +5,8 @@ data model の enum 定義と整合し、base split の全タスクがパース�
 検証する。enum 定義とデータのどちらかが壊れた場合に検出する回帰ガード。
 """
 
+from pathlib import Path
+
 from inspect_swallow.j_tau.telecom.data_model import (
     BillStatus,
     LineStatus,
@@ -39,3 +41,23 @@ def test_enum_values_are_japanese() -> None:
     """enum 値が日本語のままであること（英語へ差し戻された場合に検出）。"""
     assert LineStatus.ACTIVE.value == "有効"
     assert BillStatus.PAID.value == "支払い済み"
+
+
+def test_db_amounts_are_jpy() -> None:
+    """金額が JPY 表記であること（J-tau v0.2.0 の再同期が戻された場合に検出）。"""
+    db = TelecomDB.load(str(TELECOM_DIR / "db.toml"))
+    plan = next(p for p in db.plans if p.plan_id == "P1001")
+    assert plan.price_per_month == 6000.0
+    assert plan.data_refueling_price_per_gb == 750.0
+
+
+def test_no_usd_notation_in_agent_visible_strings() -> None:
+    """エージェントに渡る文字列に USD 表記が残っていないこと。"""
+    telecom_pkg = Path(__file__).parents[2] / "src" / "inspect_swallow" / "j_tau" / "telecom"
+    offenders = [
+        f.name
+        for f in sorted(telecom_pkg.glob("*.py"))
+        if "USD" in f.read_text(encoding="utf-8")
+        or "$" in f.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"USD/$ notation remains in {offenders}"
