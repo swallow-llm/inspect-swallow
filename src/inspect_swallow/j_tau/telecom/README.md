@@ -154,6 +154,10 @@ As the table shows, gpt-oss-20b varies by up to ten points from the choice of us
 
 ## Changelog
 
+### [3-A] - 2026-08-19
+
+* Re-synced the task resources with J-tau v0.2.0 (commit `567ab58f`), which re-denominated all monetary values from USD to JPY. `db.toml` amounts are multiplied by 150, and the tool messages and data-model field descriptions now read in yen. Scoring is unaffected because the telecom evaluation criteria never reference amounts, but the strings the agent sees have changed.
+
 ### [2-B] - 2026-08-03
 
 * Added the `assistant_json_instruction` task parameter. The default reproduces the upstream system instruction.

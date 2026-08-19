@@ -298,7 +298,7 @@ class TelecomAgentTools(StoreModel):
         target_line.suspension_start_date = get_today()
 
         return {
-            "message": "回線を利用停止にしました。月額 $5 の保留手数料が適用されます。",
+            "message": "回線を利用停止にしました。月額 750円 の保留手数料が適用されます。",
             "line": target_line,
         }
 
@@ -636,11 +636,11 @@ class TelecomAgentTools(StoreModel):
         self._apply_one_time_charge(
             customer_id,
             charge_amount,
-            f"データチャージ: {gb_amount} GB（${plan.data_refueling_price_per_gb}/GB）",
+            f"データチャージ: {gb_amount} GB（{plan.data_refueling_price_per_gb:,.0f}円/GB）",
         )
 
         return {
-            "message": f"回線 {line_id} に {gb_amount} GB のデータを追加しました（料金: ${charge_amount:.2f}）。",
+            "message": f"回線 {line_id} に {gb_amount} GB のデータを追加しました（料金: {charge_amount:,.0f}円）。",
             "new_data_refueling_gb": target_line.data_refueling_gb,
             "charge": charge_amount,
         }
