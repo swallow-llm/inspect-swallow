@@ -5,12 +5,18 @@ enum を日本語化した特殊構成のため、db.json の全値が data mode
 nl_assertions の judge を使うので、その前提となる reward_basis も確認する。
 """
 
+import asyncio
+
 from inspect_swallow.j_tau.common.metadata import Tau2MetaData
 from inspect_swallow.j_tau.common.scorer import get_expected_db
 from inspect_swallow.j_tau.data_model.tasks import RewardType
+from inspect_swallow.j_tau.retail.RetailAgentTools import RetailAgentTools
 from inspect_swallow.j_tau.retail.data_model import RetailDB
 from inspect_swallow.j_tau.retail.dataset import read_dataset
-from inspect_swallow.j_tau.retail.tools import all_retail_tools
+from inspect_swallow.j_tau.retail.tools import (
+    all_retail_tools,
+    list_all_product_types,
+)
 from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
 
 RETAIL_DIR = TAU2_DATA_DIR / "domains" / "retail"
@@ -102,3 +108,32 @@ def test_judge_is_called_for_40_tasks() -> None:
 def test_get_item_details_is_registered() -> None:
     """sierra 本家にあり inspect_evals では欠けていたツールが登録されていること。"""
     assert "get_item_details" in {t.__name__ for t in all_retail_tools}
+
+
+def test_tool_output_is_not_ascii_escaped() -> None:
+    """ツール出力の日本語がそのまま返ること（`ensure_ascii` の回帰防止）。"""
+    tools = RetailAgentTools(instance="test_escaping")
+    tools.initialize()
+
+    product_types = asyncio.run(list_all_product_types()())
+    assert "\\u" not in product_types
+    assert "バックパック" in product_types
+
+    product_id = next(iter(tools.db.products))
+    variant_id = next(iter(tools.db.products[product_id].variants))
+    for output in (
+        tools.get_user_details(next(iter(tools.db.users))),
+        tools.get_order_details(next(iter(tools.db.orders))),
+        tools.get_product_details(product_id),
+        tools.get_item_details(variant_id),
+    ):
+        assert "\\u" not in output
+
+
+def test_addresses_are_localized() -> None:
+    """住所の固有名詞が日本にローカライズされていること。"""
+    db = RetailDB.load(str(RETAIL_DIR / "db.json.gz"))
+    addresses = [u.address for u in db.users.values() if u.address is not None]
+    assert addresses
+    assert {a.country for a in addresses} == {"日本"}
+    assert all(a.state.endswith(("都", "道", "府", "県")) for a in addresses)

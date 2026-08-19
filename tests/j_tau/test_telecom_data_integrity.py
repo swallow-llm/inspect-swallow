@@ -12,6 +12,7 @@ from inspect_swallow.j_tau.telecom.data_model import (
     LineStatus,
     TelecomDB,
 )
+from inspect_swallow.j_tau.telecom.TelecomUserTools import TelecomUserTools
 from inspect_swallow.j_tau.telecom.dataset import read_dataset
 from inspect_swallow.j_tau.telecom.user_data_model import TelecomUserDB
 from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
@@ -61,3 +62,26 @@ def test_no_usd_notation_in_agent_visible_strings() -> None:
         or "$" in f.read_text(encoding="utf-8")
     ]
     assert not offenders, f"USD/$ notation remains in {offenders}"
+
+
+def test_app_lookup_accepts_display_name() -> None:
+    """端末アプリを辞書キーと日本語の `app_name` の両方で解決できること。
+
+    user_db.toml のキーは英語（`messaging` / `browser`）だが `app_name` は日本語
+    なので、J-tau は両方を受ける `_resolve_app` を持つ。キー直参照に戻ると
+    日本語で問い合わせたユーザーシミュレータが「未インストール」を受け取る。
+    """
+    tools = TelecomUserTools(instance="test_app_lookup")
+    tools.initialize()
+
+    assert tools._check_installed_apps() == ["メッセージ", "ブラウザ"]
+    for key, display_name in (("messaging", "メッセージ"), ("browser", "ブラウザ")):
+        for queried in (key, display_name):
+            assert tools._resolve_app(queried) is not None
+            assert display_name in tools.check_app_permissions(queried)
+            assert display_name in tools.check_app_status(queried)
+    assert tools._resolve_app("存在しないアプリ") is None
+
+    granted, message = tools._grant_app_permission("メッセージ", "storage")
+    assert granted
+    assert "メッセージ" in message
