@@ -12,10 +12,10 @@ DEFAULT_START_DATE = datetime.datetime(2025, 1, 1)
 
 
 class Address(BaseModel):
-    street: str = Field(description="Street address including house/apartment number")
-    city: str = Field(description="City name")
-    state: str = Field(description="State or province code (e.g., CA, NY)")
-    zip_code: str = Field(description="Postal/ZIP code")
+    zip_code: str = Field(description="郵便番号（例: 100-0001）")
+    state: str = Field(description="都道府県（例: 東京都）")
+    city: str = Field(description="市区町村（例: 千代田区）")
+    street: str = Field(description="町名・番地（例: 丸の内1-2-3）")
 
 
 class Plan(BaseModel):
@@ -202,7 +202,7 @@ class Customer(BaseModel):
         description="Date of the most recent payment extension (used for quarterly limit check) (format: YYYY-MM-DD, timezone: EST)",
     )
     goodwill_credit_used_this_year: float = Field(
-        0.0, description="Amount of goodwill credit used in the current calendar year"
+        0.0, description="今年度のお詫びポイント利用額"
     )
 
 

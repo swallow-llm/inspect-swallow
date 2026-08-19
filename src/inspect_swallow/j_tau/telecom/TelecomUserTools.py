@@ -793,7 +793,7 @@ class TelecomUserTools(StoreModel):
 
     def _check_installed_apps(self) -> list[str]:
         """Returns a list of all app names installed on the phone."""
-        return list(self.device.app_statuses.keys())
+        return [app.app_name for app in self.device.app_statuses.values()]
 
     def check_app_status(self, app_name: str) -> str:
         """Checks detailed information about a specific app. Shows its permissions and background data usage settings."""
@@ -801,7 +801,7 @@ class TelecomUserTools(StoreModel):
         if app_status is None:
             return f"アプリ '{app_name}' はこの端末にインストールされていません。"
 
-        lines = [f"アプリ情報: {app_name}"]
+        lines = [f"アプリ情報: {app_status.app_name}"]
 
         # Permissions Summary (using the logic from get_app_permissions)
         allowed_perms = [
@@ -818,33 +818,44 @@ class TelecomUserTools(StoreModel):
 
         return "\n".join(lines)
 
+    def _resolve_app(self, app_name: str) -> AppStatus | None:
+        """Looks up an app by dict key first, then falls back to matching the app_name field."""
+        app_status = self.device.app_statuses.get(app_name)
+        if app_status:
+            return app_status
+        for status in self.device.app_statuses.values():
+            if status.app_name == app_name:
+                return status
+        return None
+
     def _check_app_status(self, app_name: str) -> AppStatus | None:
         """Gets the full status object for a specific app."""
-        app_status = self.device.app_statuses.get(app_name)
+        app_status = self._resolve_app(app_name)
         if app_status:
             return app_status.model_copy(deep=True)
         return None
 
     def check_app_permissions(self, app_name: str) -> str:
         """Checks what permissions a specific app currently has. Shows if the app has access to features like storage, camera, location, etc."""
-        permissions = self._check_app_permissions(app_name)
-        if permissions is None:
-            # Check if app exists at all
+        app_status = self._resolve_app(app_name)
+        if app_status is None:
             return f"アプリ '{app_name}' はこの端末にインストールされていません。"
+
+        display_name = app_status.app_name
         allowed_perms = [
             name.replace("_", " ").lower()  # change from capitalize to lowercase
-            for name, allowed in permissions.model_dump().items()
+            for name, allowed in app_status.permissions.model_dump().items()
             if allowed
         ]
 
         if not allowed_perms:
-            return f"アプリ '{app_name}' には現在権限が付与されていません。"
+            return f"アプリ '{display_name}' には現在権限が付与されていません。"
         else:
-            return f"アプリ '{app_name}' の付与済み権限: {', '.join(allowed_perms)}。"
+            return f"アプリ '{display_name}' の付与済み権限: {', '.join(allowed_perms)}。"
 
     def _check_app_permissions(self, app_name: str) -> AppPermissions | None:
         """Gets the permissions status for a specific app."""
-        app_status = self.device.app_statuses.get(app_name)
+        app_status = self._resolve_app(app_name)
         if app_status:
             return app_status.permissions
         return None
@@ -862,33 +873,35 @@ class TelecomUserTools(StoreModel):
 
     def _grant_app_permission(self, app_name: str, permission: str) -> tuple[bool, str]:
         """Grants a specific permission to an app."""
-        app_status = self.device.app_statuses.get(app_name)
+        app_status = self._resolve_app(app_name)
         permission = permission.lower()
         if app_status:
+            display_name = app_status.app_name
             available_permissions = list(app_status.permissions.model_dump().keys())
             if permission not in available_permissions:
                 return (
                     False,
-                    f"権限 '{permission}' はアプリ '{app_name}' では管理されていません。利用可能な権限: {available_permissions}",
+                    f"権限 '{permission}' はアプリ '{display_name}' では管理されていません。利用可能な権限: {available_permissions}",
                 )
             setattr(app_status.permissions, permission, True)
-            return True, f"権限 '{permission}' をアプリ '{app_name}' に付与しました。"
+            return True, f"権限 '{permission}' をアプリ '{display_name}' に付与しました。"
         else:
             # Already checked in public method
             return False, f"アプリ '{app_name}' が見つかりません。権限を付与できません。"
 
     def remove_app_permission(self, app_name: str, permission: str) -> tuple[bool, str]:
         """Removes a specific permission from an app."""
-        app_status = self.device.app_statuses.get(app_name)
+        app_status = self._resolve_app(app_name)
         permission = permission.lower()
         if app_status:
+            display_name = app_status.app_name
             if not hasattr(app_status.permissions, permission):
                 return (
                     False,
-                    f"権限 '{permission}' はアプリ '{app_name}' では管理されていません。",
+                    f"権限 '{permission}' はアプリ '{display_name}' では管理されていません。",
                 )
             setattr(app_status.permissions, permission, False)
-            return True, f"権限 '{permission}' をアプリ '{app_name}' から削除しました。"
+            return True, f"権限 '{permission}' をアプリ '{display_name}' から削除しました。"
         else:
             return False, f"アプリ '{app_name}' が見つかりません。権限を削除できません。"
 

@@ -174,11 +174,11 @@ class AirlineAgentTools(StoreModel):
             raise ToolError("Payment method not found")
         payment_method = user.payment_methods[payment_id]
         if payment_method.source == "旅行クーポン":
-            raise ToolError("Certificate cannot be used to update reservation")
+            raise ToolError("旅行クーポンは予約変更には使用できません")
         elif (
             payment_method.source == "ギフトカード" and payment_method.amount < total_price
         ):
-            raise ToolError("Gift card balance is not enough")
+            raise ToolError("ギフトカードの残高が不足しています")
         # Deduct payment
         if payment_method.source == "ギフトカード":
             payment_method.amount -= total_price
@@ -272,10 +272,10 @@ class AirlineAgentTools(StoreModel):
 
         # Add insurance fee
         if insurance == "yes":
-            total_price += 30 * len(passengers)
+            total_price += 4500 * len(passengers)
 
         # Add baggage fee
-        total_price += 50 * nonfree_baggages
+        total_price += 7500 * nonfree_baggages
 
         for payment_method in cast(list[Payment], payment_methods):
             payment_id = payment_method.payment_id
@@ -341,28 +341,30 @@ class AirlineAgentTools(StoreModel):
     def list_all_airports(self) -> str:
         """Returns a list of all available airports."""
         out = [
-            AirportCode(iata="SFO", city="San Francisco"),
-            AirportCode(iata="JFK", city="New York"),
-            AirportCode(iata="LAX", city="Los Angeles"),
-            AirportCode(iata="ORD", city="Chicago"),
-            AirportCode(iata="DFW", city="Dallas"),
-            AirportCode(iata="DEN", city="Denver"),
-            AirportCode(iata="SEA", city="Seattle"),
-            AirportCode(iata="ATL", city="Atlanta"),
-            AirportCode(iata="MIA", city="Miami"),
-            AirportCode(iata="BOS", city="Boston"),
-            AirportCode(iata="PHX", city="Phoenix"),
-            AirportCode(iata="IAH", city="Houston"),
-            AirportCode(iata="LAS", city="Las Vegas"),
-            AirportCode(iata="MCO", city="Orlando"),
-            AirportCode(iata="EWR", city="Newark"),
-            AirportCode(iata="CLT", city="Charlotte"),
-            AirportCode(iata="MSP", city="Minneapolis"),
-            AirportCode(iata="DTW", city="Detroit"),
-            AirportCode(iata="PHL", city="Philadelphia"),
-            AirportCode(iata="LGA", city="LaGuardia"),
+            AirportCode(iata="HND", city="羽田"),
+            AirportCode(iata="NRT", city="成田"),
+            AirportCode(iata="IBR", city="茨城"),
+            AirportCode(iata="ITM", city="伊丹"),
+            AirportCode(iata="KIX", city="関西"),
+            AirportCode(iata="FUK", city="福岡"),
+            AirportCode(iata="KKJ", city="北九州"),
+            AirportCode(iata="HSG", city="佐賀"),
+            AirportCode(iata="CTS", city="新千歳"),
+            AirportCode(iata="OKD", city="丘珠"),
+            AirportCode(iata="OKA", city="那覇"),
+            AirportCode(iata="NGO", city="中部"),
+            AirportCode(iata="SDJ", city="仙台"),
+            AirportCode(iata="HIJ", city="広島"),
+            AirportCode(iata="KMJ", city="熊本"),
+            AirportCode(iata="MYJ", city="松山"),
+            AirportCode(iata="KOJ", city="鹿児島"),
+            AirportCode(iata="FSZ", city="静岡"),
+            AirportCode(iata="UKB", city="神戸"),
+            AirportCode(iata="NGS", city="長崎"),
         ]
-        return json.dumps([airport.model_dump() for airport in out])
+        return json.dumps(
+            [airport.model_dump() for airport in out], ensure_ascii=False
+        )
 
     def search_direct_flight(self, origin: str, destination: str, date: str) -> str:
         """Search for direct flights between two cities on a specific date."""
@@ -372,7 +374,8 @@ class AirlineAgentTools(StoreModel):
                 for flight in self._search_direct_flight(
                     date=date, origin=origin, destination=destination
                 )
-            ]
+            ],
+            ensure_ascii=False,
         )
 
     def search_onestop_flight(self, origin: str, destination: str, date: str) -> str:
@@ -395,7 +398,7 @@ class AirlineAgentTools(StoreModel):
             ):
                 result2.date = date2
                 results.append([result1.model_dump(), result2.model_dump()])
-        return json.dumps(results)
+        return json.dumps(results, ensure_ascii=False)
 
     def send_certificate(self, user_id: str, amount: int) -> str:
         """Send a certificate to a user."""
@@ -423,7 +426,9 @@ class AirlineAgentTools(StoreModel):
         reservation = self._get_reservation(reservation_id)
         user = self._get_user(reservation.user_id)
 
-        total_price = 50 * max(0, nonfree_baggages - reservation.nonfree_baggages)
+        total_price = 7500 * max(
+            0, nonfree_baggages - reservation.nonfree_baggages
+        )
 
         payment = self._payment_for_update(user, payment_id, total_price)
         if payment is not None:

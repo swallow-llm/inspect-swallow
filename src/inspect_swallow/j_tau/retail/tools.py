@@ -214,7 +214,7 @@ def list_all_product_types() -> Tool:
         """  # noqa: D205 preserve formatting from tau2
         retail_tools = get_retail_tools()
         product_dict = retail_tools.list_all_product_types()
-        return json.dumps(product_dict, sort_keys=True)
+        return json.dumps(product_dict, sort_keys=True, ensure_ascii=False)
 
     return execute
 
