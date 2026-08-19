@@ -9,7 +9,7 @@ from inspect_ai.tool import ToolError
 from inspect_ai.util import StoreModel
 from pydantic import Field
 
-from inspect_swallow.j_tau_telecom.telecom.data_model import (
+from inspect_swallow.j_tau.telecom.data_model import (
     Bill,
     BillStatus,
     Customer,
@@ -20,8 +20,8 @@ from inspect_swallow.j_tau_telecom.telecom.data_model import (
     Plan,
     TelecomDB,
 )
-from inspect_swallow.j_tau_telecom.telecom.utils import get_today
-from inspect_swallow.j_tau_telecom.utils import TAU2_DATA_DIR
+from inspect_swallow.j_tau.telecom.utils import get_today
+from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
 
 
 class IDGenerator:

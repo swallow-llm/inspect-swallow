@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from inspect_swallow.j_tau_telecom.environment.db import DB
+from inspect_swallow.j_tau.environment.db import DB
 
 DEFAULT_START_DATE = datetime.datetime(2025, 1, 1)
 

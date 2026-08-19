@@ -6,7 +6,7 @@ from typing import Any, TypeVar
 import pydantic
 from pydantic import BaseModel, Field
 
-from inspect_swallow.j_tau_telecom.environment.db import DB
+from inspect_swallow.j_tau.environment.db import DB
 
 T = TypeVar("T", bound=BaseModel)
 

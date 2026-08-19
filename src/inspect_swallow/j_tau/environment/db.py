@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from inspect_swallow.j_tau_telecom.utils import dump_file, get_pydantic_hash, load_file
+from inspect_swallow.j_tau.utils import dump_file, get_pydantic_hash, load_file
 
 
 class BaseModelNoExtra(BaseModel):

@@ -11,12 +11,12 @@ from inspect_ai.scorer import (
 )
 from inspect_ai.solver import TaskState
 
-from inspect_swallow.j_tau_telecom.common.metadata import Tau2MetaData
-from inspect_swallow.j_tau_telecom.common.scorer import (
+from inspect_swallow.j_tau.common.metadata import Tau2MetaData
+from inspect_swallow.j_tau.common.scorer import (
     complete_if_all_complete,
     evaluate_required_actions,
 )
-from inspect_swallow.j_tau_telecom.telecom.environment import (
+from inspect_swallow.j_tau.telecom.environment import (
     TelecomEnvironmentConfig,
     get_environment,
 )

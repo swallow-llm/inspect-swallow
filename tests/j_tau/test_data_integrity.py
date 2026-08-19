@@ -5,14 +5,14 @@ data model の enum 定義と整合し、base split の全タスクがパース�
 検証する。enum 定義とデータのどちらかが壊れた場合に検出する回帰ガード。
 """
 
-from inspect_swallow.j_tau_telecom.telecom.data_model import (
+from inspect_swallow.j_tau.telecom.data_model import (
     BillStatus,
     LineStatus,
     TelecomDB,
 )
-from inspect_swallow.j_tau_telecom.telecom.dataset import read_dataset
-from inspect_swallow.j_tau_telecom.telecom.user_data_model import TelecomUserDB
-from inspect_swallow.j_tau_telecom.utils import TAU2_DATA_DIR
+from inspect_swallow.j_tau.telecom.dataset import read_dataset
+from inspect_swallow.j_tau.telecom.user_data_model import TelecomUserDB
+from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
 
 TELECOM_DIR = TAU2_DATA_DIR / "domains" / "telecom"
 

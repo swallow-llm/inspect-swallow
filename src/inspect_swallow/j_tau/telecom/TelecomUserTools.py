@@ -5,7 +5,7 @@ from typing import Any, Literal
 from inspect_ai.util import StoreModel
 from pydantic import Field, ValidationError
 
-from inspect_swallow.j_tau_telecom.telecom.user_data_model import (
+from inspect_swallow.j_tau.telecom.user_data_model import (
     APNNames,
     APNSettings,
     AppPermissions,
@@ -22,7 +22,7 @@ from inspect_swallow.j_tau_telecom.telecom.user_data_model import (
     UserSurroundings,
     VpnDetails,
 )
-from inspect_swallow.j_tau_telecom.utils import TAU2_DATA_DIR
+from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
 
 
 class TelecomUserTools(StoreModel):

@@ -67,7 +67,7 @@ You can also import the task as a Python object:
 
 ```python
 from inspect_ai import eval
-from inspect_swallow.j_tau_telecom import j_tau_telecom
+from inspect_swallow.j_tau import j_tau_telecom
 
 eval(j_tau_telecom, model="openai/gpt-5.4-mini")
 ```

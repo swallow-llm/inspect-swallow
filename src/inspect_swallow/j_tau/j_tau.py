@@ -4,13 +4,13 @@ from typing import Literal
 from inspect_ai import Task, task
 from inspect_ai.agent import as_solver
 
-from inspect_swallow.j_tau_telecom.telecom.agents import get_user_agent
-from inspect_swallow.j_tau_telecom.telecom.dataset import read_dataset
-from inspect_swallow.j_tau_telecom.telecom.scorer import telecom_scorer
-from inspect_swallow.j_tau_telecom.telecom.solver import telecom_initializer
+from inspect_swallow.j_tau.telecom.agents import get_user_agent
+from inspect_swallow.j_tau.telecom.dataset import read_dataset
+from inspect_swallow.j_tau.telecom.scorer import telecom_scorer
+from inspect_swallow.j_tau.telecom.solver import telecom_initializer
 from inspect_swallow.utils import load_eval_version
 
-EVAL_VERSION = load_eval_version(Path(__file__).parent)
+EVAL_VERSION = load_eval_version(Path(__file__).parent / "telecom")
 
 
 @task

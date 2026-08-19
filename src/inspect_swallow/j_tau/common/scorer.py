@@ -14,10 +14,10 @@ from inspect_ai.scorer import (
 from inspect_ai.solver import TaskState
 from inspect_ai.util import store_as
 
-from inspect_swallow.j_tau_telecom.common.agents import StoredAgentState
-from inspect_swallow.j_tau_telecom.common.metadata import Tau2MetaData
-from inspect_swallow.j_tau_telecom.data_model.tasks import Action, Task
-from inspect_swallow.j_tau_telecom.utils import deep_equal_unordered
+from inspect_swallow.j_tau.common.agents import StoredAgentState
+from inspect_swallow.j_tau.common.metadata import Tau2MetaData
+from inspect_swallow.j_tau.data_model.tasks import Action, Task
+from inspect_swallow.j_tau.utils import deep_equal_unordered
 
 
 def complete_if_all_complete(scores: list[Score]) -> Score:

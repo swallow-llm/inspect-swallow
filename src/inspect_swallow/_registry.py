@@ -1,5 +1,5 @@
 from inspect_swallow.browse_comp import browse_comp
-from inspect_swallow.j_tau_telecom import j_tau_telecom
+from inspect_swallow.j_tau import j_tau_telecom
 from inspect_swallow.japanese_simpleqa import japanese_simpleqa
 from inspect_swallow.simpleqa_verified import simpleqa_verified
 from inspect_swallow.swebench_pro import cais_swebenchpro

@@ -2,9 +2,9 @@ from typing import Any
 
 from inspect_ai.tool import Tool, tool
 
-from inspect_swallow.j_tau_telecom.telecom.environment import get_environment
-from inspect_swallow.j_tau_telecom.telecom.TelecomUserTools import TelecomUserTools
-from inspect_swallow.j_tau_telecom.telecom.user_data_model import (
+from inspect_swallow.j_tau.telecom.environment import get_environment
+from inspect_swallow.j_tau.telecom.TelecomUserTools import TelecomUserTools
+from inspect_swallow.j_tau.telecom.user_data_model import (
     APNSettings,
     NetworkModePreference,
 )

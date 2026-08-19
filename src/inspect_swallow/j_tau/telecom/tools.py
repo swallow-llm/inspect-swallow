@@ -4,10 +4,10 @@ from datetime import date
 
 from inspect_ai.tool import Tool, tool
 
-from inspect_swallow.j_tau_telecom.common.tools import transfer_to_human_agents
-from inspect_swallow.j_tau_telecom.telecom.environment import get_environment
-from inspect_swallow.j_tau_telecom.telecom.TelecomAgentTools import TelecomAgentTools
-from inspect_swallow.j_tau_telecom.telecom.utils import safe_json_dumps
+from inspect_swallow.j_tau.common.tools import transfer_to_human_agents
+from inspect_swallow.j_tau.telecom.environment import get_environment
+from inspect_swallow.j_tau.telecom.TelecomAgentTools import TelecomAgentTools
+from inspect_swallow.j_tau.telecom.utils import safe_json_dumps
 
 
 def get_telecom_agent_tools() -> TelecomAgentTools:

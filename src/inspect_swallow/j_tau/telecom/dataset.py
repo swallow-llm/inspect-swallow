@@ -4,10 +4,10 @@ from typing import Any, Callable
 from inspect_ai.dataset import Dataset, Sample, json_dataset
 from inspect_ai.model import ChatMessageSystem
 
-from inspect_swallow.j_tau_telecom.common.dataset import USER_MESSAGE
-from inspect_swallow.j_tau_telecom.common.metadata import Tau2MetaData
-from inspect_swallow.j_tau_telecom.data_model.tasks import Task
-from inspect_swallow.j_tau_telecom.utils import (
+from inspect_swallow.j_tau.common.dataset import USER_MESSAGE
+from inspect_swallow.j_tau.common.metadata import Tau2MetaData
+from inspect_swallow.j_tau.data_model.tasks import Task
+from inspect_swallow.j_tau.utils import (
     TAU2_DATA_DIR,
     USER_SIMULATOR_GUIDELINES_WITH_TOOLS,
     uncompress_file,

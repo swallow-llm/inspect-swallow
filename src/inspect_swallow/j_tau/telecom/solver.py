@@ -1,8 +1,8 @@
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 
-from inspect_swallow.j_tau_telecom.common.metadata import Tau2MetaData
-from inspect_swallow.j_tau_telecom.data_model.tasks import EnvFunctionCall
-from inspect_swallow.j_tau_telecom.telecom.environment import (
+from inspect_swallow.j_tau.common.metadata import Tau2MetaData
+from inspect_swallow.j_tau.data_model.tasks import EnvFunctionCall
+from inspect_swallow.j_tau.telecom.environment import (
     Environment,
     TelecomEnvironmentConfig,
     get_environment,

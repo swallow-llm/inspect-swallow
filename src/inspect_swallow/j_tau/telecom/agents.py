@@ -2,13 +2,13 @@ from typing import Literal
 
 from inspect_ai.agent import Agent
 
-from inspect_swallow.j_tau_telecom.common.agents import (
+from inspect_swallow.j_tau.common.agents import (
     CustomerServiceAgentConfig,
     get_user_simulator_agent,
 )
-from inspect_swallow.j_tau_telecom.telecom.tools import all_telecom_agent_tools
-from inspect_swallow.j_tau_telecom.telecom.user_tools import all_telecom_user_tools
-from inspect_swallow.j_tau_telecom.utils import TAU2_DATA_DIR
+from inspect_swallow.j_tau.telecom.tools import all_telecom_agent_tools
+from inspect_swallow.j_tau.telecom.user_tools import all_telecom_user_tools
+from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
 
 
 def get_domain_policy(workflow: bool) -> str:

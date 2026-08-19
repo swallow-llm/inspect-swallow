@@ -2,10 +2,10 @@ from dataclasses import dataclass
 
 from inspect_ai.util import store_as
 
-from inspect_swallow.j_tau_telecom.telecom.data_model import LineStatus
-from inspect_swallow.j_tau_telecom.telecom.TelecomAgentTools import TelecomAgentTools
-from inspect_swallow.j_tau_telecom.telecom.TelecomUserTools import TelecomUserTools
-from inspect_swallow.j_tau_telecom.telecom.user_data_model import PaymentRequest
+from inspect_swallow.j_tau.telecom.data_model import LineStatus
+from inspect_swallow.j_tau.telecom.TelecomAgentTools import TelecomAgentTools
+from inspect_swallow.j_tau.telecom.TelecomUserTools import TelecomUserTools
+from inspect_swallow.j_tau.telecom.user_data_model import PaymentRequest
 
 
 class Environment:
