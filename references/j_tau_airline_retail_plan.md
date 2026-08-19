@@ -24,8 +24,8 @@ SB Intuitions が 2026-08-13 に J-tau v0.2.0（commit `567ab58f`, PR #11）を�
 
 - 日本語化対象: enum リテラル、tool docstring、domain policy、agent system prompt、user simulator guidelines、ツール実行結果。
 - 対象外（agent 入力にならないので上流も未翻訳）: DB の `Field(description=...)`、nl_assertions と judge prompt。
-- 上流の抜け: (a) `retail_ja` / `airline_ja` の**ツールエラー文が英語のまま**（27件 / 10件、翻訳ラッパーも無い）。`environment.get_response` が `f"Error: {e}"` を tool 出力にするので agent 入力である。telecom_ja は17件すべて日本語。(b) telecom_ja の**user simulator 側 tool docstring 59個が全部英語**（ツール出力は日本語）。
-- → **J-tau 完全準拠**とし、我々の側で新規翻訳を起こさない。エラー文は英語のまま維持し、README に既知の上流不統一として記録する。
+- 上流の抜け: (a) `retail_ja` / `airline_ja` の**ツールエラー文がほぼ英語のまま**（retail は33件すべて英語、airline は18件中16件が英語で、`_payment_for_update` の2件だけ日本語）。`environment.get_response` が `f"Error: {e}"` を tool 出力にするので agent 入力である。telecom_ja は24件中23件が日本語。(b) telecom_ja の**user simulator 側 tool docstring 59個が全部英語**（ツール出力は日本語）。
+- → **J-tau 完全準拠**とし、我々の側で新規翻訳を起こさない。エラー文は上流の文面をそのまま移し、README に既知の上流不統一として記録する。
 
 **4. telecom は USD → JPY の再同期が必要。**
 
@@ -40,7 +40,7 @@ SB Intuitions が 2026-08-13 に J-tau v0.2.0（commit `567ab58f`, PR #11）を�
 1. **構成**: `j_tau_telecom` を `j_tau` にリネームし、3ドメインで generic 層を共用する。`eval.yaml` と `README.md` はドメイン毎に置く。
 2. **retail 採点**: τ³ データの `reward_basis` に従い `db_match` + NL judge とし、`communicate_info` は採点しない。judge が論文由来でなく τ³ の後付けである点を認識した上での判断。
 3. **telecom**: 同一 PR で JPY 再同期し `2-B` → `3-A`。
-4. **日本語化**: J-tau v0.2.0 に完全準拠し、我々の側で新規翻訳を起こさない。retail / airline のツールエラー文は英語のまま維持する。
+4. **日本語化**: J-tau v0.2.0 に完全準拠し、我々の側で新規翻訳を起こさない。retail / airline のツールエラー文は上流の文面をそのまま移す（大半が英語のまま残る）。
 
 ---
 
@@ -75,7 +75,7 @@ airline / retail の移植元は2系統ある。
 - **コード骨格**: `_vendor/inspect_evals/src/inspect_evals/tau2/{airline,retail}/`（Inspect ネイティブ実装）
 - **日本語化差分**: `sbintuitions/j-tau-bench@567ab58f` の `src/tau2/domains/{airline_ja,retail_ja}/`。同リポジトリの `{airline,retail}/` との diff がそのまま localization パッチになる
 
-日本語化を当てるのは `data_model.py` の enum リテラルと `tools.py` の docstring・正常系の戻り値のみ。**ツールエラー文は上流が英語のままなので触らない**（決定事項 4、根拠は付録 B）。
+日本語化を当てるのは `data_model.py` の enum リテラルと `tools.py` の docstring・正常系の戻り値のみ。**ツールエラー文は上流の文面をそのまま移す**（決定事項 4、根拠は付録 B）。
 
 ---
 
@@ -104,7 +104,9 @@ telecom の挙動を一切変えないことが条件。
    - `telecom/TelecomAgentTools.py`: `"月額 $5 の保留手数料"` → `"月額 750円 の保留手数料"`、`${plan.data_refueling_price_per_gb}/GB` → `{plan.data_refueling_price_per_gb:,.0f}円/GB`、`料金: ${charge_amount:.2f}` → `料金: {charge_amount:,.0f}円`、logger の `${charge_amount:.2f}` → `¥{charge_amount:,.0f}`
    - `telecom/TelecomUserTools.py`: `{payment_request.amount_due} USD` → `{payment_request.amount_due:,.0f}円` ×2
 3. `telecom/eval.yaml`: `version: "3-A"` に更新し、`external_assets` の pinned commit を `567ab58f...` にする
-4. `tasks.json.gz` / `split_tasks.json` / policy 3点は v0.2.0 で変更されていないので差し替え不要。hash 照合だけしておく
+4. `telecom/TelecomUserTools.py` に `_resolve_app` を移植する（辞書キー→`app_name` の順で解決）。`user_db.toml` はキーが英語（`messaging` / `browser`）で `app_name` が日本語（`メッセージ` / `ブラウザ`）なので、キー直参照だと日本語で問い合わせたユーザーシミュレータが「未インストール」を受け取る。`_check_installed_apps` も `app_name` を返すようにし、ツール応答の表示名を `app_name` に揃える。base 114問中35問が `grant_app_permission` を要する
+5. `telecom/data_model.py` の `Address` をフィールド順ごと J-tau に合わせる（`zip_code` / `state` / `city` / `street`）。`Field(description=...)` 5件が上流では日本語（`郵便番号（例: 100-0001）` など）
+6. `tasks.json.gz` / `split_tasks.json` / policy 3点は v0.2.0 で変更されていないので差し替え不要。hash 照合だけしておく（`tech_support_workflow` は末尾空白3バイトが落ちていたので取り直す）
 
 ### Phase 3a: `common/scorer.py` に削除済み scorer を復活
 
@@ -185,9 +187,11 @@ trajectory は `"\n".join(str(m) for m in agent_state.trajectory)` で作る。`
 |---|---|
 | `dataset.py` | ほぼそのまま。`USER_SIMULATOR_GUIDELINES`（tools 無し版）を使う。split key は `"base"` で50件。tasks は `tasks.json.gz` |
 | `agents.py` | `get_domain_policy()` は `policy.txt` を1本読むだけ（telecom の manual / workflow 分岐は無い）。`get_user_agent(instance, message_limit, assistant_json_instruction)` は telecom と同じ引数を通す |
-| `data_model.py` | enum リテラルを日本語化。`FlightType`=往復/片道、`CabinClass`=ビジネス/エコノミー/ベーシックエコノミー、`MembershipLevel`=ゴールド会員/シルバー会員/一般会員、`source`=クレジットカード/ギフトカード/旅行クーポン、`FlightDateStatus`=予約可能 など。`Insurance` は `Literal["yes","no"]` のまま。`Field(description=...)` は airline_ja が日本語化しているので追随する（金額は「円」） |
-| `AirlineAgentTools.py` | 日本語 enum リテラルに合わせて分岐条件と比較文字列を差し替え。正常系の戻り値は `airline_ja/tools.py` の日本語文を移す。**`ToolError` メッセージは英語のまま維持**（airline_ja の `raise ValueError(...)` 10件すべて英語。付録 B 参照） |
+| `data_model.py` | enum リテラルを日本語化。`FlightType`=往復/片道、`CabinClass`=ビジネス/エコノミー/ベーシックエコノミー、`MembershipLevel`=ゴールド会員/シルバー会員/一般会員、`source`=クレジットカード/ギフトカード/旅行クーポン、`FlightDateStatus`=予約可能 など。`Insurance` は `Literal["yes","no"]` のまま。`Field(description=...)` は airline_ja が日本語化しているので追随する（金額は「円」）。**時刻フィールドを `_est` → `_jst` に改名**（`scheduled_departure_time_est` → `scheduled_departure_time_jst` など。`db.json` / `tasks.json` が `_jst` を使うので追随が必須）。**`FlightDB` の各フィールドに `default_factory=dict` を付ける**（上流 tau2 / J-tau では必須フィールドだが、`StoreModel` が空 DB を保持できる必要があるため inspect_evals は既定値を持たせている。無いと `get_expected_db` が全タスクで失敗する） |
+| `AirlineAgentTools.py` | 日本語 enum リテラルに合わせて分岐条件と比較文字列を差し替え。`_est` → `_jst` の改名にあわせて7箇所のフィールド参照を差し替える。正常系の戻り値は `airline_ja/tools.py` の日本語文を移す。**`ToolError` メッセージは airline_ja の文面をそのまま移す**（18件中16件は英語、`_payment_for_update` の2件は日本語。付録 B 参照） |
 | `tools.py` | `@tool` の docstring を `airline_ja/tools.py` の日本語 docstring に差し替え。`all_airline_tools` は14個で変わらない（`calculate` と `transfer_to_human_agents` を含む） |
+| **ツールコードが持つ固有名詞・金額** | DB から読まずにコードに埋まっている値は個別に移す必要がある。`list_all_airports` の空港一覧（上流 EN は米国20空港、J-tau は `db.json` に実在する日本の20空港）、`book_reservation` の保険料（`30` → `4500`）と追加手荷物料金（`50` → `7500`）、`update_reservation_baggages` の追加手荷物料金（`50` → `7500`）。policy が「旅行保険は搭乗者1人あたり4,500円」「追加の手荷物は1個につき7,500円」と明記しているので、放置すると `book_reservation` の `total_payment != total_price` チェックが policy どおりの支払額を弾く |
+| **ツール応答のシリアライズ** | 上流は `json.dumps(..., ensure_ascii=False)` でツール応答を文字列化する。`json.dumps` を自前で呼ぶ箇所（`list_all_airports` / `search_direct_flight` / `search_onestop_flight`）には `ensure_ascii=False` を付ける。付けないと `予約可能` が `\u4e88\u7d04\u53ef\u80fd` になる |
 | `scorer.py` | `airline_scorer()` = `multi_scorer([db_match(domain="airline"), score_communicated_info()], reducer=complete_if_all_complete)`。inspect_evals と同一で、かつ τ³ の `reward_basis`（DB+COMMUNICATE）とも一致する |
 | `eval.yaml` | `version: "1-A"`、`dataset_samples: 50` |
 
@@ -199,9 +203,9 @@ trajectory は `"\n".join(str(m) for m in agent_state.trajectory)` で作る。`
 
 | ファイル | 作業 |
 |---|---|
-| `data_model.py` | `OrderStatus`=処理済み/保留中/保留中（アイテム変更済み）/配達済み/キャンセル済み/交換リクエスト済み/返品リクエスト済み、`CancelReason`=不要になった/間違えて注文した、`source`=クレジットカード/PayPal/ギフトカード。**`Address.address2` を `Optional[str] = None` にする**（`retail_ja/db.json` に null があるため。上流 EN では必須フィールド） |
-| `RetailAgentTools.py` | `order.status != "保留中"`、`"保留中" in order.status`、`order.status = "キャンセル済み"` などの比較・代入を日本語リテラルに。`reason not in {"不要になった", "間違えて注文した"}`。**`ToolError` メッセージは英語のまま維持**（retail_ja の `raise ValueError(...)` 27件すべて英語） |
-| `tools.py` | docstring を日本語化。`all_retail_tools` は15個で変わらない |
+| `data_model.py` | `OrderStatus`=処理済み/保留中/保留中（アイテム変更済み）/配達済み/キャンセル済み/交換リクエスト済み/返品リクエスト済み、`CancelReason`=不要になった/間違えて注文した、`source`=クレジットカード/PayPal/ギフトカード。**`UserAddress.address2` を `str | None = None` にする**（上流 EN では必須フィールドだが retail_ja が `Optional` に緩めているので追随する。`db.json` に null は無く、実際に入るのは空文字列で、タスクの action 引数に `address2: ""` が現れる）。**`RetailDB` の各フィールドに `default_factory=dict` を付ける**（airline と同じ理由） |
+| `RetailAgentTools.py` | `order.status != "保留中"`、`"保留中" in order.status`、`order.status = "キャンセル済み"` などの比較・代入を日本語リテラルに。`reason not in {"不要になった", "間違えて注文した"}`。**`ToolError` メッセージは英語のまま維持**（retail_ja の `raise ValueError(...)` 33件すべて英語） |
+| `tools.py` | docstring を日本語化。`list_all_product_types` の `json.dumps` に `ensure_ascii=False` を付ける（`sort_keys=True` は上流どおり残す）。**`get_item_details` を追加して16個にする**（sierra 上流 tau-bench と `retail_ja` はどちらも16ツールだが、inspect_evals の移植で1つ欠けている。task 21 の gold trajectory が3回呼ぶため、無いと `AttributeError` になる） |
 | `scorer.py` | `retail_scorer()` = `multi_scorer([db_match(domain="retail"), nl_assertions_judge()], reducer=complete_if_all_complete)`。**`score_communicated_info()` は入れない**（τ³ データの `reward_basis` に COMMUNICATE が無い） |
 | `eval.yaml` | `version: "1-A"`、`dataset_samples: 114` |
 
@@ -245,16 +249,24 @@ RETAIL_VERSION  = load_eval_version(Path(__file__).parent / "retail")
 
 ## テスト
 
-`tests/j_tau/test_data_integrity.py` を拡張する。既存4件（`TelecomDB` / `TelecomUserDB` のロード、base split 114件、enum が日本語）はそのまま維持。
+`tests/j_tau/` にドメイン毎のファイルを置く（`test_{telecom,airline,retail}_data_integrity.py`、`test_nl_assertions_judge.py`、`test_upstream_tool_parity.py`）。telecom の既存4件（`TelecomDB` / `TelecomUserDB` のロード、base split 114件、enum が日本語）はそのまま維持。
 
 データ整合性:
 
 - `test_airline_db_loads()` — `FlightDB.load(db.json.gz)` が pydantic 検証を通り、`flights` / `users` / `reservations` が非空
-- `test_retail_db_loads()` — `RetailDB.load(db.json.gz)`。`address2` が null の user を含むことを確認（`Optional` 化の回帰防止）
+- `test_retail_db_loads()` — `RetailDB.load(db.json.gz)`。あわせて `test_address2_is_optional()` で `address2` が省略可能かつ空文字列を受けることを確認（`Optional` 化の回帰防止）
 - `test_airline_base_split_has_50_samples()` / `test_retail_base_split_has_114_samples()` — `read_dataset` の件数と、全レコードが `Task.model_validate` を通ること
 - `test_enum_values_match_db()` — DB 実データに現れる `status` / `source` / `cabin` の値集合が `Literal` の許容値に含まれること。enum 日本語化と DB のズレを検出する。telecom で最も効いた検査の一般化
 - `test_reward_basis_expectations()` — retail は NL_ASSERTION が112件、airline は COMMUNICATE が50件。上流データを差し替えたときに採点構成の前提が壊れたら落ちる
 - `test_telecom_db_is_jpy()` — `db.toml` の `plans[0].price_per_month == 6000.0`（Phase 2 の回帰防止）
+- `test_flight_time_fields_are_jst()` — `FlightBase` の時刻フィールドが `_jst` で終わり `_est` が残っていないこと
+- `test_tool_names_match_upstream()` — airline 14個 / retail 16個 / telecom のツール名集合が J-tau のツール定義と一致すること（`get_item_details` 欠落の回帰防止）
+- `test_list_all_airports_matches_db()` — 一覧が返す空港コードが DB のフライトに実在すること。ツールコードに埋め込まれた固有名詞が上流 EN のまま残った場合に検出する
+- `test_fees_match_policy()` / `test_insurance_fee_accepts_policy_price()` — policy の記載額（4,500円 / 7,500円）で実際にツールを叩き、記録額が一致し `book_reservation` が通ること
+- `test_tool_output_is_not_ascii_escaped()`（airline / retail）— ツール応答に `\u` エスケープが現れないこと
+- `test_payment_errors_are_japanese()` — J-tau が日本語化している airline の2件のエラー文が日本語であること
+- `test_addresses_are_localized()` — retail の住所が country=`日本`、state が都道府県であること
+- `test_app_lookup_accepts_display_name()` — 端末アプリを辞書キーと日本語 `app_name` の両方で解決でき、応答が `app_name` を表示すること
 
 judge:
 
@@ -274,7 +286,7 @@ README はドメイン毎に置き、共通の README をハブにする（`eval
 
 **`j_tau/airline/README.md`** と **`j_tau/retail/README.md`** — telecom の README の構成をそのまま踏襲する（概要 / 既定実装との差分 / 対象モデル / 使い方 / パラメータ表 / Dataset / Scoring / Evaluation Report / Changelog）。固有に書くのは次の2点。
 
-1. **J-tau 完全準拠であること** — データ・policy・ツール説明・ツール実行結果・エラーメッセージまで J-tau v0.2.0 のまま移植し、我々の側で新規翻訳を起こしていない。その帰結として**ツールのエラーメッセージが英語のまま残る**（retail 27件 / airline 10件）ことを、意図的な追随として明記する。あわせて J-tau はこの2ドメインでタスク内容自体も修正しているので（`TASK_CHANGES.md`）、上流 tau2-bench の英語 airline / retail スコアとは直接比較できない点も書く。
+1. **J-tau 完全準拠であること** — データ・policy・ツール説明・ツール実行結果・エラーメッセージまで J-tau v0.2.0 のまま移植し、我々の側で新規翻訳を起こしていない。その帰結として**ツールのエラーメッセージがほぼ英語のまま残る**（retail 33件すべて、airline 18件中16件）ことを、意図的な追随として明記する。あわせて J-tau はこの2ドメインでタスク内容自体も修正しているので（`TASK_CHANGES.md`）、上流 tau2-bench の英語 airline / retail スコアとは直接比較できない点も書く。
 2. **`inspect_evals/tau2` との差分**
    - retail: 採点が `db_match + nl_assertions_judge` で、**`communicate_info` を採点しない**。judge には `grader` ロールの指定が必要で、未指定だと評価対象モデルによる自己採点になる。推奨設定と、`model_roles.grader.config` で `reasoning_effort` を渡せることを書く。公式 J-tau の既定 judge は `gpt-oss-120b` なので数値比較時は judge モデルの差を考慮する。judge プロンプトは上流と逐語一致ではない（採点指示は移植、書式指示は tool schema で代替）ことも書く。
    - airline: 採点は `db_match + score_communicated_info` で `inspect_evals/tau2_airline` と一致する。差分はデータのみ。
@@ -285,7 +297,7 @@ README はドメイン毎に置き、共通の README をハブにする（`eval
 
 - 各 `eval.yaml` の `external_assets` に `git_clone` と pinned commit `567ab58f...` を記載
 - ルート `README.md` のベンチマーク一覧に J-tau Airline / J-tau Retail を追加し、telecom の記述とリンクを `j_tau` 構成に合わせる
-- `pyproject.toml` の `version`: `0.4.0` → `0.6.1`（新規ベンチマーク2件 ×0.1 ＋ telecom 更新 0.01）
+- `pyproject.toml` の `version`: `0.4.1` → `0.6.2`（新規ベンチマーク2件 ×0.1 ＋ telecom 更新 0.01）
 - `debug/j-tau-{airline,retail}_*.yaml` の reference run-config を追加（telecom の既存 config を雛形に、`model_roles` に `user` と `grader` を持たせる）
 
 ---
@@ -370,7 +382,7 @@ uv run inspect eval inspect_swallow/j_tau_retail \
 | agent system prompt | ○ | 日本語（ドメイン非依存で共通） | 同じ | `common/agents.py` 既存を共用 |
 | user simulator guidelines | ○ | 日本語 | 日本語（同一ファイル） | 既存 `data/user_simulator/` を共用 |
 | ツール実行結果（正常系） | ○ | 日本語 | 概ね日本語。`transfer_to_human_agents` は `"Transfer successful"` | 上流のまま |
-| ツールのエラーメッセージ | ○（`get_response` が `f"Error: {e}"` を `ToolMessage.content` にする） | 日本語 17/17 | **英語 27/27, 10/10** | **英語のまま維持** |
+| ツールのエラーメッセージ | ○（`get_response` が `f"Error: {e}"` を `ToolMessage.content` にする） | 日本語 23/24 | **retail 英語 33/33、airline 英語 16/18** | **上流の文面をそのまま移す** |
 | user simulator の tool docstring | ○（user 側） | **英語 0/59** | 該当なし（user tools 無し） | 上流のまま |
 | DB `Field(description=...)` | ✕（スキーマにも戻り値にも載らない） | 英語 | airline_ja のみ日本語、retail_ja は英語 | 上流のまま |
 | nl_assertions / judge prompt | ✕（judge のみ） | 該当なし | 英語 | 英語のまま（翻訳しない） |

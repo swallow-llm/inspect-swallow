@@ -13,8 +13,9 @@ Retail is a single-control domain: only the agent calls tools. See the [J-tau ov
 * The English Retail tasks, database, policy, tool descriptions and tool responses are replaced with the corresponding Japanese data from J-tau retail.
 * `Literal` values in the Retail data model are adapted to the Japanese values used by `db.json` — for example `処理済み`/`保留中`/`配達済み`/`キャンセル済み` for order status, `不要になった`/`間違えて注文した` for cancel reason, and `クレジットカード`/`PayPal`/`ギフトカード` for payment source. `transaction_type` keeps its `payment`/`refund` values, as upstream does.
 * `address2` is optional, following J-tau.
+* Tool responses are serialized without escaping non-ASCII characters, so Japanese product names and statuses reach the agent as-is.
 * **`get_item_details` is restored.** The tool exists in upstream τ²-bench (`@is_tool(ToolType.READ)`) and in J-tau retail, but is absent from the Inspect Evals port. Without it the agent cannot look up item inventory, and the gold trajectory of task 21 cannot be replayed when building the expected database.
-* **Tool error messages remain in English.** J-tau leaves all 27 `raise` messages in `retail_ja/tools.py` untranslated, and these reach the agent as tool output. This port follows J-tau rather than introducing translations of its own.
+* **Tool error messages remain in English.** J-tau leaves all 33 `raise` messages in `retail_ja/tools.py` untranslated, and these reach the agent as tool output. This port follows J-tau rather than introducing translations of its own.
 * The default user-simulator message limit is 200.
 * **Scoring differs from the Inspect Evals Retail implementation** — see [Scoring](#scoring).
 

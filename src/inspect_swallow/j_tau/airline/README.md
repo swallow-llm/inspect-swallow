@@ -13,7 +13,8 @@ Airline is a single-control domain: only the agent calls tools. See the [J-tau o
 * The English Airline tasks, database, policy, tool descriptions and tool responses are replaced with the corresponding Japanese data from J-tau airline.
 * `Literal` values in the Airline data model are adapted to the Japanese values used by `db.json` — for example `往復`/`片道` for flight type, `ビジネス`/`エコノミー`/`ベーシックエコノミー` for cabin class, and `ゴールド会員`/`シルバー会員`/`一般会員` for membership level. `insurance` keeps its `yes`/`no` values, as upstream does.
 * Flight time fields are renamed from `_est` to `_jst` (e.g. `scheduled_departure_time_jst`), following the J-tau data.
-* **Tool error messages remain in English.** J-tau leaves all 10 `raise` messages in `airline_ja/tools.py` untranslated, and these reach the agent as tool output. This port follows J-tau rather than introducing translations of its own.
+* **The airport list, the insurance fee and the baggage fee are localized.** `list_all_airports` returns the twenty Japanese airports that appear in `db.json` (`HND`/`NRT`/`ITM`/…), and `book_reservation` and `update_reservation_baggages` charge 4,500円 per insured passenger and 7,500円 per extra bag, matching the amounts the Japanese policy quotes. The Inspect Evals port carries the US airport list and the USD amounts of upstream τ²-bench.
+* **Tool error messages are copied verbatim from J-tau, which leaves most of them in English.** Sixteen of the eighteen `raise` messages in `airline_ja/tools.py` are untranslated; the two in `_payment_for_update` are Japanese. These reach the agent as tool output, so this port follows J-tau rather than introducing translations of its own.
 * The default user-simulator message limit is 200.
 
 Scoring is identical to the Inspect Evals Airline implementation; the difference is the dataset.
@@ -63,5 +64,6 @@ Not yet measured.
 ### [1-A] - 2026-08-19
 
 * Ported the Airline domain from the Inspect Evals implementation of τ²-bench and replaced the task resources with the Japanese J-tau airline data of J-tau v0.2.0 (commit `567ab58f`).
-* Localized the data-model `Literal` values, tool descriptions and tool responses to Japanese, copied verbatim from J-tau airline. Tool error messages are left in English, as J-tau does.
+* Localized the data-model `Literal` values, tool descriptions and tool responses to Japanese, copied verbatim from J-tau airline. Tool error messages are copied verbatim too, which leaves sixteen of the eighteen in English, as J-tau does.
+* Localized the named entities and monetary amounts that the tool code carries rather than reads from the database: the `list_all_airports` result and the insurance and extra-baggage fees.
 * Renamed the flight time fields from `_est` to `_jst` to match the J-tau data.

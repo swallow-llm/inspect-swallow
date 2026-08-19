@@ -157,6 +157,8 @@ As the table shows, gpt-oss-20b varies by up to ten points from the choice of us
 ### [3-A] - 2026-08-19
 
 * Re-synced the task resources with J-tau v0.2.0 (commit `567ab58f`), which re-denominated all monetary values from USD to JPY. `db.toml` amounts are multiplied by 150, and the tool messages and data-model field descriptions now read in yen. Scoring is unaffected because the telecom evaluation criteria never reference amounts, but the strings the agent sees have changed.
+* Resolve a device app by its `app_name` as well as by its key in `app_statuses`, and report the `app_name` in the tool responses. The keys are English (`messaging`, `browser`) while the names are Japanese (`メッセージ`, `ブラウザ`), so a user simulator asking in Japanese was previously told the app was not installed.
+* Localized the `Address` field descriptions and field order to match J-tau.
 
 ### [2-B] - 2026-08-03
 
