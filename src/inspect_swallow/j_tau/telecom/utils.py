@@ -20,7 +20,7 @@ def _safe_json_dumps(obj: Any) -> Any:
 
 
 def safe_json_dumps(obj: Any) -> str:
-    return json.dumps(_safe_json_dumps(obj))
+    return json.dumps(_safe_json_dumps(obj), ensure_ascii=False)
 
 
 def get_today() -> date:

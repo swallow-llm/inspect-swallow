@@ -12,8 +12,10 @@ from inspect_swallow.j_tau.telecom.data_model import (
     LineStatus,
     TelecomDB,
 )
+from inspect_swallow.j_tau.telecom.TelecomAgentTools import TelecomAgentTools
 from inspect_swallow.j_tau.telecom.TelecomUserTools import TelecomUserTools
 from inspect_swallow.j_tau.telecom.dataset import read_dataset
+from inspect_swallow.j_tau.telecom.utils import safe_json_dumps
 from inspect_swallow.j_tau.telecom.user_data_model import TelecomUserDB
 from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
 
@@ -85,3 +87,17 @@ def test_app_lookup_accepts_display_name() -> None:
     granted, message = tools._grant_app_permission("メッセージ", "storage")
     assert granted
     assert "メッセージ" in message
+
+
+def test_tool_output_is_not_ascii_escaped() -> None:
+    """ツール出力の日本語がそのまま返ること（`ensure_ascii` の回帰防止）。"""
+    assert "\\u" not in safe_json_dumps({"status": "有効", "plan": "プランA"})
+
+    tools = TelecomAgentTools(instance="test_escaping")
+    tools.initialize()
+    customer = tools.db.customers[0]
+    assert "\\u" not in safe_json_dumps(tools.get_customer_by_id(customer.customer_id))
+    assert "\\u" not in safe_json_dumps(
+        tools.get_details_by_id(tools.db.lines[0].line_id)
+    )
+    assert "\\u" not in safe_json_dumps(tools.get_bills_for_customer(customer.customer_id))
