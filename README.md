@@ -24,13 +24,12 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 * [Web検索QA] SimpleQA Verified Web検索対応版 [inspect_swallow/simpleqa_verified](./src/inspect_swallow/simpleqa_verified/)
 * [情報検索] BrowseComp Web検索改良版 [inspect_swallow/browse_comp](./src/inspect_swallow/browse_comp/)
 * [日本語][Web検索QA] Japanese SimpleQA [inspect_swallow/japanese_simpleqa](./src/inspect_swallow/japanese_simpleqa/)
-* [日本語][問い合わせ応対] J-tau Telecom [inspect_swallow/j_tau_telecom](./src/inspect_swallow/j_tau/telecom/)
-* [日本語][問い合わせ応対] J-tau Airline [inspect_swallow/j_tau_airline](./src/inspect_swallow/j_tau/airline/)
-* [日本語][問い合わせ応対] J-tau Retail [inspect_swallow/j_tau_retail](./src/inspect_swallow/j_tau/retail/)
+* [日本語][問い合わせ応対] J-tau Telecom/Airline/Retail [inspect_swallow/j_tau_{telecom, airline, retail}](./src/inspect_swallow/j_tau/)
 
 ## 実装予定のベンチマーク
 
-ありません．
+* tau2-bench verified [Cuadron+, arXiv25](https://arxiv.org/abs/2512.07850), [GitHub](https://github.com/amazon-agi/tau2-bench-verified)
+  * tau2 の解けない設問（retailの8%, airline の30%）を修正したバージョン．実装するか検討中
 
 ## ベンチマークを追加する方法
 
