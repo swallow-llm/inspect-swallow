@@ -80,7 +80,15 @@ This port therefore follows the data it ships: `nl_assertions` are scored and `c
 
 ## Evaluation Report
 
-Not yet measured.
+Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), the `grader` model role `openai/gpt-5.4-mini` (reasoning medium), `assistant_json_instruction: none`, 1 epoch, a message limit of 200, and `--score-on-error`. Every run completed all 114 samples with no sample errors and no run hitting the message limit.
+
+| Model | Reasoning | Pass@1 % |
+|---|---|---|
+| `openrouter/gemma-4-31b-it` (bf16) | medium | 78.1 |
+| `openrouter/openai/gpt-oss-20b` (Amazon Bedrock) | high | 58.8 |
+| `openai/gpt-5.5` | medium | 83.3 |
+
+These numbers are specific to the judge model above. J-tau defaults to `gpt-oss-120b` for the NL-assertion judge, so a run with the official judge would not be directly comparable — see [Scoring](#scoring). J-tau has not published Retail scores of its own, and the τ²-bench English Retail scores are not comparable either, both because J-tau changed the task content and because upstream τ² scored `communicate_info` instead of the NL assertions.
 
 ## Changelog
 

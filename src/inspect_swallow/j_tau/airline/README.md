@@ -57,7 +57,17 @@ All 50 tasks also carry `nl_assertions`, but `NL_ASSERTION` is not in their rewa
 
 ## Evaluation Report
 
-Not yet measured.
+Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), `assistant_json_instruction: none`, 1 epoch, a message limit of 200, and `--score-on-error`. Every run completed all 50 samples with no sample errors and no run hitting the message limit.
+
+| Model | Reasoning | Pass@1 % |
+|---|---|---|
+| `openrouter/gemma-4-31b-it` (bf16) | medium | 80.0 |
+| `openrouter/openai/gpt-oss-20b` (Amazon Bedrock) | high | 50.0 |
+| `openai/gpt-5.5` | medium | 90.0 |
+
+Two caveats on reading these numbers. The Airline split has only 50 samples, so the standard error is 4.3 to 7.1 points and differences of a few points are not meaningful. And J-tau has not published Airline scores of its own, so unlike the Telecom domain there is no official baseline to compare against; the τ²-bench English Airline scores are not comparable either, because J-tau changed the task content (see [Provenance](../README.md#provenance)).
+
+Every failure came from `db_match`. The `communicate_info` check never rejected a run that `db_match` had accepted, which is expected given only 6 of the 50 tasks carry a non-empty `communicate_info`.
 
 ## Changelog
 
