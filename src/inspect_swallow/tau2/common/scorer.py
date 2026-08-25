@@ -1,3 +1,4 @@
+from contextvars import copy_context
 from typing import Callable, Sequence
 from uuid import uuid4
 
@@ -14,7 +15,8 @@ from inspect_ai.scorer import (
 )
 from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolError
-from inspect_ai.util import store_as
+from inspect_ai.util import Store, store_as
+from inspect_ai.util._store import init_subtask_store
 from typing_extensions import Literal
 
 from inspect_swallow.tau2.airline.AirlineAgentTools import (
@@ -192,6 +194,16 @@ def evaluate_required_actions(
 
 
 def get_expected_db(
+    domain: Literal["retail", "airline"], actions: Sequence[Action]
+) -> RetailAgentTools | AirlineAgentTools:
+    def replay() -> RetailAgentTools | AirlineAgentTools:
+        init_subtask_store(Store())
+        return replay_actions_into_fresh_db(domain, actions)
+
+    return copy_context().run(replay)
+
+
+def replay_actions_into_fresh_db(
     domain: Literal["retail", "airline"], actions: Sequence[Action]
 ) -> RetailAgentTools | AirlineAgentTools:
     instance = f"expected_db_{uuid4()}"

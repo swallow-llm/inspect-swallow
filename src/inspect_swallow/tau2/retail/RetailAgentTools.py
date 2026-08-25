@@ -87,6 +87,24 @@ class RetailAgentTools(StoreModel):
             raise ToolError("Product not found")
         return self.db.products[product_id]
 
+    def _get_item(self, item_id: str) -> Variant:
+        """Get the item from the database.
+
+        Args:
+            item_id: The item id, such as '6086499569'. Be careful the item id is different from the product id.
+
+        Returns:
+            The item.
+
+        Raises:
+            ToolError: If the item is not found.
+        """
+        for _, product in self.db.products.items():
+            if item_id in product.variants:
+                return product.variants[item_id]
+
+        raise ToolError("Item not found")
+
     def _get_variant(self, product_id: str, variant_id: str) -> Variant:
         """Get the variant from the database.
 
@@ -252,6 +270,11 @@ class RetailAgentTools(StoreModel):
         product = self._get_product(product_id)
         return product.model_dump_json()
 
+    def get_item_details(self, item_id: str) -> str:
+        """Get the inventory details of an item."""
+        item = self._get_item(item_id)
+        return item.model_dump_json()
+
     def get_user_details(self, user_id: str) -> str:
         """Get the details of a user, including their orders."""
         user = self._get_user(user_id)
@@ -311,7 +334,6 @@ class RetailAgentTools(StoreModel):
             raise ToolError("The number of items to be exchanged should match")
 
         diff_price = 0.0
-        variant = None
         for item_id, new_item_id in zip(item_ids, new_item_ids):
             if item_id == new_item_id:
                 raise ToolError(
@@ -351,9 +373,8 @@ class RetailAgentTools(StoreModel):
             item = next((item for item in order.items if item.item_id == item_id), None)
             if item is None:
                 raise ToolError(f"Item {item_id} not found")
+            variant = self._get_variant(item.product_id, new_item_id)
             item.item_id = new_item_id
-            if variant is None:
-                raise ToolError("Variant not found")
             item.price = variant.price
             item.options = variant.options
         order.status = "pending (item modified)"

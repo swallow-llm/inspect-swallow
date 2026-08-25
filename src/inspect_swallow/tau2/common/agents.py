@@ -10,13 +10,12 @@ from inspect_ai.model import (
     Content,
     ContentReasoning,
     ContentToolUse,
-    GenerateConfig,
     Model,
     ModelOutput,
     get_model,
 )
 from inspect_ai.tool import Tool
-from inspect_ai.util import StoreModel, store_as
+from inspect_ai.util import LimitExceededError, StoreModel, store_as
 from pydantic import BaseModel, Field
 
 
@@ -93,8 +92,8 @@ def user_simulator_agent(
 
     async def execute(state: AgentState) -> AgentState:
         """The user_simulator agent, simulates user, then simulates agent, in a loop."""
-        llm_agent_model = get_model(config=GenerateConfig(temperature=0.0))
-        user_model = get_model(role="user", config=GenerateConfig(temperature=0.0))
+        llm_agent_model = get_model()
+        user_model = get_model(role="user")
         user_state = state
         stored_agent_state = store_as(StoredAgentState, config.instance)
 
@@ -143,6 +142,8 @@ def user_simulator_agent(
                 user_state.messages.append(
                     flip_assistant_message_to_user(agent_output.message)
                 )
+            except LimitExceededError:
+                raise
             except Exception as e:
                 print(f"Error in user_simulator_agent loop: {e}")
         return user_state
