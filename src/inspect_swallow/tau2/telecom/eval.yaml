@@ -1,0 +1,18 @@
+title: Tau2 Telecom
+description: An Inspect-native port of the Telecom domain of tau2-bench, using 114 dual-control tasks to evaluate policy following, tool use, and user interaction.
+arxiv: https://arxiv.org/abs/2506.07982
+group: Assistants
+contributors:
+  - s-mizuki-nlp
+version: "4-A"
+tasks:
+  - name: tau2_telecom
+    dataset_samples: 114
+tags:
+  - Agent
+external_assets:
+  - type: git_clone
+    source: "https://github.com/sierra-research/tau2-bench.git"
+    fetch_method: git_clone
+    state: pinned
+    comment: "Tasks, databases, policies, tool definitions and user simulator guidelines vendored verbatim from tau2-bench v1.0.1 (commit fc0055d)"
