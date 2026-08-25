@@ -9,6 +9,7 @@ from inspect_ai.scorer import (
 from inspect_swallow.tau2.common.scorer import (
     complete_if_all_complete,
     db_match,
+    nl_assertions_judge,
     score_communicated_info,
 )
 
@@ -19,6 +20,7 @@ def retail_scorer() -> Scorer:
         scorers=[
             db_match(domain="retail"),
             score_communicated_info(),
+            nl_assertions_judge(),
         ],
         reducer=complete_if_all_complete,
     )

@@ -16,6 +16,7 @@ from inspect_swallow.tau2.common.scorer import (
     complete_if_all_complete,
     evaluate_required_actions,
 )
+from inspect_swallow.tau2.data_model.tasks import RewardType
 from inspect_swallow.tau2.telecom.environment import (
     TelecomEnvironmentConfig,
     get_environment,
@@ -35,6 +36,11 @@ def env_assertions(
             return Score(
                 value=CORRECT,
                 explanation="The task is missing evaluation criteria.",
+            )
+        if RewardType.ENV_ASSERTION not in task.evaluation_criteria.reward_basis:
+            return Score(
+                value=CORRECT,
+                explanation="ENV_ASSERTION is not in the reward basis.",
             )
         if task.evaluation_criteria.env_assertions is None:
             return Score(

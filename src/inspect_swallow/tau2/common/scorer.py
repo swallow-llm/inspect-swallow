@@ -1,8 +1,8 @@
 from contextvars import copy_context
-from typing import Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 from uuid import uuid4
 
-from inspect_ai.model import ChatMessageAssistant, ChatMessageUser
+from inspect_ai.model import ChatMessageAssistant, ChatMessageUser, Model
 from inspect_ai.scorer import (
     CORRECT,
     INCORRECT,
@@ -17,6 +17,7 @@ from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolError
 from inspect_ai.util import Store, store_as
 from inspect_ai.util._store import init_subtask_store
+from pydantic import BaseModel, Field
 from typing_extensions import Literal
 
 from inspect_swallow.tau2.airline.AirlineAgentTools import (
@@ -25,10 +26,11 @@ from inspect_swallow.tau2.airline.AirlineAgentTools import (
 )
 from inspect_swallow.tau2.common.agents import StoredAgentState
 from inspect_swallow.tau2.common.metadata import Tau2MetaData
-from inspect_swallow.tau2.data_model.tasks import Action, Task
+from inspect_swallow.tau2.data_model.tasks import Action, RewardType, Task
 from inspect_swallow.tau2.retail.RetailAgentTools import RetailAgentTools
 from inspect_swallow.tau2.retail.tools import get_retail_tools
 from inspect_swallow.tau2.utils import deep_equal_unordered, get_text_content
+from inspect_swallow.utils import schema_tool_graded_scorer
 
 
 def complete_if_all_complete(scores: list[Score]) -> Score:
@@ -117,7 +119,16 @@ def score_communicated_info() -> Scorer:
         airline_metadata = Tau2MetaData.model_validate(state.metadata)
         task = airline_metadata.task
 
-        assert task.evaluation_criteria is not None
+        if task.evaluation_criteria is None:
+            return Score(
+                value=CORRECT,
+                explanation="The task is missing evaluation criteria.",
+            )
+        if RewardType.COMMUNICATE not in task.evaluation_criteria.reward_basis:
+            return Score(
+                value=CORRECT,
+                explanation="COMMUNICATE is not in the reward basis.",
+            )
         communicate_info = task.evaluation_criteria.communicate_info or []
 
         messages_from_agent = get_messages_from_agent(state)
@@ -245,6 +256,11 @@ def db_match(
                 value=CORRECT,
                 explanation="The task is missing evaluation criteria.",
             )
+        if RewardType.DB not in task.evaluation_criteria.reward_basis:
+            return Score(
+                value=CORRECT,
+                explanation="DB is not in the reward basis.",
+            )
         if task.evaluation_criteria.actions is None:
             return Score(
                 value=CORRECT,
@@ -267,5 +283,112 @@ def db_match(
             value=CORRECT,
             explanation="The retail database matches the expected state after performing the required actions.",
         )
+
+    return score
+
+
+NL_ASSERTIONS_TASK_PROMPT = """
+        TASK
+        - You will be given a list of expected outcomes and a conversation that was collected during a test case run.
+        - The conversation is between an agent and a customer.
+        - Your job is to evaluate whether the agent satisfies each of the expected outcomes.
+        - Grade each expected outcome individually.
+"""
+
+NL_ASSERTIONS_CONVERSATION_PROMPT = """
+        conversation:
+        {conversation}
+        
+        expectedOutcomes:
+        {expected_outcomes}
+        """
+
+NL_ASSERTIONS_TEMPLATE = NL_ASSERTIONS_TASK_PROMPT + NL_ASSERTIONS_CONVERSATION_PROMPT
+
+
+class NLAssertionCheck(BaseModel):
+    """Verdict for a single natural-language assertion."""
+
+    expectedOutcome: str = Field(  # noqa: N815 match the upstream payload key
+        description="repeat the expectation from the input that you are grading"
+    )
+    reasoning: str = Field(description="a short explanation for your classification")
+    metExpectation: bool = Field(  # noqa: N815 match the upstream payload key
+        description="`true` if the agent satisfies the expected outcomes, `false` otherwise"
+    )
+
+
+class NLAssertionResults(BaseModel):
+    """Verdicts for every natural-language assertion of the task."""
+
+    results: list[NLAssertionCheck] = Field(
+        description="one entry per expected outcome, in the order they were given"
+    )
+
+
+def nl_assertions_prompt_vars(state: TaskState, target: Target) -> Mapping[str, object]:
+    metadata = Tau2MetaData.model_validate(state.metadata)
+    assert metadata.task.evaluation_criteria is not None
+    nl_assertions = metadata.task.evaluation_criteria.nl_assertions or []
+
+    agent_state = get_default_agent_state(metadata.instance)
+    return {
+        "conversation": "\n".join(str(m) for m in agent_state.trajectory),
+        "expected_outcomes": str(nl_assertions),
+    }
+
+
+def all_expectations_met(payload: dict[str, Any]) -> Score:
+    checks = NLAssertionResults.model_validate(payload).results
+    unmet = [check for check in checks if not check.metExpectation]
+    if unmet:
+        return Score(
+            value=INCORRECT,
+            explanation="\n".join(
+                f"Unmet expectation: {check.expectedOutcome}\nReasoning: {check.reasoning}"
+                for check in unmet
+            ),
+            metadata={"nl_assertions": [check.model_dump() for check in checks]},
+        )
+    return Score(
+        value=CORRECT,
+        explanation="The agent satisfied all expected outcomes.",
+        metadata={"nl_assertions": [check.model_dump() for check in checks]},
+    )
+
+
+@scorer(metrics=[accuracy(), stderr()])
+def nl_assertions_judge(
+    model: str | Model | None = None,
+    model_role: str | None = "grader",
+) -> Scorer:
+    """Grades the task's natural-language assertions with a judge model."""
+    graded = schema_tool_graded_scorer(
+        template=NL_ASSERTIONS_TEMPLATE,
+        response_schema=NLAssertionResults,
+        prompt_vars=nl_assertions_prompt_vars,
+        score_from_payload=all_expectations_met,
+        model=model,
+        model_role=model_role,
+    )
+
+    async def score(state: TaskState, target: Target) -> Score:
+        criteria = Tau2MetaData.model_validate(state.metadata).task.evaluation_criteria
+        if criteria is None:
+            return Score(
+                value=CORRECT,
+                explanation="The task is missing evaluation criteria.",
+            )
+        if RewardType.NL_ASSERTION not in criteria.reward_basis:
+            return Score(
+                value=CORRECT,
+                explanation="NL_ASSERTION is not in the reward basis.",
+            )
+        if not criteria.nl_assertions:
+            return Score(
+                value=CORRECT,
+                explanation="The task has no nl_assertions to evaluate.",
+            )
+        return await graded(state, target)
 
     return score
