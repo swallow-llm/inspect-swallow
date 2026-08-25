@@ -1,0 +1,39 @@
+# Tau2 Airline: A Customer-support Agent Benchmark
+
+[tau2-bench](https://arxiv.org/abs/2506.07982) is a benchmark for evaluating conversational agents in realistic customer-service environments.
+This evaluation ports the Airline domain of [tau2-bench](https://github.com/sierra-research/tau2-bench) `v1.0.1`, using the [Inspect Evals implementation of tau2-bench](https://ukgovernmentbeis.github.io/inspect_evals/evals/tau2/index.html) as the reference for the agent loop and the scorers.
+
+The benchmark contains 50 tasks from the `base` split.
+Each task simulates a conversation between an airline customer and a customer-support agent, and evaluates whether the reservation database reached the expected state and whether the required information was communicated to the user.
+
+Airline is a single-control domain: only the agent calls tools. See the [Tau2 overview](../README.md) for shared usage and parameters.
+
+## Usage
+
+Refer to the [Tau2 overview](../README.md).
+
+## Scoring
+
+Every Airline task declares `reward_basis: [DB, COMMUNICATE]`, so a task is correct when both scorers pass:
+
+* `db_match` — the flight database after the conversation matches the state produced by replaying the task's gold actions
+* `score_communicated_info` — every `communicate_info` string appears in the agent's messages, using the same substring match as in [inspect_evals/tau2](https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals/tau2)
+
+All 50 tasks also carry `nl_assertions`, but none of them declares `NL_ASSERTION` in its `reward_basis`, so upstream never grades them and neither do we.
+
+## Known Limitations
+
+23 of the 50 tasks are already correct before the agent does anything, and 5 more cannot be solved by following the user instructions, so the effective score range is 0.46–0.90.
+See [references/tau2_bench_known_defects.md](../../../../references/tau2_bench_known_defects.md).
+
+## Evaluation Report
+
+No evaluation run has been recorded yet.
+
+## Changelog
+
+### [4-A] - 2026-08-25
+
+* Ported the Airline domain of tau2-bench v1.0.1 (commit `fc0055d`).
+* Scoring follows the `reward_basis` declared in the data instead of a per-domain hard-coded set of scorers.
+* Fixed the user-simulator loop swallowing per-sample limit errors, and dropped its `temperature=0.0` override.
