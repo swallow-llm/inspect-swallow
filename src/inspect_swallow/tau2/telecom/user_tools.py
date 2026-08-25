@@ -220,7 +220,7 @@ def check_wifi_calling_status() -> Tool:
 @tool
 def toggle_wifi_calling() -> Tool:
     async def execute() -> str:
-        """Toggles Wi-Fi Calling ON or OFF. This feature allows you to make and receive calls over Wi-Fi instead of using the cellular network, which can help in areas with weak cellular signal.
+        """Toggles Wi-Fi Calling ON or OFF. This feature allows you to make and receive calls over Wi-Fi instead of the cellular network, which can help in areas with weak cellular signal.
 
         Returns the new Wi-Fi Calling status.
         """
