@@ -37,7 +37,7 @@ Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna
 | Model | Reasoning | Pass@1 % |
 |---|---|---|
 | `openrouter/gemma-4-31b-it` (bf16) | medium | 78.1 |
-| `openrouter/openai/gpt-oss-20b` (Amazon Bedrock) | high | 58.8 |
+| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 57.9 |
 | `openai/gpt-5.5` | medium | 83.3 |
 
 ## Changelog
