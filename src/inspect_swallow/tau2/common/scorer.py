@@ -277,11 +277,11 @@ def db_match(
         if not db_match:
             return Score(
                 value=INCORRECT,
-                explanation="The retail database does not match the expected state after performing the required actions.",
+                explanation=f"The {domain} database does not match the expected state after performing the required actions.",
             )
         return Score(
             value=CORRECT,
-            explanation="The retail database matches the expected state after performing the required actions.",
+            explanation=f"The {domain} database matches the expected state after performing the required actions.",
         )
 
     return score
