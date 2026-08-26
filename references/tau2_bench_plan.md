@@ -47,16 +47,16 @@
   関心は voice と leaderboard のトラック分割に移っている。加えて airline の採点を直すと公開済み
   leaderboard の全スコアが無効になるため、組織的な動機が無い。新リリースは採用を判断するイベントとして扱う
 - **先行実装の扱い**: 見落としを避けるため流用せず、全破棄して `inspect_evals/tau2` の複製からやり直す。
-  入れる変更は下記チェックリストの8件がすべてで、それ以外は複製のままにする。
+  入れる変更は下記チェックリストの9件がすべてで、それ以外は複製のままにする。
 
 ## 変更チェックリスト
 
 複製後に入れる変更の全量。各項目に、入ったことを機械的に確認する手段を持たせる。
-8件すべてが red → green になることを確認してから Phase 6 に進む。
+9件すべてが red → green になることを確認してから Phase 6 に進む。
 
 | # | 対象 | 内容 | 反映確認 |
 | --- | --- | --- | --- |
-| 1 | `common/agents.py` | `except LimitExceededError: raise` を `except Exception` の前に置く | `test_limit_exceeded_propagates()` |
+| 1 | `common/agents.py` | `except LimitExceededError: raise` を `except Exception` の前に置く（#9 で `try/except` ごと削除。制限がサンプルを終了させる挙動は維持） | `test_limit_exceeded_propagates()` |
 | 2 | `common/agents.py` | `GenerateConfig(temperature=0.0)` の強制を外す | `test_no_temperature_override()` |
 | 3 | `telecom/TelecomUserTools.py` | `set_apn_settings` の `ValidationError` 捕捉 | `test_set_apn_settings_rejects_invalid_input()` |
 | 4 | `common/scorer.py` | `nl_assertions_judge` を実装。プロンプトは v1.0.1 の `src/tau2/evaluator/evaluator_nl_assertions.py` の逐語 | `test_judge_prompt_matches_upstream()` / `test_nl_assertions_gate()` / `test_all_expectations_met()` |
@@ -64,6 +64,7 @@
 | 6 | `retail/RetailAgentTools.py` + `retail/tools.py` | v1.0.1 の `_get_item` / `get_item_details` を逐語で追加（`src/tau2/domains/retail/tools.py:77` と `:365`） | `test_retail_has_16_tools()` / `test_get_item_details_returns_every_variant()` |
 | 7 | `{airline,retail,telecom}/scorer.py` | `reward_basis` 駆動 | `test_scorers_follow_reward_basis()` / `test_reward_basis_distribution()` |
 | 8 | `retail/RetailAgentTools.py` | `modify_pending_order_items` の変更ループ内で `variant` を取り直す。上流は検証ループの値が残り、全 item が最後の1件の price / options になる | `test_modify_pending_order_items_keeps_each_variant()` — retail 20・21・36・37・100 で item ごとに正しい価格と仕様が入ること |
+| 9 | `common/agents.py` + `common/scorer.py` + `{airline,retail,telecom}/scorer.py` | ループの `try/except` を削除して例外をサンプルに到達させ、`ErrorEvent` が記録されたサンプルは scorer が採点を辞退する（`status=error` / score なし）。`message_limit` などの制限は `SampleLimitEvent` として記録されるので従来どおり採点する | `test_every_error_reaches_the_sample()` / `test_api_error_is_recorded_without_a_score()` / `test_other_error_is_recorded_without_a_score()` / `test_message_limit_is_scored()` / `test_limit_error_from_the_model_is_scored()` |
 
 **このリスト以外は inspect_evals の複製のままにする。**
 

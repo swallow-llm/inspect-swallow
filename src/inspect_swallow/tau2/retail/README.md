@@ -38,5 +38,6 @@ No evaluation run has been recorded yet.
 * Scoring follows the `reward_basis` declared in the data, and grades natural-language assertions with `nl_assertions_judge`.
 * Restored `get_item_details`, the 16th tool, from upstream; `inspect_evals/tau2` was missing it.
 * Fixed `modify_pending_order_items` applying the last requested variant's price and options to every modified item. The bug is upstream's, and fixing it keeps the gold replay and the agent consistent while removing the dependence on argument order.
-* Fixed the user-simulator loop swallowing per-sample limit errors, and dropped its `temperature=0.0` override.
+* A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.
+* Dropped the user-simulator loop's `temperature=0.0` override.
 * Replayed the expected database in its own store so it no longer bloats the eval log.

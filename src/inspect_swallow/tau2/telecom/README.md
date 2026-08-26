@@ -32,4 +32,5 @@ No evaluation run has been recorded yet.
 * Ported the Telecom domain of tau2-bench v1.0.1 (commit `fc0055d`).
 * Scoring follows the `reward_basis` declared in the data instead of a per-domain hard-coded set of scorers.
 * `set_apn_settings` now returns a tool response for invalid input instead of raising a validation error out of the tool.
-* Fixed the user-simulator loop swallowing per-sample limit errors, and dropped its `temperature=0.0` override.
+* A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.
+* Dropped the user-simulator loop's `temperature=0.0` override.
