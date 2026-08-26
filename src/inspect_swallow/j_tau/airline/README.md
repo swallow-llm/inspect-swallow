@@ -34,3 +34,4 @@ Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna
 ### [1-A] - 2026-08-19
 
 * Ported the Airline domain of J-tau v0.2.0 (commit `567ab58f`).
+* A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.

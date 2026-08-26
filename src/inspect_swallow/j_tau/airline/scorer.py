@@ -1,14 +1,18 @@
 from inspect_ai.scorer import (
+    Score,
     Scorer,
+    Target,
     accuracy,
     multi_scorer,
     scorer,
     stderr,
 )
+from inspect_ai.solver import TaskState
 
 from inspect_swallow.j_tau.common.scorer import (
     complete_if_all_complete,
     db_match,
+    refuse_if_sample_errored,
     score_communicated_info,
 )
 
@@ -21,10 +25,16 @@ def airline_scorer() -> Scorer:
     is `[DB, COMMUNICATE]`. The `nl_assertions` present on all 50 tasks are not
     part of the reward basis and are therefore not scored, exactly as upstream.
     """
-    return multi_scorer(
+    graded = multi_scorer(
         scorers=[
             db_match(domain="airline"),
             score_communicated_info(),
         ],
         reducer=complete_if_all_complete,
     )
+
+    async def score(state: TaskState, target: Target) -> Score:
+        refuse_if_sample_errored()
+        return await graded(state, target)
+
+    return score
