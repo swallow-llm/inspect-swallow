@@ -4,7 +4,9 @@
 ポリシー条文と整合することを確認する。データを差し替えたときに逸脱が増えたら落ちる。
 """
 
+import ast
 from contextvars import copy_context
+from pathlib import Path
 from typing import Any, Callable, Iterator
 
 import pytest
@@ -14,6 +16,7 @@ from inspect_ai.util._store import init_subtask_store
 
 from inspect_swallow.tau2.airline.AirlineAgentTools import AirlineAgentTools
 from inspect_swallow.tau2.airline.dataset import read_dataset as read_airline_dataset
+from inspect_swallow.tau2.common import scorer as common_scorer
 from inspect_swallow.tau2.common.metadata import Tau2MetaData
 from inspect_swallow.tau2.data_model.tasks import Action
 from inspect_swallow.tau2.retail.data_model import GiftCard
@@ -201,6 +204,21 @@ def _check_retail_action(tools: Any, action: Action) -> list[str]:
         if isinstance(payment_method, GiftCard) and payment_method.balance < difference:
             deviations.append("gift card balance below the price difference")
     return deviations
+
+
+def test_gold_replay_only_swallows_tool_errors() -> None:
+    tree = ast.parse(Path(common_scorer.__file__).read_text(encoding="utf-8"))
+    handlers = [
+        handler
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "replay_actions_into_fresh_db"
+        for handler in ast.walk(node)
+        if isinstance(handler, ast.ExceptHandler)
+    ]
+    assert [
+        ast.unparse(handler.type) if handler.type else "bare" for handler in handlers
+    ] == ["ToolError"]
 
 
 def test_gold_replay_exception_count() -> None:

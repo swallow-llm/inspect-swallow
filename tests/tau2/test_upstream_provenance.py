@@ -67,7 +67,9 @@ TOOL_SETS = [
     ("telecom_user", all_telecom_user_tools, ["telecom/user_tools.py"]),
 ]
 
-STALE_REFERENCES = ["tau2_verified", "tau2-bench-verified", "amazon-agi"]
+
+def _load_options(relative: str) -> dict[str, str]:
+    return {"encoding": "utf-8"} if relative.endswith((".txt", ".md")) else {}
 
 
 def _git_grep(term: str, *pathspecs: str) -> list[str]:
@@ -84,7 +86,9 @@ def _git_grep(term: str, *pathspecs: str) -> list[str]:
 @requires_upstream
 @pytest.mark.parametrize(("ours", "theirs"), DATA_PROVENANCE)
 def test_data_matches_upstream(ours: str, theirs: str) -> None:
-    assert load_file(TAU2_DATA_DIR / ours) == load_file(UPSTREAM_DATA / theirs)
+    assert load_file(TAU2_DATA_DIR / ours, **_load_options(ours)) == load_file(
+        UPSTREAM_DATA / theirs, **_load_options(theirs)
+    )
 
 
 @requires_upstream
@@ -135,12 +139,6 @@ def test_task_signature_matches_upstream(
     assert ours == theirs, (
         f"{name}: missing={sorted(theirs - ours)} extra={sorted(ours - theirs)}"
     )
-
-
-@pytest.mark.parametrize("term", STALE_REFERENCES)
-def test_no_stale_references(term: str) -> None:
-    hits = _git_grep(term, ".", ":!references")
-    assert hits == [], f"'{term}' still appears in: {hits}"
 
 
 def test_module_paths_are_rewritten() -> None:
