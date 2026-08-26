@@ -2,6 +2,8 @@ from contextvars import copy_context
 from typing import Any, Callable, Mapping, Sequence
 from uuid import uuid4
 
+from inspect_ai.event import ErrorEvent
+from inspect_ai.log import transcript
 from inspect_ai.model import ChatMessageAssistant, ChatMessageUser, Model
 from inspect_ai.scorer import (
     CORRECT,
@@ -31,6 +33,17 @@ from inspect_swallow.tau2.retail.RetailAgentTools import RetailAgentTools
 from inspect_swallow.tau2.retail.tools import get_retail_tools
 from inspect_swallow.tau2.utils import deep_equal_unordered, get_text_content
 from inspect_swallow.utils import schema_tool_graded_scorer
+
+
+def refuse_if_sample_errored() -> None:
+    """Raise when the sample errored, so that it is recorded without a score."""
+    errors = [
+        event.error.message
+        for event in transcript().events
+        if isinstance(event, ErrorEvent)
+    ]
+    if errors:
+        raise RuntimeError(f"sample errored, refusing to score: {errors[0]}")
 
 
 def complete_if_all_complete(scores: list[Score]) -> Score:

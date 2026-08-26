@@ -8,10 +8,14 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from inspect_ai.agent import AgentState
 from inspect_ai.model import ChatMessageUser, ModelOutput
+from inspect_ai.model._model import AttemptTimeoutError
+from inspect_ai.model._providers.openrouter import OpenRouterError
 from inspect_ai.util import LimitExceededError, Store, store
+from openai import RateLimitError
 
 from inspect_swallow.tau2.airline.dataset import read_dataset as read_airline_dataset
 from inspect_swallow.tau2.common import agents as common_agents
@@ -31,6 +35,12 @@ from inspect_swallow.tau2.telecom.TelecomUserTools import TelecomUserTools
 
 AGENTS_SOURCE = Path(common_agents.__file__)
 MULTI_ITEM_MODIFY_TASKS = ["20", "21", "36", "37", "100"]
+
+
+def _response(status: int) -> httpx.Response:
+    return httpx.Response(
+        status, request=httpx.Request("POST", "https://example.invalid")
+    )
 
 
 class _RaisingModel:
@@ -66,9 +76,22 @@ def test_limit_exceeded_propagates(monkeypatch: pytest.MonkeyPatch) -> None:
         asyncio.run(agent(_initial_state()))
 
 
-def test_other_exceptions_are_still_swallowed(monkeypatch: pytest.MonkeyPatch) -> None:
-    agent = _agent_with_model(RuntimeError("boom"), monkeypatch)
-    assert asyncio.run(agent(_initial_state())) is not None
+@pytest.mark.parametrize(
+    "error",
+    [
+        RateLimitError("429", response=_response(429), body=None),
+        OpenRouterError({"code": 400, "message": "input too long"}),
+        AttemptTimeoutError(30),
+        RuntimeError("boom"),
+    ],
+    ids=["rate_limit", "openrouter", "timeout", "runtime"],
+)
+def test_every_error_reaches_the_sample(
+    error: Exception, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    agent = _agent_with_model(error, monkeypatch)
+    with pytest.raises(type(error)):
+        asyncio.run(agent(_initial_state()))
 
 
 def test_no_temperature_override() -> None:

@@ -15,7 +15,7 @@ from inspect_ai.model import (
     get_model,
 )
 from inspect_ai.tool import Tool
-from inspect_ai.util import LimitExceededError, StoreModel, store_as
+from inspect_ai.util import StoreModel, store_as
 from pydantic import BaseModel, Field
 
 
@@ -113,39 +113,34 @@ def user_simulator_agent(
             )
         ]
         for _ in range(message_limit):
-            try:
-                user_output = await generate_loop(
-                    "user",
-                    user_model,
-                    user_state.messages,
-                    tools=tools or [],
-                    trajectory=stored_agent_state.trajectory,
-                )
-                if (
-                    "###STOP###" in user_output.completion
-                    or "###OUT-OF-SCOPE###" in user_output.completion
-                    or "###TRANSFER###" in user_output.completion
-                ):
-                    state.output = user_output
-                    return user_state
+            user_output = await generate_loop(
+                "user",
+                user_model,
+                user_state.messages,
+                tools=tools or [],
+                trajectory=stored_agent_state.trajectory,
+            )
+            if (
+                "###STOP###" in user_output.completion
+                or "###OUT-OF-SCOPE###" in user_output.completion
+                or "###TRANSFER###" in user_output.completion
+            ):
+                state.output = user_output
+                return user_state
 
-                stored_agent_state.messages.append(
-                    flip_assistant_message_to_user(user_output.message)
-                )
-                agent_output = await generate_loop(
-                    "assistant",
-                    llm_agent_model,
-                    stored_agent_state.messages,
-                    tools=config.tools,
-                    trajectory=stored_agent_state.trajectory,
-                )
-                user_state.messages.append(
-                    flip_assistant_message_to_user(agent_output.message)
-                )
-            except LimitExceededError:
-                raise
-            except Exception as e:
-                print(f"Error in user_simulator_agent loop: {e}")
+            stored_agent_state.messages.append(
+                flip_assistant_message_to_user(user_output.message)
+            )
+            agent_output = await generate_loop(
+                "assistant",
+                llm_agent_model,
+                stored_agent_state.messages,
+                tools=config.tools,
+                trajectory=stored_agent_state.trajectory,
+            )
+            user_state.messages.append(
+                flip_assistant_message_to_user(agent_output.message)
+            )
         return user_state
 
     return execute
