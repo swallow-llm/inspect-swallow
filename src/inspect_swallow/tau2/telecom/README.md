@@ -23,7 +23,15 @@ No Telecom task is correct before the agent does anything.
 
 ## Evaluation Report
 
-No evaluation run has been recorded yet.
+Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), 1 epoch, a message limit of 200, and `--score-on-error`. Every run completed all 114 samples with no sample errors and no run hitting the message limit.
+
+| Model | Reasoning | Pass@1 % |
+|---|---|---|
+| `openai/gpt-5.5` | medium | 99.1 |
+| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 61.4 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 58.8 |
+| `openrouter/gemma-4-31b-it` (Venice, bf16) | medium | 65.8 |
+| `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 99.1 |
 
 ## Changelog
 
