@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "inspect-ai>=0.3.245",
     "inspect-sandboxes>=0.4.1",
-    "harbor",
+    "harbor>=0.20,<0.23",
     "openai>=2.45.0",
     "platformdirs",
     "daytona",
