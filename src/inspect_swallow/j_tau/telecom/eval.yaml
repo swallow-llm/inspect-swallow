@@ -1,0 +1,20 @@
+title: J-tau Telecom
+description: An Inspect-native Japanese telecom customer-support benchmark derived from the Telecom domain of Tau2, using 114 J-tau tasks to evaluate policy following, tool use, and user interaction.
+arxiv: https://arxiv.org/abs/2506.07982
+group: Assistants
+contributors:
+  - yano0
+  - s-mizuki-nlp
+  - Hishi057
+version: "3-A"
+tasks:
+  - name: j_tau_telecom
+    dataset_samples: 114
+tags:
+  - Agent
+external_assets:
+  - type: git_clone
+    source: "https://github.com/sbintuitions/j-tau-bench.git"
+    fetch_method: git_clone
+    state: pinned
+    comment: "Japanese dataset vendored from J-tau v0.2.0 (commit 567ab58f); see the SB Intuitions announcement: https://www.sbintuitions.co.jp/blog/entry/2026/06/19/100154"
