@@ -23,9 +23,9 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 * [SWE] SWE-Bench Pro [inspect_swallow/swebench_pro](./src/inspect_swallow/swebench_pro/)
 * [Web検索QA] SimpleQA Verified Web検索対応版 [inspect_swallow/simpleqa_verified](./src/inspect_swallow/simpleqa_verified/)
 * [情報検索] BrowseComp Web検索改良版 [inspect_swallow/browse_comp](./src/inspect_swallow/browse_comp/)
+* [問い合わせ応対] tau2-bench Airline/Retail/Telecom [inspect_swallow/tau2_{airline, retail, telecom}](./src/inspect_swallow/tau2/)
 * [日本語][Web検索QA] Japanese SimpleQA [inspect_swallow/japanese_simpleqa](./src/inspect_swallow/japanese_simpleqa/)
 * [日本語][問い合わせ応対] J-tau Telecom/Airline/Retail [inspect_swallow/j_tau_{telecom, airline, retail}](./src/inspect_swallow/j_tau/)
-* [問い合わせ応対] tau2-bench Airline/Retail/Telecom [inspect_swallow/tau2_{airline, retail, telecom}](./src/inspect_swallow/tau2/)
 
 ## ベンチマークを追加する方法
 

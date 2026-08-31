@@ -1,7 +1,7 @@
 # Tau2 Airline: A Customer-support Agent Benchmark
 
 [tau2-bench](https://arxiv.org/abs/2506.07982) is a benchmark for evaluating conversational agents in realistic customer-service environments.
-This evaluation ports the Airline domain of [tau2-bench](https://github.com/sierra-research/tau2-bench) `v1.0.1`, using the [Inspect Evals implementation of tau2-bench](https://ukgovernmentbeis.github.io/inspect_evals/evals/tau2/index.html) as the reference for the agent loop and the scorers.
+This evaluation ports the Airline domain of [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) `v1.0.1`, using the [Inspect Evals implementation of tau2-bench](https://ukgovernmentbeis.github.io/inspect_evals/evals/tau2/index.html) as the reference for the agent loop and the scorers.
 
 The benchmark contains 50 tasks from the `base` split.
 Each task simulates a conversation between an airline customer and a customer-support agent, and evaluates whether the reservation database reached the expected state and whether the required information was communicated to the user.
@@ -28,6 +28,8 @@ See [references/tau2_bench_known_defects.md](../../../../references/tau2_bench_k
 
 ## Evaluation Report
 
+### Results
+
 Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), 1 epoch, a message limit of 200, and `--score-on-error`. Every run completed all 50 samples with no sample errors and no run hitting the message limit.
 
 | Model | Reasoning | Pass@1 % |
@@ -35,15 +37,29 @@ Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna
 | `openai/gpt-5.5` | medium | 84.0 |
 | `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 62.0 |
 | `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 74.0 |
-| `openrouter/gemma-4-31b-it` (Venice, bf16) | medium | 62.0 |
+| `openrouter/gemma-4-31b-it` (Venice) | medium | 62.0 |
 | `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 82.0 |
+
+### Ablation: version 4-A against `inspect_evals/tau2` version 3-A
+
+Both versions were measured with the same model and task configurations. Only implementation and resources (instructions, ground truth, etc.) differ.
+
+| Model | 3-A | 4-A | Δ (pt) |
+|---|---|---|---|
+| `openai/gpt-5.5` | 66.0 | 84.0 | +18.0 |
+| `openrouter/openai/gpt-oss-20b` | 62.0 | 62.0 | 0.0 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` | 56.0 | 74.0 | +18.0 |
+| `openrouter/gemma-4-31b-it` | 52.0 | 62.0 | +10.0 |
+| `openrouter/qwen/qwen3.5-27b` | 68.0 | 82.0 | +14.0 |
+
+Every model except gpt-oss-20b gains ten points or more. We attribute most of the gain in 4-A to [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) v1.0.1 fixing tasks that were unsolvable in 3-A, which raises the achievable score. The error-handling changes should barely move the score. They change the handling of two failures: an inference failure is now recorded as an error rather than being scored, while a malformed tool call is returned to the model.
 
 ## Changelog
 
 ### [4-A] - 2026-08-25
 
-* Ported the Airline domain of tau2-bench v1.0.1 (commit `fc0055d`).
+* Ported the Airline domain of [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) v1.0.1 (commit `fc0055d`).
 * Scoring follows the `reward_basis` declared in the data instead of a per-domain hard-coded set of scorers.
 * A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.
-* Return a validation error message from the reservation tools instead of raising, so that a malformed `flights`, `passengers`, or `payment_methods` entry is reported to the model instead of ending the sample.
+* Return a validation error message from the reservation tools instead of raising errors, so that a malformed argument no longer ends the conversation.
 * Dropped the user-simulator loop's `temperature=0.0` override.
