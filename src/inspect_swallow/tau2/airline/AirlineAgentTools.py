@@ -1,5 +1,6 @@
 """Toolkit for the airline reservation system. Closely adapted from https://github.com/sierra-research/tau2-bench/blob/main/src/tau2/domains/airline/tools.py"""
 
+import datetime as dt
 import json
 from copy import deepcopy
 from typing import Any, TypeVar, cast
@@ -123,6 +124,20 @@ class AirlineAgentTools(StoreModel):
         """Get the current datetime."""
         return "2024-05-15T15:00:00"
 
+    def _validate_date_format(self, date: str) -> None:
+        """Check that a date given as a tool argument is in the 'YYYY-MM-DD' format."""
+        try:
+            dt.date.fromisoformat(date)
+        except Exception as error:
+            raise ToolError(
+                f"Date {date} is not in the format 'YYYY-MM-DD'"
+            ) from error
+
+    def _next_date(self, date: str) -> str:
+        """Get the day after the given date."""
+        self._validate_date_format(date)
+        return (dt.date.fromisoformat(date) + dt.timedelta(days=1)).isoformat()
+
     def _search_direct_flight(
         self,
         date: str,
@@ -138,6 +153,7 @@ class AirlineAgentTools(StoreModel):
             destination: The destination city airport in three letters, such as 'LAX'.
             leave_after: The time to leave after the flight, such as '15:00:00'.
         """
+        self._validate_date_format(date)
         results: list[DirectFlight] = []
         for flight in self.db.flights.values():
             check = (
@@ -392,7 +408,7 @@ class AirlineAgentTools(StoreModel):
         ):
             result1.date = date
             date2 = (
-                f"2024-05-{int(date[-2:]) + 1}"
+                self._next_date(date)
                 if "+1" in result1.scheduled_arrival_time_est
                 else date
             )

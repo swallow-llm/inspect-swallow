@@ -47,12 +47,12 @@
   関心は voice と leaderboard のトラック分割に移っている。加えて airline の採点を直すと公開済み
   leaderboard の全スコアが無効になるため、組織的な動機が無い。新リリースは採用を判断するイベントとして扱う
 - **先行実装の扱い**: 見落としを避けるため流用せず、全破棄して `inspect_evals/tau2` の複製からやり直す。
-  入れる変更は下記チェックリストの10件がすべてで、それ以外は複製のままにする。
+  入れる変更は下記チェックリストの11件がすべてで、それ以外は複製のままにする。
 
 ## 変更チェックリスト
 
 複製後に入れる変更の全量。各項目に、入ったことを機械的に確認する手段を持たせる。
-10件すべてが red → green になることを確認してから Phase 6 に進む。
+11件すべてが red → green になることを確認してから Phase 6 に進む。
 
 | # | 対象 | 内容 | 反映確認 |
 | --- | --- | --- | --- |
@@ -66,6 +66,7 @@
 | 8 | `retail/RetailAgentTools.py` | `modify_pending_order_items` の変更ループ内で `variant` を取り直す。上流は検証ループの値が残り、全 item が最後の1件の price / options になる | `test_modify_pending_order_items_keeps_each_variant()` — retail 20・21・36・37・100 で item ごとに正しい価格と仕様が入ること |
 | 9 | `common/agents.py` + `common/scorer.py` + `{airline,retail,telecom}/scorer.py` | ループの `try/except` を削除して例外をサンプルに到達させ、`ErrorEvent` が記録されたサンプルは scorer が採点を辞退する（`status=error` / score なし）。`message_limit` などの制限は `SampleLimitEvent` として記録されるので従来どおり採点する | `test_every_error_reaches_the_sample()` / `test_api_error_is_recorded_without_a_score()` / `test_other_error_is_recorded_without_a_score()` / `test_message_limit_is_scored()` / `test_limit_error_from_the_model_is_scored()` |
 | 10 | `airline/AirlineAgentTools.py` | `flights` / `passengers` / `payment_methods` を pydantic に変換する5箇所を `_parse_tool_args` に差し替え、`ValidationError` を `ToolError` にしてモデルに返す。宣言型が `list[Model \| dict[str, Any]]` なので inspect_ai の引数検証は中身の足りない dict を通し、上流は例外をすべてモデルに返して継続する（`environment.py` の `get_response`） | `test_malformed_tool_args_raise_tool_error()` / `test_well_formed_tool_args_are_still_parsed()` |
+| 11 | `airline/AirlineAgentTools.py` | `_search_direct_flight` の先頭で `date` が 'YYYY-MM-DD' 形式であることを検証し、`search_onestop_flight` の翌日計算 `f"2024-05-{int(date[-2:]) + 1}"` を `date` 演算に置き換える。上流は形式外の日付で `ValueError` をツールの外に出し、月と年もまたげない | `test_malformed_date_raises_tool_error()` / `test_well_formed_date_still_returns_flights()` / `test_next_date_is_zero_padded_and_rolls_over()` |
 
 **このリスト以外は inspect_evals の複製のままにする。**
 

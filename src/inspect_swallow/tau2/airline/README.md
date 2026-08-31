@@ -62,4 +62,5 @@ Every model except gpt-oss-20b gains ten points or more. We attribute most of th
 * Scoring follows the `reward_basis` declared in the data instead of a per-domain hard-coded set of scorers.
 * A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.
 * Return a validation error message from the reservation tools instead of raising errors, so that a malformed argument no longer ends the conversation.
+* Validated the search date and computed the next day as a date.
 * Dropped the user-simulator loop's `temperature=0.0` override.
