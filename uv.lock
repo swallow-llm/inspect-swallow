@@ -1356,7 +1356,7 @@ dev = [
 requires-dist = [
     { name = "backoff" },
     { name = "daytona" },
-    { name = "harbor" },
+    { name = "harbor", specifier = ">=0.20,<0.23" },
     { name = "inspect-ai", specifier = ">=0.3.245" },
     { name = "inspect-sandboxes", specifier = ">=0.4.1" },
     { name = "openai", specifier = ">=2.45.0" },
