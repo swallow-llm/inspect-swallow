@@ -3,6 +3,7 @@ description: An Inspect-native Japanese airline customer-support benchmark deriv
 arxiv: https://arxiv.org/abs/2506.07982
 group: Assistants
 contributors:
+  - yano0
   - s-mizuki-nlp
 version: "1-A"
 tasks:

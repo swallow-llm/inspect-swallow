@@ -37,7 +37,7 @@ Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna
 | Model | Reasoning | Pass@1 % |
 |---|---|---|
 | `openrouter/gemma-4-31b-it` (bf16) | medium | 78.1 |
-| `openrouter/openai/gpt-oss-20b` (Amazon Bedrock) | high | 58.8 |
+| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 57.9 |
 | `openai/gpt-5.5` | medium | 83.3 |
 
 ## Changelog
@@ -45,3 +45,4 @@ Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna
 ### [1-A] - 2026-08-19
 
 * Ported the Retail domain of J-tau v0.2.0 (commit `567ab58f`).
+* A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.

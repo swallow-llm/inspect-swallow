@@ -15,6 +15,7 @@ from inspect_swallow.j_tau.common.metadata import Tau2MetaData
 from inspect_swallow.j_tau.common.scorer import (
     complete_if_all_complete,
     evaluate_required_actions,
+    refuse_if_sample_errored,
 )
 from inspect_swallow.j_tau.telecom.environment import (
     TelecomEnvironmentConfig,
@@ -65,10 +66,16 @@ def env_assertions(
 
 @scorer(metrics=[accuracy(), stderr()])
 def telecom_scorer() -> Scorer:
-    return multi_scorer(
+    graded = multi_scorer(
         scorers=[
             evaluate_required_actions(check_reward_basis=True),
             env_assertions(),
         ],
         reducer=complete_if_all_complete,
     )
+
+    async def score(state: TaskState, target: Target) -> Score:
+        refuse_if_sample_errored()
+        return await graded(state, target)
+
+    return score

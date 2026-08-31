@@ -26,7 +26,7 @@ Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna
 | Model | Reasoning | Pass@1 % |
 |---|---|---|
 | `openrouter/gemma-4-31b-it` (bf16) | medium | 80.0 |
-| `openrouter/openai/gpt-oss-20b` (Amazon Bedrock) | high | 50.0 |
+| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 48.0 |
 | `openai/gpt-5.5` | medium | 90.0 |
 
 ## Changelog
@@ -34,3 +34,5 @@ Results of version 1-A. All runs used the `user` model role `openai/gpt-5.6-luna
 ### [1-A] - 2026-08-19
 
 * Ported the Airline domain of J-tau v0.2.0 (commit `567ab58f`).
+* A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.
+* Return a validation error message from the reservation tools instead of raising, so that a malformed `flights`, `passengers`, or `payment_methods` entry is reported to the model instead of ending the sample.

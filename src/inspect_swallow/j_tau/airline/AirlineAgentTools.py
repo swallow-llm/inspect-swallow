@@ -1,12 +1,13 @@
 """Toolkit for the airline reservation system. Closely adapted from https://github.com/sierra-research/tau2-bench/blob/main/src/tau2/domains/airline/tools.py"""
 
+import datetime as dt
 import json
 from copy import deepcopy
-from typing import Any, cast
+from typing import Any, TypeVar, cast
 
 from inspect_ai.tool import ToolError
 from inspect_ai.util import StoreModel, store_as
-from pydantic import Field
+from pydantic import BaseModel, Field, ValidationError
 
 from inspect_swallow.j_tau.airline.data_model import (
     AirportCode,
@@ -28,6 +29,18 @@ from inspect_swallow.j_tau.airline.data_model import (
     User,
 )
 from inspect_swallow.j_tau.utils import TAU2_DATA_DIR
+
+ToolArgModel = TypeVar("ToolArgModel", bound=BaseModel)
+
+
+def _parse_tool_args(
+    model: type[ToolArgModel], values: list[Any]
+) -> list[ToolArgModel]:
+    """Build the model from tool arguments, reporting a malformed one to the caller."""
+    try:
+        return [model(**value) for value in values]
+    except ValidationError as error:
+        raise ToolError(str(error)) from error
 
 
 class AirlineAgentTools(StoreModel):
@@ -111,6 +124,18 @@ class AirlineAgentTools(StoreModel):
         """Get the current datetime."""
         return "2024-05-15T15:00:00"
 
+    def _validate_date_format(self, date: str) -> None:
+        """Check that a date given as a tool argument is in the 'YYYY-MM-DD' format."""
+        try:
+            dt.date.fromisoformat(date)
+        except Exception as error:
+            raise ToolError(f"日付 {date} は 'YYYY-MM-DD' 形式ではありません") from error
+
+    def _next_date(self, date: str) -> str:
+        """Get the day after the given date."""
+        self._validate_date_format(date)
+        return (dt.date.fromisoformat(date) + dt.timedelta(days=1)).isoformat()
+
     def _search_direct_flight(
         self,
         date: str,
@@ -126,6 +151,7 @@ class AirlineAgentTools(StoreModel):
             destination: The destination city airport in three letters, such as 'LAX'.
             leave_after: The time to leave after the flight, such as '15:00:00'.
         """
+        self._validate_date_format(date)
         results: list[DirectFlight] = []
         for flight in self.db.flights.values():
             check = (
@@ -210,14 +236,11 @@ class AirlineAgentTools(StoreModel):
     ) -> str:
         """Book a reservation."""
         if all(isinstance(flight, dict) for flight in flights):
-            flights = [FlightInfo(**flight) for flight in flights]  # type: ignore
+            flights = _parse_tool_args(FlightInfo, flights)  # type: ignore
         if all(isinstance(passenger, dict) for passenger in passengers):
-            passengers = [Passenger(**passenger) for passenger in passengers]  # type: ignore
+            passengers = _parse_tool_args(Passenger, passengers)  # type: ignore
         if all(isinstance(payment_method, dict) for payment_method in payment_methods):
-            payment_methods = [
-                Payment(**payment_method)  # type: ignore
-                for payment_method in payment_methods  # type: ignore
-            ]
+            payment_methods = _parse_tool_args(Payment, payment_methods)  # type: ignore
         user = self._get_user(user_id)
         reservation_id = self._get_new_reservation_id()
 
@@ -386,7 +409,7 @@ class AirlineAgentTools(StoreModel):
         ):
             result1.date = date
             date2 = (
-                f"2024-05-{int(date[-2:]) + 1}"
+                self._next_date(date)
                 if "+1" in result1.scheduled_arrival_time_jst
                 else date
             )
@@ -448,7 +471,7 @@ class AirlineAgentTools(StoreModel):
     ) -> str:
         """Update the flight information of a reservation."""
         if all(isinstance(flight, dict) for flight in flights):
-            flights = [FlightInfo(**flight) for flight in flights]  # type: ignore
+            flights = _parse_tool_args(FlightInfo, flights)  # type: ignore
         reservation = self._get_reservation(reservation_id)
         user = self._get_user(reservation.user_id)
         total_price = 0
@@ -514,7 +537,7 @@ class AirlineAgentTools(StoreModel):
     ) -> str:
         """Update the passenger information of a reservation."""
         if all(isinstance(passenger, dict) for passenger in passengers):
-            passengers = [Passenger(**passenger) for passenger in passengers]  # type: ignore
+            passengers = _parse_tool_args(Passenger, passengers)  # type: ignore
         reservation = self._get_reservation(reservation_id)
         if len(passengers) != len(reservation.passengers):
             raise ToolError("Number of passengers does not match")

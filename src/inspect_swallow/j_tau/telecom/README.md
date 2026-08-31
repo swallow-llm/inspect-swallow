@@ -55,6 +55,7 @@ As the table shows, gpt-oss-20b varies by up to ten points from the choice of us
 * Re-synced the task resources with J-tau v0.2.0 (commit `567ab58f`).
 * Resolve a device app by its `app_name` as well as by its key in `app_statuses`, and report the `app_name` in the tool responses. The keys are English (`messaging`, `browser`) while the names are Japanese (`メッセージ`, `ブラウザ`), so a user simulator asking in Japanese was previously told the app was not installed.
 * Serialize tool responses without escaping non-ASCII characters. Every sample previously received Japanese as `\uXXXX` escapes in tool output.
+* A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.
 
 ### [2-B] - 2026-08-03
 
