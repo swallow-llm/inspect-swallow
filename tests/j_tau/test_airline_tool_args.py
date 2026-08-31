@@ -4,7 +4,12 @@
 宣言されているため inspect_ai の引数検証を通り抜け、本体の変換で pydantic の
 ValidationError が発生していた。上流 tau2 はツール呼び出しの例外をすべてモデルに
 返して会話を継続する（`_vendor/tau2-bench/src/tau2/environment/environment.py`）。
+
+便の検索が受け取る `date` も同様で、上流の翌日計算 `f"2024-05-{int(date[-2:]) + 1}"` は
+'YYYY-MM-DD' 形式でない引数で ValueError を送出していた。
 """
+
+import json
 
 import pytest
 from inspect_ai.tool import ToolError
@@ -83,3 +88,35 @@ def test_well_formed_tool_args_are_still_parsed() -> None:
     assert "validation error" not in message
     assert VALID_FLIGHT["flight_number"] in message
     assert VALID_FLIGHT["date"] in message
+
+
+@pytest.mark.parametrize(
+    "date", ["2024/05/20", "5月20日", "2024-05-99", "来週の月曜日", ""]
+)
+def test_malformed_date_raises_tool_error(date: str) -> None:
+    """'YYYY-MM-DD' 形式でない日付が、便の検索を通る両方のツールで ToolError になること。"""
+    tools = _airline_tools(f"test_date_{date}")
+    for search in (tools.search_direct_flight, tools.search_onestop_flight):
+        with pytest.raises(ToolError):
+            search("HND", "ITM", date)
+
+
+def test_well_formed_date_still_returns_flights() -> None:
+    """正しい形式の日付では検索が成功すること。"""
+    tools = _airline_tools("test_date_valid")
+    assert json.loads(tools.search_direct_flight("HND", "ITM", "2024-05-20"))
+    assert json.loads(tools.search_onestop_flight("CTS", "ITM", "2024-05-20"))
+
+
+@pytest.mark.parametrize(
+    ("date", "expected"),
+    [
+        ("2024-05-08", "2024-05-09"),
+        ("2024-05-31", "2024-06-01"),
+        ("2024-12-31", "2025-01-01"),
+    ],
+)
+def test_next_date_is_zero_padded_and_rolls_over(date: str, expected: str) -> None:
+    """翌日の日付がゼロ埋めされ、月と年をまたぐこと。"""
+    tools = _airline_tools("test_next_date")
+    assert tools._next_date(date) == expected
