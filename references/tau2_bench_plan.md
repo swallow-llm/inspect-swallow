@@ -59,7 +59,7 @@
 | 1 | `common/agents.py` | `except LimitExceededError: raise` を `except Exception` の前に置く（#9 で `try/except` ごと削除。制限がサンプルを終了させる挙動は維持） | `test_limit_exceeded_propagates()` |
 | 2 | `common/agents.py` | `GenerateConfig(temperature=0.0)` の強制を外す | `test_no_temperature_override()` |
 | 3 | `telecom/TelecomUserTools.py` | `set_apn_settings` の `ValidationError` 捕捉 | `test_set_apn_settings_rejects_invalid_input()` |
-| 4 | `common/scorer.py` | `nl_assertions_judge` を実装。プロンプトは v1.0.1 の `src/tau2/evaluator/evaluator_nl_assertions.py` の逐語 | `test_judge_prompt_matches_upstream()` / `test_nl_assertions_gate()` / `test_all_expectations_met()` |
+| 4 | `common/scorer.py` | `nl_assertions_judge` を実装。プロンプトは v1.0.1 の `src/tau2/evaluator/evaluator_nl_assertions.py` の逐語 | `test_nl_assertions_gate()` / `test_all_expectations_met()` / `test_judge_template_survives_formatting()` |
 | 5 | `common/scorer.py` | `get_expected_db` のストア隔離（`copy_context()` + `init_subtask_store(Store())`） | `test_expected_db_does_not_touch_the_sample_store()` / `test_expected_db_isolation_preserves_every_hash()` |
 | 6 | `retail/RetailAgentTools.py` + `retail/tools.py` | v1.0.1 の `_get_item` / `get_item_details` を逐語で追加（`src/tau2/domains/retail/tools.py:77` と `:365`） | `test_retail_has_16_tools()` / `test_get_item_details_returns_every_variant()` |
 | 7 | `{airline,retail,telecom}/scorer.py` | `reward_basis` 駆動 | `test_scorers_follow_reward_basis()` / `test_reward_basis_distribution()` |
@@ -168,16 +168,12 @@ telecom のみ `telecom_initializer()` を solver の先頭に置く。
 
 ## テスト
 
-`tests/tau2/`。`_vendor` が無い環境ではスキップする。
+`tests/tau2/`。`src/inspect_swallow/tau2` だけで走るものに限る。
+`_vendor` を読んで上流と照合するテストは、`_vendor` が git 管理外で他の環境では走らないため置かない。
 
-**出所の保証（上流一致の機械的証明）**
+**出所の保証**
 
-- `test_data_matches_upstream()` — 同梱データの全ファイルが `v1.0.1` とロード後に等価
-- `test_tool_docstrings_match_upstream()` — エージェントに見える docstring が上流の `@is_tool` メソッドの docstring と一致。旧実装の説明文が混入したら落ちる
-- `test_tool_names_match_upstream()` — 各ドメインのツール集合が上流と一致（`think` を除く）
-- `test_task_signature_matches_upstream()` — 3タスクの引数が inspect_evals と一致。J-tau 固有の引数が混入したら落ちる
-- `test_no_stale_references()` — `references/` を除くリポジトリ全体に `tau2_verified` / `amazon-agi` /
-  `tau2-bench-verified` が出現しない（本書自身が禁止語を含むため除外する）
+- `test_module_paths_are_rewritten()` — 複製元の `inspect_evals.tau2` への import が残っていない
 - `test_gold_replay_exception_count()` — 全問の gold 再生で出る例外が `ToolError` 18件ちょうど。
   `get_expected_db` の except を広げると数が変わって落ちる
 
@@ -199,7 +195,7 @@ telecom のみ `telecom_initializer()` を solver の先頭に置く。
 
 - `test_reward_basis_distribution()` — airline 50問 `[DB, COMMUNICATE]`、retail 112+2、telecom 2253+32（#7）
 - `test_scorers_follow_reward_basis()` — `reward_basis` に含まれない採点器がモデルを呼ばずに CORRECT を返す（#7）
-- `test_nl_assertions_gate()` / `test_all_expectations_met()` / `test_judge_prompt_matches_upstream()` — #4
+- `test_nl_assertions_gate()` / `test_all_expectations_met()` / `test_judge_template_survives_formatting()` — #4
 
 **データ整合性**
 

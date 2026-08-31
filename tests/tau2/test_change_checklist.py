@@ -5,6 +5,7 @@
 
 import ast
 import asyncio
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,7 @@ from inspect_swallow.tau2.retail.RetailAgentTools import RetailAgentTools
 from inspect_swallow.tau2.retail.tools import all_retail_tools, get_retail_tools
 from inspect_swallow.tau2.telecom.TelecomUserTools import TelecomUserTools
 
+REPO_ROOT = Path(__file__).parents[2]
 AGENTS_SOURCE = Path(common_agents.__file__)
 MULTI_ITEM_MODIFY_TASKS = ["20", "21", "36", "37", "100"]
 
@@ -242,3 +244,17 @@ def _replay_modify(
         item.item_id: (item.price, item.options)
         for item in tools.db.orders[order_id].items
     }
+
+
+def test_module_paths_are_rewritten() -> None:
+    """複製元の `inspect_evals.tau2` への import が残っていないこと。"""
+    command = ["git", "grep", "-l", "-F", "inspect_evals.tau2"]
+    result = subprocess.run(
+        [*command, "--", "src/inspect_swallow/tau2"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    hits = result.stdout.split()
+    assert hits == [], f"unrewritten imports in: {hits}"

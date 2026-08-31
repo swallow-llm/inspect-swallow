@@ -2,10 +2,9 @@
 
 `flights` / `passengers` / `payment_methods` は `list[Model | dict[str, Any]]` と
 宣言されているため inspect_ai の引数検証を通り抜け、本体の変換で pydantic の
-ValidationError が発生していた。上流 tau2 はツール呼び出しの例外をすべてモデルに
-返して会話を継続する（`_vendor/tau2-bench/src/tau2/environment/environment.py`）。
+ValidationError が発生していた。
 
-便の検索が受け取る `date` も同様で、上流の翌日計算 `f"2024-05-{int(date[-2:]) + 1}"` は
+便の検索が受け取る `date` も同様で、翌日計算 `f"2024-05-{int(date[-2:]) + 1}"` は
 'YYYY-MM-DD' 形式でない引数で ValueError を送出していた。
 """
 

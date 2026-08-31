@@ -1,18 +1,13 @@
 """採点構成のテスト。
 
 `reward_basis` に含まれない採点器がモデルを呼ばずに CORRECT を返すこと、および
-judge のプロンプトが上流 v1.0.1 の逐語であることを確認する。
+judge のプロンプトとスキーマが崩れていないことを確認する。
 """
 
 import asyncio
 from typing import Any, Callable
 
 import pytest
-from _upstream import (
-    UPSTREAM_EVALUATOR,
-    requires_upstream,
-    upstream_string_assignments,
-)
 from inspect_ai.scorer import CORRECT, INCORRECT, Scorer, Target
 from inspect_ai.solver import TaskState
 from pydantic import TypeAdapter
@@ -20,10 +15,7 @@ from pydantic import TypeAdapter
 from inspect_swallow.tau2.airline.dataset import read_dataset as read_airline_dataset
 from inspect_swallow.tau2.common.metadata import Tau2MetaData
 from inspect_swallow.tau2.common.scorer import (
-    NL_ASSERTIONS_CONVERSATION_PROMPT,
-    NL_ASSERTIONS_TASK_PROMPT,
     NL_ASSERTIONS_TEMPLATE,
-    NLAssertionCheck,
     NLAssertionResults,
     all_expectations_met,
     db_match,
@@ -36,11 +28,7 @@ from inspect_swallow.tau2.telecom.dataset import read_dataset as read_telecom_da
 from inspect_swallow.tau2.telecom.scorer import env_assertions
 from inspect_swallow.utils.scorers import _inline_schema_refs
 
-FORMAT_DESCRIPTIONS = {
-    "reasoning": "a short explanation for your classification",
-    "metExpectation": "`true` if the agent satisfies the expected outcomes, `false` otherwise",
-    "expectedOutcome": "repeat the expectation from the input that you are grading",
-}
+JUDGE_FIELDS = {"reasoning", "metExpectation", "expectedOutcome"}
 
 DOMAINS = [
     ("airline", read_airline_dataset, "AirlineAgent"),
@@ -76,24 +64,6 @@ def _samples_by_basis(
     return samples
 
 
-@requires_upstream
-def test_judge_prompt_matches_upstream() -> None:
-    upstream = upstream_string_assignments(
-        UPSTREAM_EVALUATOR / "evaluator_nl_assertions.py", "evaluate_nl_assertions"
-    )
-    task_prompt, _, format_prompt = upstream["system_prompt"].partition(
-        "\n        FORMAT"
-    )
-    assert NL_ASSERTIONS_TASK_PROMPT == task_prompt
-    assert NL_ASSERTIONS_CONVERSATION_PROMPT == upstream["user_prompt"].replace(
-        "{trajectory_str}", "{conversation}"
-    ).replace("{nl_assertions}", "{expected_outcomes}")
-
-    for field, description in FORMAT_DESCRIPTIONS.items():
-        assert f"`{field}`: {description}" in format_prompt
-        assert NLAssertionCheck.model_fields[field].description == description
-
-
 def test_judge_template_survives_formatting() -> None:
     rendered = NL_ASSERTIONS_TEMPLATE.format(
         conversation='tool: {"status": "delivered"}',
@@ -106,7 +76,7 @@ def test_judge_template_survives_formatting() -> None:
 def test_judge_schema_keeps_item_structure() -> None:
     schema = _inline_schema_refs(TypeAdapter(NLAssertionResults).json_schema())
     items = schema["properties"]["results"]["items"]
-    assert set(items["properties"]) == set(FORMAT_DESCRIPTIONS)
+    assert set(items["properties"]) == JUDGE_FIELDS
 
 
 def test_all_expectations_met() -> None:
