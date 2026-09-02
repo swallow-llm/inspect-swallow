@@ -59,7 +59,7 @@ Every model gains, but none by more than five points. The gains are smaller than
 ### [4-A] - 2026-08-25
 
 * Ported the Retail domain of [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) v1.0.1 (commit `fc0055d`).
-* Scoring follows the `reward_basis` declared in the data, and grades natural-language assertions with `nl_assertions_judge`.
+* Scoring follows the `reward_basis` declared in the data, and grades natural-language assertions with `nl_assertions_judge`. This replaces the substring match that `inspect_evals/tau2` used to score what the agent communicated.
 * Restored `get_item_details`, the 16th tool, from upstream; `inspect_evals/tau2` was missing it.
 * Fixed `modify_pending_order_items` applying the last requested variant's price and options to every modified item. The bug is upstream's, and fixing it keeps the gold replay and the agent consistent while removing the dependence on argument order.
 * A sample whose model API calls still fail after `max_retries` is marked as an error and left unscored. A sample truncated by `message_limit` is still scored on the state it reached.
