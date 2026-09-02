@@ -1,11 +1,11 @@
-# tau2-bench バージョン 4-A
+# tau2-bench バージョン 4-A 実装計画
 
 ## 作業方針
 
 * [inspect_evals/tau2](https://github.com/UKGovernmentBEIS/inspect_evals/tree/main/src/inspect_evals/tau2) バージョン 3-Aの実装をベースにとして実装する
 * 設問・ツール・gold・DB・ポリシーなどのリソースは [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) `v1.0.1` から無改変で取得する．これにより，v1.0.0 で実施された"解けない設問" の大幅な修正を享受する
   * 我々の調査では，依然として解けない設問が airline, retail それぞれ約5問みつかっている。これらは `references/tau2_bench_known_defects.md` に記録するに留めて、独自の修正は行わない。  
-* 推論APIでエラーが出たら，採点せずエラーとする = リトライの対象にする
+* 推論APIでエラーが出たら，採点せずエラーとする
 * ツール呼び出しでエラーが生じたら，モデルにエラーを返して対話を継続する仕様を徹底する．あわせて，例外が生じそうな実装の脆弱性を修正する
 * inspect_evals/tau2 の既知のバグを修正する
 
