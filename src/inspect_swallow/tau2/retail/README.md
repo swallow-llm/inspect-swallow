@@ -30,15 +30,15 @@ See [references/tau2_bench_known_defects.md](../../../../references/tau2_bench_k
 
 ### Results
 
-Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), the `grader` model role `openai/gpt-5.4-mini` (reasoning medium), 1 epoch, a message limit of 200, and `--score-on-error`. Every run completed all 114 samples with no sample errors and no run hitting the message limit.
+Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), the `grader` model role `openai/gpt-5.4-mini` (reasoning medium), 3 epochs (avg@3), a message limit of 200, and `--score-on-error`. Every run completed all 114 tasks in every epoch with no sample errors and no sample hitting the message limit.
 
 | Model | Reasoning | Pass@1 % |
 |---|---|---|
-| `openai/gpt-5.5` | medium | 82.5 |
-| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 69.3 |
-| `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 81.6 |
-| `openrouter/gemma-4-31b-it` (Venice) | medium | 78.9 |
-| `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 86.0 |
+| `openai/gpt-5.5` | medium | 87.4 |
+| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 66.1 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 87.1 |
+| `openrouter/gemma-4-31b-it` (Venice) | medium | 76.6 |
+| `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 87.1 |
 
 ### Ablation: version 4-A against `inspect_evals/tau2` version 3-A
 
@@ -46,13 +46,13 @@ Both versions were measured with the same model and task configurations. Only im
 
 | Model | 3-A | 4-A | Δ (pt) |
 |---|---|---|---|
-| `openai/gpt-5.5` | 78.1 | 82.5 | +4.4 |
-| `openrouter/openai/gpt-oss-20b` | 69.3 | 69.3 | 0.0 |
-| `openrouter/nvidia/nemotron-3-super-120b-a12b` | 73.7 | 81.6 | +7.9 |
-| `openrouter/gemma-4-31b-it` | 78.1 | 78.9 | +0.8 |
-| `openrouter/qwen/qwen3.5-27b` | 80.7 | 86.0 | +5.3 |
+| `openai/gpt-5.5` | 83.9 | 87.4 | +3.5 |
+| `openrouter/openai/gpt-oss-20b` | 61.1 | 66.1 | +5.0 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` | 82.2 | 87.1 | +4.9 |
+| `openrouter/gemma-4-31b-it` | 75.4 | 76.6 | +1.2 |
+| `openrouter/qwen/qwen3.5-27b` | 84.8 | 87.1 | +2.3 |
 
-No model loses ground, but none gains more than eight points either. The gains are smaller than in airline because [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) v1.0.1 fixed proportionally fewer unsolvable retail tasks, so the achievable score rises less.
+Every model gains, but none by more than five points. The gains are smaller than in airline because [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) v1.0.1 fixed proportionally fewer unsolvable retail tasks, so the achievable score rises less.
 
 ## Changelog
 

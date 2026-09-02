@@ -25,15 +25,15 @@ No Telecom task is correct before the agent does anything.
 
 ### Results
 
-Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), 1 epoch, a message limit of 200, and `--score-on-error`. Every run completed all 114 samples with no sample errors and no run hitting the message limit.
+Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), 3 epochs (avg@3), a message limit of 200, and `--score-on-error`. Every run completed all 114 tasks in every epoch with no sample errors and no sample hitting the message limit.
 
 | Model | Reasoning | Pass@1 % |
 |---|---|---|
-| `openai/gpt-5.5` | medium | 99.1 |
-| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 61.4 |
-| `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 58.8 |
-| `openrouter/gemma-4-31b-it` (Venice) | medium | 65.8 |
-| `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 99.1 |
+| `openai/gpt-5.5` | medium | 94.7 |
+| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 60.5 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 64.3 |
+| `openrouter/gemma-4-31b-it` (Venice) | medium | 60.5 |
+| `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 97.7 |
 
 ### Ablation: version 4-A against `inspect_evals/tau2` version 3-A
 
@@ -41,13 +41,13 @@ Both versions were measured with the same model and task configurations. Only im
 
 | Model | 3-A | 4-A | Δ (pt) |
 |---|---|---|---|
-| `openai/gpt-5.5` | 95.6 | 99.1 | +3.5 |
-| `openrouter/openai/gpt-oss-20b` | 66.7 | 61.4 | -5.3 |
-| `openrouter/nvidia/nemotron-3-super-120b-a12b` | 63.2 | 58.8 | -4.4 |
-| `openrouter/gemma-4-31b-it` | 50.0 | 65.8 | +15.8 |
-| `openrouter/qwen/qwen3.5-27b` | 97.4 | 99.1 | +1.7 |
+| `openai/gpt-5.5` | 96.5 | 94.7 | -1.8 |
+| `openrouter/openai/gpt-oss-20b` | 59.9 | 60.5 | +0.6 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` | 57.6 | 64.3 | +6.7 |
+| `openrouter/gemma-4-31b-it` | 61.4 | 60.5 | -0.9 |
+| `openrouter/qwen/qwen3.5-27b` | 98.0 | 97.7 | -0.3 |
 
-Three models gain and two lose, so the differences have no consistent sign. Unlike airline and retail, the telecom tasks are identical in both versions, so none of the gap can come from a task fix.
+The telecom tasks are identical in both versions, so this ablation isolates the implementation changes. Four of the five models land within two points of where they started, which is what we expect when the tasks do not change. The 6.7-point gain of nemotron-3-super is unexplained.
 
 ## Changelog
 

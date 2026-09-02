@@ -30,15 +30,15 @@ See [references/tau2_bench_known_defects.md](../../../../references/tau2_bench_k
 
 ### Results
 
-Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), 1 epoch, a message limit of 200, and `--score-on-error`. Every run completed all 50 samples with no sample errors and no run hitting the message limit.
+Results of version 4-A. All runs used the `user` model role `openai/gpt-5.6-luna` (reasoning medium), 3 epochs (avg@3), a message limit of 200, and `--score-on-error`. Every run completed all 50 tasks in every epoch with no sample errors. One gpt-oss-20b sample hit the message limit.
 
 | Model | Reasoning | Pass@1 % |
 |---|---|---|
-| `openai/gpt-5.5` | medium | 84.0 |
-| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 62.0 |
-| `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 74.0 |
-| `openrouter/gemma-4-31b-it` (Venice) | medium | 62.0 |
-| `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 82.0 |
+| `openai/gpt-5.5` | medium | 85.3 |
+| `openrouter/openai/gpt-oss-20b` (CoreWeave) | high | 63.3 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` (DeepInfra) | medium | 77.3 |
+| `openrouter/gemma-4-31b-it` (Venice) | medium | 73.3 |
+| `openrouter/qwen/qwen3.5-27b` (Alibaba) | medium | 83.3 |
 
 ### Ablation: version 4-A against `inspect_evals/tau2` version 3-A
 
@@ -46,13 +46,13 @@ Both versions were measured with the same model and task configurations. Only im
 
 | Model | 3-A | 4-A | Δ (pt) |
 |---|---|---|---|
-| `openai/gpt-5.5` | 66.0 | 84.0 | +18.0 |
-| `openrouter/openai/gpt-oss-20b` | 62.0 | 62.0 | 0.0 |
-| `openrouter/nvidia/nemotron-3-super-120b-a12b` | 56.0 | 74.0 | +18.0 |
-| `openrouter/gemma-4-31b-it` | 52.0 | 62.0 | +10.0 |
-| `openrouter/qwen/qwen3.5-27b` | 68.0 | 82.0 | +14.0 |
+| `openai/gpt-5.5` | 66.0 | 85.3 | +19.3 |
+| `openrouter/openai/gpt-oss-20b` | 52.0 | 63.3 | +11.3 |
+| `openrouter/nvidia/nemotron-3-super-120b-a12b` | 62.7 | 77.3 | +14.6 |
+| `openrouter/gemma-4-31b-it` | 61.3 | 73.3 | +12.0 |
+| `openrouter/qwen/qwen3.5-27b` | 66.0 | 83.3 | +17.3 |
 
-Every model except gpt-oss-20b gains ten points or more. We attribute most of the gain in 4-A to [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) v1.0.1 fixing tasks that were unsolvable in 3-A, which raises the achievable score. The error-handling changes should barely move the score. They change the handling of two failures: an inference failure is now recorded as an error rather than being scored, while a malformed tool call is returned to the model.
+Every model gains more than ten points. We attribute most of the gain in 4-A to [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) v1.0.1 fixing tasks that were unsolvable in 3-A, which raises the achievable score. The error-handling changes should barely move the score. They change the handling of two failures: an inference failure is now recorded as an error rather than being scored, while a malformed tool call is returned to the model.
 
 ## Changelog
 
