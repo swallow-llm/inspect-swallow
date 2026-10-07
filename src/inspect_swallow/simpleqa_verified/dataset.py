@@ -20,6 +20,7 @@ def simpleqa_verified_dataset() -> Dataset:
         eval_name="simpleqa_verified",
         cache_tag="simpleqa_verified",
         sample_fields=FieldSpec(
+            id="original_index",
             input="problem",
             target="answer",
             metadata=[
