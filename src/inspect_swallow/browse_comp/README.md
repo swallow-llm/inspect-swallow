@@ -16,6 +16,7 @@ We extended / enhanced BrowseComp implementation as follows:
 * Added GenerateConfig support for the scorer model (e.g., `reasoning_effort`).
 * Adjusted scorer prompt to focus on semantic equivalence rather than exact match.
 * Added `CompactionEdit` to the browsing agent to prevent context overflow on long research tasks.
+* Added experimental `accept_plain_text_answer` option for models that answer in plain text instead of calling `submit()`.
 * Improved API error handling: network errors and HTTP errors from Tavily APIs are caught and returned as tool errors rather than crashing the sample.
 
 ## Target Models
@@ -76,6 +77,7 @@ You can fully control the web surfing tools.
 | `sandbox` | `str \| tuple \| None` | auto | Sandbox environment; auto-set to Docker when `web_browser` is enabled |
 | `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
 | `browsing_providers` | `dict \| None` | `{"tavily": {"format": "text", "extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
+| `accept_plain_text_answer` | `bool` | `False` | Experimental: Also end the browsing agent when the model replies with a plain-text final answer (`Exact Answer: ...`) instead of calling `submit()` |
 
 ### search_providers
 
@@ -208,6 +210,10 @@ Even so, the scores are substantially higher with our implementation. We do not 
 * Retrieval failures: upstream browses with the built-in [`web_browser()`](https://inspect.aisi.org.uk/tools-standard.html#sec-web-browser) tool, which is often blocked by websites and cannot read PDFs. Ours uses the Tavily Extract API, which is more robust in these respects.
 
 ## Changelog
+
+### [3-C] - 2026-10-19
+
+- Added `accept_plain_text_answer` option.
 
 ### [3-B] - 2026-06-29
 

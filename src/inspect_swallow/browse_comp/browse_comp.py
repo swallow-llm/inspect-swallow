@@ -13,7 +13,7 @@ from typing import Any, cast
 import numpy as np
 from inspect_ai import Task, task
 from inspect_ai import model as inspect_model
-from inspect_ai.agent import react, run
+from inspect_ai.agent import AgentState, react, run
 from inspect_ai.model import GenerateConfig, CompactionEdit
 from inspect_ai.scorer import (
     CORRECT,
@@ -73,6 +73,7 @@ def browse_comp(
     sandbox: SandboxEnvironmentType | None = _SANDBOX_UNSET,  # type: ignore[assignment]
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
+    accept_plain_text_answer: bool = False,
 ) -> Task:
     scorer_model, scorer_config = _resolve_scorer_model(scorer_model)
 
@@ -80,6 +81,7 @@ def browse_comp(
         _solver = browsing_solver(
             search_providers=search_providers,
             browsing_providers=browsing_providers,
+            accept_plain_text_answer=accept_plain_text_answer,
         )
     else:
         _solver = basic_solver()
@@ -134,11 +136,14 @@ DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {"tavily": {"extract_depth": "ad
 def browsing_solver(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
+    accept_plain_text_answer: bool = False,
 ) -> Solver:
     """Web-browsing agent for browse_comp.
 
     Uses tavily_extract to fetch page content and web_search to discover relevant pages (title, snippet, and URL).
     Optionally enables web_browser tools for interactive pages (requires Docker sandbox).
+    If accept_plain_text_answer is True (experimental), the agent also terminates when the model replies with
+    a final answer ("Exact Answer: ...") as plain text instead of calling submit().
     """
     _search_providers = search_providers if search_providers is not None else DEFAULT_SEARCH_PROVIDERS
     _bp = browsing_providers if browsing_providers is not None else DEFAULT_BROWSING_PROVIDERS
@@ -180,7 +185,8 @@ def browsing_solver(
         {chr(10).join(instructions)}
         Note that all the questions have a valid answer, but will likely require browsing the web."""),
         tools=tools,
-        compaction=CompactionEdit(threshold=0.9, keep_thinking_turns=1, keep_tool_uses=5, keep_tool_inputs=True)
+        compaction=CompactionEdit(threshold=0.9, keep_thinking_turns=1, keep_tool_uses=5, keep_tool_inputs=True),
+        on_continue=_stop_on_plain_text_answer if accept_plain_text_answer else None,
     )
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -194,6 +200,17 @@ def browsing_solver(
         return state
 
     return solve
+
+
+async def _stop_on_plain_text_answer(state: AgentState) -> bool:
+    """Experimental: terminate the agent loop when the model answers in plain text (e.g., "Exact Answer: ...") instead of calling submit().
+
+    Some models are trained to reply with the final answer as a plain assistant message.
+    """
+    message = state.output.message
+    if not message.tool_calls and "Exact Answer:" in message.text:
+        return False
+    return True
 
 
 @solver
