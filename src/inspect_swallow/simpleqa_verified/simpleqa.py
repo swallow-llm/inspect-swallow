@@ -7,6 +7,7 @@ from inspect_ai.model import CompactionEdit
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 
+from inspect_swallow.browse_comp.browse_comp import stop_on_plain_text_answer
 from inspect_swallow.browse_comp.prompts import QUERY_TEMPLATE
 from inspect_swallow.simpleqa_verified.dataset import simpleqa_verified_dataset
 from inspect_swallow.simpleqa_verified.grader_templates import (
@@ -56,6 +57,7 @@ def simpleqa_verified(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
+    accept_plain_text_answer: bool = False,
 ) -> Task:
     """
     Inspect implementation for the SimpleQA Verified benchmark.
@@ -86,12 +88,23 @@ def simpleqa_verified(
             web_browser is not supported by this task.
         with_answer_format: Append the response-format task instruction to the
             user prompt. Enabled by default.
+        accept_plain_text_answer: Experimental: also end the web research
+            agent when the model replies with a plain-text final answer
+            ("Exact Answer: ...") instead of calling submit(). Requires
+            with_browsing and with_answer_format.
     """
+    if accept_plain_text_answer and not (with_browsing and with_answer_format):
+        raise ValueError(
+            "accept_plain_text_answer requires with_browsing=true and "
+            "with_answer_format=true."
+        )
+
     task_solver = (
         browsing_solver(
             search_providers=search_providers,
             browsing_providers=browsing_providers,
             with_answer_format=with_answer_format,
+            accept_plain_text_answer=accept_plain_text_answer,
         )
         if with_browsing
         else default_solver(with_answer_format=with_answer_format)
@@ -154,6 +167,7 @@ def browsing_solver(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
+    accept_plain_text_answer: bool = False,
 ) -> Solver:
     """Answer SimpleQA Verified questions with Tavily web research tools."""
     _search_providers = (
@@ -202,6 +216,7 @@ def browsing_solver(
             keep_tool_uses=5,
             keep_tool_inputs=True,
         ),
+        on_continue=stop_on_plain_text_answer if accept_plain_text_answer else None,
     )
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:

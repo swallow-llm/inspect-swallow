@@ -186,7 +186,7 @@ def browsing_solver(
         Note that all the questions have a valid answer, but will likely require browsing the web."""),
         tools=tools,
         compaction=CompactionEdit(threshold=0.9, keep_thinking_turns=1, keep_tool_uses=5, keep_tool_inputs=True),
-        on_continue=_stop_on_plain_text_answer if accept_plain_text_answer else None,
+        on_continue=stop_on_plain_text_answer if accept_plain_text_answer else None,
     )
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -202,7 +202,7 @@ def browsing_solver(
     return solve
 
 
-async def _stop_on_plain_text_answer(state: AgentState) -> bool:
+async def stop_on_plain_text_answer(state: AgentState) -> bool:
     """Experimental: terminate the agent loop when the model answers in plain text (e.g., "Exact Answer: ...") instead of calling submit().
 
     Some models are trained to reply with the final answer as a plain assistant message.
