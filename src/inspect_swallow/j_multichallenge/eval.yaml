@@ -1,0 +1,25 @@
+title: "J-MultiChallenge"
+description: |-
+  A Japanese multi-turn conversation benchmark testing instruction retention, inference memory, reliable version editing, and self-coherence.
+  Construction and evaluation details: https://www.sbintuitions.co.jp/blog/entry/2026/09/28/110000
+arxiv: https://arxiv.org/abs/2501.17399
+group: Assistants
+contributors:
+  - Masatoshi Kurihara
+  - s-mizuki-nlp
+version: "1-A"
+tasks:
+  - name: j_multichallenge
+    dataset_samples: 273
+tags:
+  - Multi-turn
+  - LLM-as-a-judge
+metadata:
+  requires_internet: false
+  sandbox: []
+
+external_assets:
+  - type: huggingface
+    source: sbintuitions/J-MultiChallenge
+    fetch_method: packaged local JSONL
+    state: vendored
