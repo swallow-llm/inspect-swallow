@@ -47,7 +47,7 @@ def tavily_extract(options: TavilyExtractOptions | dict | None = None) -> Tool:
     if isinstance(options, dict):
         options = TavilyExtractOptions.model_validate(options)
     api_options = (options or TavilyExtractOptions()).model_dump(exclude_none=True)
-    blocked_domains = [d.lower() for d in api_options.pop("blocked_domains", [])]
+    blocked_domains = [d.lower().rstrip(".") for d in api_options.pop("blocked_domains", [])]
 
     async def execute(url: str) -> ToolResult:
         """Fetch and extract the full content of a web page.

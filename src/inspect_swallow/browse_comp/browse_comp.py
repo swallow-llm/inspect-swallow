@@ -166,6 +166,8 @@ def browsing_solver(
     _search_providers = search_providers if search_providers is not None else DEFAULT_SEARCH_PROVIDERS
     _bp = browsing_providers if browsing_providers is not None else DEFAULT_BROWSING_PROVIDERS
 
+    if isinstance(exclude_leak_domains, str):
+        exclude_leak_domains = [exclude_leak_domains]
     leak_domains = DEFAULT_LEAK_DOMAINS if exclude_leak_domains is True else (exclude_leak_domains or [])
     if leak_domains:
         normalized = _normalize_config(_search_providers)

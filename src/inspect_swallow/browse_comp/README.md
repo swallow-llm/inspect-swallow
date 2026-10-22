@@ -76,7 +76,7 @@ You can fully control the web surfing tools.
 | `sandbox` | `str \| tuple \| None` | auto | Sandbox environment; auto-set to Docker when `web_browser` is enabled |
 | `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
 | `browsing_providers` | `dict \| None` | `{"tavily": {"format": "text", "extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
-| `exclude_leak_domains` | `bool \| list[str]` | `False` | Block domains hosting leaked answers (see [exclude_leak_domains](#exclude_leak_domains)) |
+| `exclude_leak_domains` | `bool \| list[str]` | `False` | Tavily only: block domains hosting leaked answers (see [exclude_leak_domains](#exclude_leak_domains)) |
 
 ### search_providers
 
@@ -148,7 +148,7 @@ When using `tavily` as a provider, Tavily Extract API parameters can be fully co
 
 Copies of the BrowseComp answers are hosted on sites such as Hugging Face and GitHub. Set `exclude_leak_domains: true` to block the default domains listed in `DEFAULT_LEAK_DOMAINS`, or pass your own list. Subdomains are blocked too.
 
-The domains are appended to `exclude_domains` of Tavily Search, and `tavily_extract` refuses URLs on them. Other search providers (e.g. `openai`) and `web_browser` are not filtered; a warning is logged when they are enabled.
+This works with Tavily only: the domains are appended to `exclude_domains` of Tavily Search, and `tavily_extract` refuses URLs on them. Other search providers (e.g. `openai`) and `web_browser` are not filtered; a warning is logged when they are enabled.
 
 ```bash
 uv run inspect eval inspect_swallow/browse_comp --with-browsing \
