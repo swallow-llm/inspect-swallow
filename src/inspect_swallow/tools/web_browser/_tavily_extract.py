@@ -32,7 +32,7 @@ class TavilyExtractOptions(BaseModel):
 
 
 def _is_blocked(url: str, blocked_domains: list[str]) -> bool:
-    host = (urlparse(url if "://" in url else f"https://{url}").hostname or "").lower()
+    host = (urlparse(url if "://" in url else f"https://{url}").hostname or "").lower().rstrip(".")
     return any(host == d or host.endswith(f".{d}") for d in blocked_domains)
 
 
