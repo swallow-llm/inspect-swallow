@@ -61,8 +61,13 @@ def tavily_extract(options: TavilyExtractOptions | dict | None = None) -> Tool:
         Returns:
             Target URL and extracted page content in markdown (or plain text) format.
         """
-        if _is_blocked(url, blocked_domains):
-            raise ToolError(f"Access to {url} is blocked in this evaluation.")
+        if blocked_domains:
+            try:
+                blocked = _is_blocked(url, blocked_domains)
+            except ValueError as ex:
+                raise ToolError(f"Invalid URL: {url}") from ex
+            if blocked:
+                raise ToolError(f"Access to {url} is blocked in this evaluation.")
 
         api_key = os.environ.get("TAVILY_API_KEY")
         if not api_key:
