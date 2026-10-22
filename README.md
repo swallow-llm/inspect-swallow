@@ -26,6 +26,7 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 * [問い合わせ応対] tau2-bench Airline/Retail/Telecom [inspect_swallow/tau2_{airline, retail, telecom}](./src/inspect_swallow/tau2/)
 * [日本語][Web検索QA] Japanese SimpleQA [inspect_swallow/japanese_simpleqa](./src/inspect_swallow/japanese_simpleqa/)
 * [日本語][問い合わせ応対] J-tau Telecom/Airline/Retail [inspect_swallow/j_tau_{telecom, airline, retail}](./src/inspect_swallow/j_tau/)
+* [日本語][マルチターン指示追従] J-MultiChallenge [inspect_swallow/j_multichallenge](./src/inspect_swallow/j_multichallenge)
 
 ## ベンチマークを追加する方法
 
