@@ -175,7 +175,7 @@ def browsing_solver(
                 **tavily_options,
                 "exclude_domains": [*tavily_options.get("exclude_domains", []), *leak_domains],
             }
-        _search_providers = cast(WebSearchProviders, normalized)
+            _search_providers = cast(WebSearchProviders, normalized)
         unfiltered = [name for name in normalized if name != "tavily"] + (["web_browser"] if _bp.get("web_browser") else [])
         if unfiltered:
             logger.warning(
