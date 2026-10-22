@@ -192,7 +192,7 @@ def browsing_solver(
         if leak_domains:
             extract_options = {
                 **extract_options,
-                "blocked_domains": [*extract_options.get("blocked_domains", []), *leak_domains],
+                "blocked_domains": [*(extract_options.get("blocked_domains") or []), *leak_domains],
             }
         tools.append(tavily_extract(extract_options))
 
