@@ -1,9 +1,4 @@
-"""Shared utilities for sandbox operations.
-
-Duplicated from inspect_harbor._harbor.sandbox_utils (v0.5.14) per
-DEVELOPMENT_GUIDE.md: harbor-adjacent eval packages are copied and
-customized here rather than depended on directly. See PLAN.md.
-"""
+"""Shared utilities for sandbox operations."""
 
 import logging
 import os

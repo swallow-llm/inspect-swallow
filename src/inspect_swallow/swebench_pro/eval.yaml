@@ -23,5 +23,5 @@ metadata:
 external_assets:
   - type: harbor_hub_package
     source: "cais/swebenchpro"
-    fetch_method: harbor.tasks.client.TaskClient
+    fetch_method: inspect_swallow._harbor.hub.HubClient
     state: latest (pin with the `ref` task arg)
