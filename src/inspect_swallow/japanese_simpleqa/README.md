@@ -74,6 +74,7 @@ uv run inspect eval inspect_swallow/japanese_simpleqa \
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
 | `browsing_providers` | `dict \| None` | See [browsing_providers](#browsing_providers) | Page browsing tool configuration |
 | `with_answer_format` | `bool` | `true` | Append the response-format task instruction to the user prompt |
+| `accept_plain_text_answer` | `bool` | `false` | Experimental: Also end the web research agent when the model replies with a plain-text final answer (`最終回答: ...`) instead of calling `submit()`. Requires `with_browsing` and `with_answer_format` |
 
 ### search_providers
 
@@ -148,6 +149,10 @@ Sources for the official scores:
 
 
 ## Changelog
+
+### 1-B
+
+* Added `accept_plain_text_answer` option.
 
 ### 1-A - 2026-07-27
 
