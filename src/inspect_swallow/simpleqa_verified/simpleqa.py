@@ -1,5 +1,6 @@
+import logging
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from inspect_ai import Task, task
 from inspect_ai.agent import react, run
@@ -22,10 +23,13 @@ from inspect_swallow.tools import (
     web_search,
 )
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
+from inspect_swallow.tools.web_search._web_search import _normalize_config
 from inspect_swallow.utils import load_eval_version
 
 TASK_DIR = Path(__file__).parent
 EVAL_VERSION = load_eval_version(TASK_DIR)
+
+logger = logging.getLogger(__name__)
 
 ScorerChoice = Literal["tool", "original"]
 GradeParse = Literal["strict", "paper"]
@@ -46,6 +50,20 @@ DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {
     "tavily": {"extract_depth": "advanced", "format": "text"},
     "web_browser": False,
 }
+DEFAULT_LEAK_DOMAINS = [
+    "huggingface.co",
+    "hf.co",
+    "github.com",
+    "githubusercontent.com",
+    "x.com",
+    "twitter.com",
+    "grep.app",
+    "hf-mirror.com",
+    "modelscope.cn",
+    "gitee.com",
+    "gitlab.com",
+    "kaggle.com",
+]
 
 
 @task
@@ -56,6 +74,7 @@ def simpleqa_verified(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
+    exclude_leak_domains: bool | list[str] = False,
 ) -> Task:
     """
     Inspect implementation for the SimpleQA Verified benchmark.
@@ -86,12 +105,17 @@ def simpleqa_verified(
             web_browser is not supported by this task.
         with_answer_format: Append the response-format task instruction to the
             user prompt. Enabled by default.
+        exclude_leak_domains: Tavily only. Block domains hosting leaked
+            answers in Tavily Search and Tavily Extract: True for
+            DEFAULT_LEAK_DOMAINS, or a list of domains. Ignored when
+            with_browsing is False.
     """
     task_solver = (
         browsing_solver(
             search_providers=search_providers,
             browsing_providers=browsing_providers,
             with_answer_format=with_answer_format,
+            exclude_leak_domains=exclude_leak_domains,
         )
         if with_browsing
         else default_solver(with_answer_format=with_answer_format)
@@ -154,6 +178,7 @@ def browsing_solver(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
+    exclude_leak_domains: bool | list[str] = False,
 ) -> Solver:
     """Answer SimpleQA Verified questions with Tavily web research tools."""
     _search_providers = (
@@ -178,16 +203,48 @@ def browsing_solver(
             "for page content instead."
         )
 
+    if isinstance(exclude_leak_domains, str):
+        exclude_leak_domains = [exclude_leak_domains]
+    leak_domains = (
+        DEFAULT_LEAK_DOMAINS
+        if exclude_leak_domains is True
+        else (exclude_leak_domains or [])
+    )
+    if leak_domains:
+        normalized = _normalize_config(_search_providers)
+        if "tavily" in normalized:
+            tavily_options = normalized["tavily"]
+            normalized["tavily"] = {
+                **tavily_options,
+                "exclude_domains": [
+                    *(tavily_options.get("exclude_domains") or []),
+                    *leak_domains,
+                ],
+            }
+            _search_providers = cast(WebSearchProviders, normalized)
+        unfiltered = [name for name in normalized if name != "tavily"]
+        if unfiltered:
+            logger.warning(
+                "exclude_leak_domains applies only to Tavily Search and "
+                f"Tavily Extract; {unfiltered} can still reach the excluded "
+                "domains."
+            )
+
     tools = [web_search(providers=_search_providers)]
 
     # tavily_extract: enabled unless explicitly set to False
     tavily_val = _bp.get("tavily")
     if tavily_val is not False:
-        tools.append(
-            tavily_extract(
-                tavily_val if isinstance(tavily_val, dict) else None
-            )
-        )
+        extract_options = tavily_val if isinstance(tavily_val, dict) else {}
+        if leak_domains:
+            extract_options = {
+                **extract_options,
+                "blocked_domains": [
+                    *(extract_options.get("blocked_domains") or []),
+                    *leak_domains,
+                ],
+            }
+        tools.append(tavily_extract(extract_options))
 
     # No task-specific prompt: rely on react's standard assistant prompt so the
     # model is not primed to search. Tool descriptions and schemas are injected

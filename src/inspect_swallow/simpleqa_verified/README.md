@@ -86,6 +86,7 @@ uv run inspect eval inspect_swallow/simpleqa_verified \
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
 | `browsing_providers` | `dict \| None` | See [browsing_providers](#browsing_providers) | Page browsing tool configuration |
 | `with_answer_format` | `bool` | `true` | Append the response-format instruction to the user prompt |
+| `exclude_leak_domains` | `bool \| list[str]` | `false` | Tavily only: block domains hosting leaked answers (see [exclude_leak_domains](#exclude_leak_domains)) |
 
 The response-format instruction asks the model to respond with an explanation, a final answer, and a confidence score.
 
@@ -114,6 +115,12 @@ Controls the tools available for reading web page content:
 | `tavily` | `dict \| true \| false` | `{"format":"text","extract_depth":"advanced"}` | Configure `tavily_extract`; use `false` to disable it |
 
 Inspect AI's built-in Chromium `web_browser` tool is not available.
+
+### exclude_leak_domains
+
+Set `exclude_leak_domains: true` to block the default domains listed in `DEFAULT_LEAK_DOMAINS`, or pass your own list. Subdomains are blocked too. It takes effect only with `with_browsing: true`.
+
+This works with Tavily only: the domains are appended to `exclude_domains` of Tavily Search, and `tavily_extract` refuses URLs on them. Other search providers are not filtered; a warning is logged when they are enabled.
 
 ## Scorer
 
@@ -174,3 +181,7 @@ The 200-sample rows use a subset of the full 1000-question dataset and therefore
 * Extended the `tool` scorer to also report the `f_score`.
 * Simplified the web research agent to a plain `react` agent (removed the custom prompt).
 * Added `with_answer_format` to toggle the response-format instruction (default on).
+
+### 6-F
+
+* Added `exclude_leak_domains` to block domains hosting leaked answers. Disabled by default.
