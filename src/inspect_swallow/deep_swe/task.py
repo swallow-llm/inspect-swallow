@@ -1,0 +1,103 @@
+"""Inspect AI task for the DeepSWE v1.1 Harbor package."""
+
+from pathlib import Path
+from typing import Any
+
+from inspect_ai import Task, task
+from inspect_ai.model import CompactionSummary
+
+from inspect_swallow._harbor.converters import harbor_task_to_sample
+from inspect_swallow._harbor.loader import disambiguate_sample_ids, load_hub_tasks
+from inspect_swallow._harbor.scorer import harbor_scorer
+from inspect_swallow.deep_swe.solvers import DEEPSWE_PROMPT, configure_git_identity
+from inspect_swallow.swebench_pro.solvers import (
+    swe_bench_agent_with_inspect_tool_support,
+)
+from inspect_swallow.utils import load_eval_version
+
+PACKAGE_NAME = "datacurve/deep-swe-1-1"
+DEFAULT_REF = (
+    "sha256:5affcd534fd90ac85d202d4c63f8b35ddc942140afdd5d60014a21365440a2f5"
+)
+DEFAULT_WORKING_LIMIT = 5400
+
+TASK_DIR = Path(__file__).parent
+EVAL_VERSION = load_eval_version(TASK_DIR)
+
+
+def _compose_extensions_with_daytona_defaults(
+    compose_extensions: dict[str, Any] | None,
+) -> dict[str, Any]:
+    extensions = dict(compose_extensions or {})
+    invalid_keys = [key for key in extensions if not key.startswith("x-")]
+    if invalid_keys:
+        raise ValueError(
+            "compose_extensions keys must be compose extension fields "
+            f"(start with 'x-'): {invalid_keys}"
+        )
+
+    daytona = extensions.get("x-daytona", {})
+    if not isinstance(daytona, dict):
+        raise ValueError("compose_extensions['x-daytona'] must be a mapping")
+    extensions["x-daytona"] = {
+        "ephemeral": True,
+        "auto_stop_interval": 120,
+        **daytona,
+    }
+    return extensions
+
+
+@task
+def deepswe_v1_1(
+    ref: str = DEFAULT_REF,
+    dataset_task_names: list[str] | None = None,
+    dataset_exclude_task_names: list[str] | None = None,
+    n_tasks: int | None = None,
+    overwrite_cache: bool = False,
+    sandbox_env_name: str = "docker",
+    override_cpus: int | None = None,
+    override_memory_mb: int | None = None,
+    override_gpus: int | None = None,
+    compose_extensions: dict[str, Any] | None = None,
+) -> Task:
+    """Run the pinned DeepSWE v1.1 Harbor dataset with Inspect AI.
+
+    ``compose_extensions`` overrides the Daytona defaults while preserving
+    the task-declared CPU, memory, disk, and build timeout settings.
+    """
+    extensions = _compose_extensions_with_daytona_defaults(compose_extensions)
+    harbor_tasks = load_hub_tasks(
+        package_name=PACKAGE_NAME,
+        package_ref=ref,
+        dataset_task_names=dataset_task_names,
+        dataset_exclude_task_names=dataset_exclude_task_names,
+        n_tasks=n_tasks,
+        overwrite_cache=overwrite_cache,
+    )
+    sample_ids = disambiguate_sample_ids(harbor_tasks)
+    samples = [
+        harbor_task_to_sample(
+            harbor_task,
+            sandbox_env_name=sandbox_env_name,
+            override_cpus=override_cpus,
+            override_memory_mb=override_memory_mb,
+            override_gpus=override_gpus,
+            compose_extensions=extensions,
+            sample_id=sample_id,
+        )
+        for harbor_task, sample_id in zip(harbor_tasks, sample_ids, strict=True)
+    ]
+
+    return Task(
+        dataset=samples,
+        setup=configure_git_identity(),
+        solver=swe_bench_agent_with_inspect_tool_support(
+            compaction=CompactionSummary(),
+            prompt=DEEPSWE_PROMPT,
+            include_update_plan=True,
+        ),
+        scorer=harbor_scorer(),
+        working_limit=DEFAULT_WORKING_LIMIT,
+        version=EVAL_VERSION.comparability_version,
+        metadata=EVAL_VERSION.to_metadata(),
+    )

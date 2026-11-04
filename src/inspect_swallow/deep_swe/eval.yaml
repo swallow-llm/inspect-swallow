@@ -1,0 +1,24 @@
+title: "DeepSWE v1.1"
+description: |-
+  Long-horizon software engineering benchmark distributed as the
+  datacurve/deep-swe-1-1 Harbor dataset. The agent must commit its changes;
+  the verifier grades a patch made from those commits.
+arxiv: https://arxiv.org/abs/2607.07946
+group: Coding
+version: "1-A"
+tasks:
+  - name: deepswe_v1_1
+    dataset_samples: 113
+tags:
+  - Agent
+metadata:
+  requires_internet: false
+  sandbox:
+    - solver
+    - scorer
+
+external_assets:
+  - type: harbor_hub_package
+    source: "datacurve/deep-swe-1-1"
+    fetch_method: inspect_swallow._harbor.hub.HubClient
+    state: sha256:5affcd534fd90ac85d202d4c63f8b35ddc942140afdd5d60014a21365440a2f5
