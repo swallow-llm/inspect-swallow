@@ -373,6 +373,16 @@ class TaskConfig(BaseModel):
         """Whether the verifier runs in its own container (see ``VerifierConfig``)."""
         return self.verifier.runs_separately()
 
+    def effective_network_modes(self) -> tuple[NetworkMode, NetworkMode]:
+        """Agent and verifier policies, falling back to the environment policy."""
+        environment_mode = self.environment.network_mode
+        agent_mode = self.agent.network_mode
+        verifier_mode = self.verifier.network_mode
+        return (
+            agent_mode if agent_mode is not None else environment_mode,
+            verifier_mode if verifier_mode is not None else environment_mode,
+        )
+
 
 def _quiet(info: ValidationInfo) -> bool:
     return bool(info.context and info.context.get("quiet"))

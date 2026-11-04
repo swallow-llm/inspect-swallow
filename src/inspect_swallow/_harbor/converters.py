@@ -24,9 +24,9 @@ from inspect_ai.util._sandbox.compose import (
 )
 
 from inspect_swallow._harbor.models import (
-    EnvironmentConfig,
     HealthcheckConfig,
     NetworkMode,
+    TaskConfig,
 )
 from inspect_swallow._harbor.paths import (
     EnvironmentPaths,
@@ -65,6 +65,7 @@ def harbor_to_compose_config(
     compose_yaml_path = env_dir / "docker-compose.yaml"
     dockerfile_path = env_dir / "Dockerfile"
     env_config = harbor_task.config.environment
+    no_network = _is_no_network(harbor_task.config)
 
     if override_cpus is not None:
         cpus: float | None = float(override_cpus)
@@ -123,10 +124,12 @@ def harbor_to_compose_config(
                     )
 
             # Network isolation applies to all services.
-            if _is_no_network(env_config):
+            if no_network:
                 for service in compose_config.services.values():
-                    if service.networks:
-                        continue
+                    # Compose rejects a service with both `networks` and
+                    # `network_mode`; remove explicit attachments so isolation
+                    # applies to every service.
+                    service.networks = None
                     service.network_mode = "none"
 
             # Pin a stable `image:` tag so builds are reused across runs.
@@ -162,7 +165,7 @@ def harbor_to_compose_config(
             mem_limit=f"{memory_mb}m" if memory_mb is not None else None,
             command="tail -f /dev/null",
             init=True,
-            network_mode="none" if _is_no_network(env_config) else "bridge",
+            network_mode="none" if no_network else "bridge",
             deploy=gpu_deploy,
             environment=resolved_env,
             healthcheck=(
@@ -484,15 +487,23 @@ def _expand_compose_vars(
     return re.sub(r"\$\{([^}]+)}", _replace, raw_yaml)
 
 
-def _is_no_network(env_config: EnvironmentConfig) -> bool:
-    """Whether an environment should run with no network access.
+def _is_no_network(task_config: TaskConfig) -> bool:
+    """Whether both agent and verifier must run without network access.
 
     Only ``no-network`` isolates the environment. ``allowlist`` cannot be
     enforced in a plain compose project (that's Harbor's egress sidecar), so
     it is treated like ``public``; the loader warns about the degraded
-    fidelity. The deprecated ``allow_internet = false`` needs no special
-    handling here: Harbor's ``TaskConfig`` validator migrates it to
-    ``network_mode = no-network`` (and clears the boolean), so a legacy task
-    is isolated through the ``network_mode`` check below.
+    fidelity. A stage-specific network transition is unsupported because both
+    stages run in the same container. The loader rejects those tasks first;
+    this guard also protects callers that use the converter directly.
     """
-    return env_config.network_mode == NetworkMode.NO_NETWORK
+    agent_mode, verifier_mode = task_config.effective_network_modes()
+    agent_blocked = agent_mode is NetworkMode.NO_NETWORK
+    verifier_blocked = verifier_mode is NetworkMode.NO_NETWORK
+    if agent_blocked != verifier_blocked:
+        raise NotImplementedError(
+            "Network policy changes between agent and verifier are unsupported "
+            f"in one container (agent={agent_mode.value}, "
+            f"verifier={verifier_mode.value})."
+        )
+    return agent_blocked
