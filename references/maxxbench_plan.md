@@ -59,12 +59,12 @@ GitHub `unlap-labs/maxxbench` の `1a0df5e`（2026-10-21）を全89問につい�
 - **イメージの差し替え．** ローダーに task-id → `docker_image` の上書きを渡せるようにする．上書きがあれば Dockerfile をビルドせずにそのイメージを使う
   - 39問の task.toml には `docker_image` として元の DeepSWE のイメージが書かれている．公式は `--force-build` でこれを無視して Dockerfile からビルドする．今の converter は `docker_image` があればそれを使うので，上書きしないと元の DeepSWE の環境でエージェントが動く
   - MaxxBench では全89問に上書きを必須にし，`images.json` に載っていないタスクはローダーでエラーにする
-- **リセット先の記録．** エージェントの起動前に repo で `git rev-parse HEAD` を実行し，store に記録する．scorer は `base_commit_hash` ではなくこの commit へリセットする
+- **リセット先の記録．** エージェントの起動前に repo で `git rev-parse HEAD` を実行し，store に記録する．`harbor_scorer` に引数を足し，指定されたときだけ `base_commit_hash` ではなくこの commit へリセットする．MaxxBench だけが指定する
   - 39問では `base_commit_hash` がコンテナ内にない．`git checkout -f` が失敗しても警告だけで採点が続き，grader.py が `HEAD`（エージェントの最新コミット）を base とみなす．model.patch が当たらず 0点になる
   - 記録とリセットは同じコンテナの中で行うので，root commit の SHA がビルドごとに変わっても関係ない．記録はホスト側にあり，エージェントが書き換えられない
   - 採点時に `git rev-list --max-parents=0 HEAD` で root を探す方法は，エージェントが orphan ブランチや `git init` で履歴を作り直すと壊れる
   - エージェントが `.git` を消すなどで記録した commit がなくなった場合はリセットできないが，公式の collect も差分を取れず 0点になる
-- swebench_pro と DeepSWE も同じ処理になる．記録される commit は `base_commit_hash` と一致するので，結果は変わらない
+- swebench_pro と DeepSWE は指定しないので，従来どおり `base_commit_hash` へリセットする
 
 ### ベンチマーク本体 `src/inspect_swallow/maxxbench/`
 
@@ -82,7 +82,7 @@ GitHub `unlap-labs/maxxbench` の `1a0df5e`（2026-10-21）を全89問につい�
 ### 採点の不具合対策
 
 - Go: MaxxBench の grader.py が隠しテストの識別子を付け替えて衝突を避けるので，DeepSWE 用の `*_test.go` 削除は渡さない．渡すと grader の付け替えが働く前にエージェントのテストが消え，公式との差が増えるだけ
-- Python: grader.py に収集エラーの対策はない（test.sh にも `--continue-on-collection-errors` はない）．DeepSWE と同じ Python の加工（モジュール名が衝突するテストファイルの除外，`--continue-on-collection-errors` の追加）を渡す．DeepSWE と同じく，加工したサンプルでは公式の採点結果も metadata に記録する
+- Python: grader.py に収集エラーの対策はない（test.sh にも `--continue-on-collection-errors` はない）．DeepSWE と同じ Python の加工（モジュール名が衝突するテストファイルの除外，`--continue-on-collection-errors` の追加）を渡す．model.patch の加工は Python の分だけを渡すので，DeepSWE 側で Go と Python が1つの関数にまとまっていたら，MaxxBench の実装時に分ける．DeepSWE と同じく，加工したサンプルでは公式の採点結果も metadata に記録する
   - 27問のうち20問は test.sh が `PYTEST_ADDOPTS` をコマンドの直前で代入しているので，`/tests` にコピーした直後の test.sh を書き換えて足す．残り7問は環境変数で渡す．DeepSWE と同じ仕組みで済む
   - MaxxBench の grader.py とは衝突しない．共通版（88問）は Python に何もしない．vulture 版はエージェントのテストファイルを base に戻すので，除外と重なるが結果は同じ
   - 採点はホワイトリストのテスト ID だけで決まり（`parse_junit` → f2p / p2p の照合），収集エラーの記録は ID が合わないので無視される
