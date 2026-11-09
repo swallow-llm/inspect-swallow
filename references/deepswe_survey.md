@@ -55,7 +55,7 @@ v1.0 からの主な変更は，separate verifier，grader.py による CTRF 形
 - cais/swebenchpro は段階側に指定がないので挙動は変わらない．変更後に 731問の読み込みが一致することを確かめる
 - 上流 PR #200 の docker 用の再接続処理は取り込まない（Daytona では使えない）
 
-採点は `_harbor/scorer.py` を使う（collect hook → base commit へのリセット → 同一コンテナで test.sh）．リセット先は，MaxxBench と共通の変更で「エージェントの起動前に記録した HEAD」にする（[maxxbench_plan.md](maxxbench_plan.md)）．DeepSWE では記録される commit が `base_commit_hash` と一致するので，結果は変わらない．
+採点は `_harbor/scorer.py` をそのまま使う（collect hook → base commit へのリセット → 同一コンテナで test.sh）．
 
 ### ベンチマーク本体 `src/inspect_swallow/deep_swe/`
 
