@@ -55,7 +55,7 @@ v1.0 からの主な変更は，separate verifier，grader.py による CTRF 形
 - cais/swebenchpro は段階側に指定がないので挙動は変わらない．変更後に 731問の読み込みが一致することを確かめる
 - 上流 PR #200 の docker 用の再接続処理は取り込まない（Daytona では使えない）
 
-採点は `_harbor/scorer.py` をそのまま使う（collect hook → base commit へのリセット → 同一コンテナで test.sh）．
+採点は `_harbor/scorer.py` を使う（collect hook → base commit へのリセット → 同一コンテナで test.sh）．リセット先は，MaxxBench と共通の変更で「エージェントの起動前に記録した HEAD」にする（[maxxbench_plan.md](maxxbench_plan.md)）．DeepSWE では記録される commit が `base_commit_hash` と一致するので，結果は変わらない．
 
 ### ベンチマーク本体 `src/inspect_swallow/deep_swe/`
 
@@ -106,7 +106,7 @@ Epoch AI が挙げた15問は，Go が14問（1 と 2 の両方），Python が1
 
 ### 直し方
 
-grader.py には手を入れない．採点前に model.patch を加工し，Python では verifier に環境変数を渡す．
+grader.py には手を入れない．採点前に model.patch を加工し，Python では pytest に `--continue-on-collection-errors` を足す．
 
 採点はホワイトリスト（config.json の f2p / p2p）に載ったテスト ID だけで決まる．エージェントが新しく書いたテストはホワイトリストに載りえないので，そのファイルを落としたり失敗させたりしても点数には影響しない．
 
@@ -121,14 +121,17 @@ grader.py には手を入れない．採点前に model.patch を加工し，Pyt
   - test.patch の `test_*.py` / `*_test.py` ファイルのモジュール名
   - test.patch が `__init__.py` を置くディレクトリの名前（パッケージ名）．returns のように，ファイルとパッケージの名前が衝突する場合を捕まえる
 - 照合をテスト名のファイルに限るのは，test.patch に `__init__.py` や `conftest.py` もあるため．ファイル名だけで照合すると，エージェントが本体に書いた `__init__.py` まで落としてしまう
-- verifier に `PYTEST_ADDOPTS=--continue-on-collection-errors` を渡す．ヘルパーを失ったエージェントのテストファイルは収集エラーになるが，そのファイルだけが失敗し，残りのテストは実行される．2 を防ぐ
+- pytest に `--continue-on-collection-errors` を足す．ヘルパーを失ったエージェントのテストファイルは収集エラーになるが，そのファイルだけが失敗し，残りのテストは実行される．2 を防ぐ
+  - Python 34問のうち23問は，test.sh が `PYTEST_ADDOPTS="-p no:cacheprovider --junitxml=..." bash /app/test.sh base` のようにコマンドの直前で代入している．外から渡した `PYTEST_ADDOPTS` はこれに上書きされて届かない（2026-11-10 に hub の v1.1 で確認）
+  - そこで，scorer が tests/ を `/tests` にコピーした直後に，`/tests/test.sh` の `PYTEST_ADDOPTS="` を `PYTEST_ADDOPTS="--continue-on-collection-errors ` に置き換えて書き戻す．ホストのキャッシュは変えない．公式の採点を行うときは元の test.sh を置き直す．残り11問は pytest を直接呼ぶので，環境変数 `PYTEST_ADDOPTS` で渡す
+  - 収集エラーになったファイルのテストは結果が出ないので，ホワイトリストのテストが入ったファイルなら従来どおり失敗になる．この変更で失敗が合格に変わるのは，ホワイトリストのテストを含まないファイルが収集エラーを起こしていた場合だけ
 
 #### 共通
 
 - solution.patch が触るファイルは落とさない．onedump と expr の参照解が既存の `_test.go` を変更しているほか，`mobly/base_test.py` のように名前がテストらしい本体コードがあるため．除外リストはタスクの読み込み時に solution.patch から作る
 - 落とした差分は score の metadata に記録する
 
-実装は `_harbor/scorer.py` に model.patch を加工する差し込み口と，verifier に渡す環境変数の追加口を設け，DeepSWE 側から渡す形にする．swebench_pro は何も渡さないので挙動は変わらない．
+実装は `_harbor/scorer.py` に model.patch を加工する差し込み口，コピー後の `/tests/test.sh` を書き換える差し込み口，verifier に渡す環境変数の追加口を設け，DeepSWE 側から渡す形にする．swebench_pro は何も渡さないので挙動は変わらない．
 
 対象外とするもの：
 
@@ -171,4 +174,4 @@ grader.py には手を入れない．採点前に model.patch を加工し，Pyt
 - verifier の実測時間（Rust / Go のビルド）は十分か
 - returns-validated-error-accumulation で実際に衝突するファイル．Epoch AI のページに書かれていないので，ファイルとパッケージの名前の衝突は推定
 - `-n 4`（pytest-xdist）で並列実行するタスクで `--continue-on-collection-errors` が効くか
-- `PYTEST_ADDOPTS` が pytest まで届くか．test.sh の大半は `python -m pytest` を直接呼ぶが，tox などを挟むと環境変数が落ちる．これが pytest に反映されないと，上述した直し方が機能しない．
+- `--continue-on-collection-errors` が実際に pytest に効いているか．test.sh の書き換えと環境変数で届くはずだが，oracle と PoC の verifier ログで確かめる
