@@ -131,7 +131,7 @@ grader.py には手を入れない．採点前に model.patch を加工し，Pyt
 - solution.patch が触るファイルは落とさない．onedump と expr の参照解が既存の `_test.go` を変更しているほか，`mobly/base_test.py` のように名前がテストらしい本体コードがあるため．除外リストはタスクの読み込み時に solution.patch から作る
 - 落とした差分は score の metadata に記録する
 
-実装は `_harbor/scorer.py` に model.patch を加工する差し込み口，コピー後の `/tests/test.sh` を書き換える差し込み口，verifier に渡す環境変数の追加口を設け，DeepSWE 側から渡す形にする．swebench_pro は何も渡さないので挙動は変わらない．
+実装は `_harbor/scorer.py` の `harbor_scorer` に引数を3つ足し，DeepSWE 側から渡す．model.patch を加工する関数，コピー後の `/tests/test.sh` を書き換える関数，verifier に渡す環境変数の3つ．swebench_pro は何も渡さないので挙動は変わらない．
 
 対象外とするもの：
 
