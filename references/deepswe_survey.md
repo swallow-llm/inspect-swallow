@@ -51,11 +51,19 @@ v1.0 からの主な変更は，separate verifier，grader.py による CTRF 形
 
 - agent と verifier のそれぞれについて，実効値を「段階側の指定，なければ `[environment]` の値」で決める
 - 両方とも `no-network` なら，コンテナ全体を `network_mode: none` にする．Daytona では `network_block_all` になる．DeepSWE はこのケース
-- 「agent は `no-network`，verifier は public」のように途中でネットワークを戻す必要があるタスクは扱えないので，ローダーでエラーにする
+- agent と verifier で実効値が異なるタスクは，同じコンテナの途中でネットワークを切り替えられないので，ローダーでエラーにする
 - cais/swebenchpro は段階側に指定がないので挙動は変わらない．変更後に 731問の読み込みが一致することを確かめる
 - 上流 PR #200 の docker 用の再接続処理は取り込まない（Daytona では使えない）
 
 採点は `_harbor/scorer.py` をそのまま使う（collect hook → base commit へのリセット → 同一コンテナで test.sh）．
+
+verifier が採点までたどり着かなかった場合は，例外を送出して採点対象外にする（swallow-evaluation-agentic-private のエラーハンドリングガイドにある「採点の前提が満たされない致命的なエラー」）．eval-retry で回答からやり直す．
+
+- reward が -1
+- reward ファイルがない，または壊れている（現状どおり）
+- verifier のタイムアウト（現状どおり．SWE-bench Pro と同じ）
+
+-1 を例外にするのは DeepSWE だけ．`harbor_scorer` の引数で有効にする．SWE-bench Pro の test.sh は 0 か 1 しか書かない．
 
 ### ベンチマーク本体 `src/inspect_swallow/deep_swe/`
 
@@ -145,7 +153,7 @@ grader.py には手を入れない．採点前に model.patch を加工し，Pyt
 採点時に，同じコンテナで公式の採点（加工しない model.patch，環境変数なし）も行い，結果を score の metadata に記録する．スコアは修正版の採点結果とする．測定後に両者が食い違うサンプルを数え，修正の効果とする．
 
 - 公式の採点も行うのは，model.patch から差分を落としたサンプルと Python のタスクだけ．それ以外は両者が一致するので省く
-- どちらの採点も直前に repo を base に戻すので，互いに影響しない
+- どちらの採点も直前に repo を base に戻すので，互いに影響しない．gitignore された `__pycache__` などは残るが，pyc はソースの更新時刻で作り直され，test.sh は `-p no:cacheprovider` で pytest のキャッシュを使わない
 - この2回目の採点は効果を数えるためだけのもの．本測定で効果を数え終えたら削除する
 
 ## 検証すること
@@ -171,6 +179,7 @@ grader.py には手を入れない．採点前に model.patch を加工し，Pyt
 - disk 20GB で全問が動くか（イメージサイズとビルドキャッシュ次第）．足りなければ 30GB まで上げられる
 - kcp-go の既定ブランチは `master` で，instruction の「main から新しいブランチを切れ」と食い違う．エージェントの挙動を PoC で確認する
 - inspect-harbor が採用している同一コンテナ近似は問題ないか．gitignore されたファイルや `/app` 外の変更が採点に影響するタスクがあるとダメ
+- 同一コンテナ近似で reward が -1 になる頻度．エージェントが `node_modules` やツールを壊すと，公式では起きない -1 になる．PoC で -1 になったサンプルの原因を確認する
 - verifier の実測時間（Rust / Go のビルド）は十分か
 - returns-validated-error-accumulation で実際に衝突するファイル．Epoch AI のページに書かれていないので，ファイルとパッケージの名前の衝突は推定
 - `-n 4`（pytest-xdist）で並列実行するタスクで `--continue-on-collection-errors` が効くか
