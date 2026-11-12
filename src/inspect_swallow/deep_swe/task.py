@@ -9,6 +9,7 @@ from inspect_ai.model import CompactionSummary
 from inspect_swallow._harbor.converters import harbor_task_to_sample
 from inspect_swallow._harbor.loader import disambiguate_sample_ids, load_hub_tasks
 from inspect_swallow._harbor.scorer import harbor_scorer
+from inspect_swallow.deep_swe.patches import patch_paths
 from inspect_swallow.deep_swe.solvers import DEEPSWE_PROMPT, configure_git_identity
 from inspect_swallow.swebench_pro.solvers import (
     swe_bench_agent_with_inspect_tool_support,
@@ -75,8 +76,9 @@ def deepswe_v1_1(
         overwrite_cache=overwrite_cache,
     )
     sample_ids = disambiguate_sample_ids(harbor_tasks)
-    samples = [
-        harbor_task_to_sample(
+    samples = []
+    for harbor_task, sample_id in zip(harbor_tasks, sample_ids, strict=True):
+        sample = harbor_task_to_sample(
             harbor_task,
             sandbox_env_name=sandbox_env_name,
             override_cpus=override_cpus,
@@ -85,8 +87,23 @@ def deepswe_v1_1(
             compose_extensions=extensions,
             sample_id=sample_id,
         )
-        for harbor_task, sample_id in zip(harbor_tasks, sample_ids, strict=True)
-    ]
+        test_patch = harbor_task.paths.tests_dir / "test.patch"
+        solution_patch = harbor_task.paths.solution_dir / "solution.patch"
+        language = str(harbor_task.config.metadata.get("language", "")).lower()
+        sample.metadata["patch_filter_context"] = {
+            "language": language,
+            "test_patch_paths": patch_paths(test_patch.read_bytes()),
+            "protected_paths": patch_paths(solution_patch.read_bytes()),
+        }
+        if language == "python":
+            sample.metadata["verifier_extra_env"] = {
+                "PYTEST_ADDOPTS": "--continue-on-collection-errors"
+            }
+            sample.metadata["verifier_script_transform"] = (
+                "inspect_swallow.deep_swe.pytest_options:"
+                "add_collection_option_to_test_script"
+            )
+        samples.append(sample)
 
     return Task(
         dataset=samples,
@@ -96,7 +113,10 @@ def deepswe_v1_1(
             prompt=DEEPSWE_PROMPT,
             include_update_plan=True,
         ),
-        scorer=harbor_scorer(),
+        scorer=harbor_scorer(
+            patch_filter="inspect_swallow.deep_swe.patches:filter_model_patch",
+            compare_unmodified=True,
+        ),
         working_limit=DEFAULT_WORKING_LIMIT,
         version=EVAL_VERSION.comparability_version,
         metadata=EVAL_VERSION.to_metadata(),

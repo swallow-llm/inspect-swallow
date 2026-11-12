@@ -14,12 +14,15 @@ from inspect_swallow.swebench_pro import solvers as shared_solvers
 task_module = importlib.import_module("inspect_swallow.deep_swe.task")
 
 
-def _harbor_task(root: Path) -> HarborTask:
+def _harbor_task(root: Path, language: str | None = None) -> HarborTask:
     root.mkdir()
     (root / "instruction.md").write_text("Implement and commit the change.\n")
     (root / "environment").mkdir()
     (root / "tests").mkdir()
     (root / "tests" / "test.sh").write_text("#!/bin/sh\nexit 0\n")
+    (root / "tests" / "test.patch").write_text("")
+    (root / "solution").mkdir()
+    (root / "solution" / "solution.patch").write_text("")
     (root / "task.toml").write_text(
         "[environment]\n"
         'docker_image = "example.invalid/deepswe:test"\n'
@@ -30,6 +33,7 @@ def _harbor_task(root: Path) -> HarborTask:
         'network_mode = "no-network"\n'
         "[verifier]\n"
         'network_mode = "no-network"\n'
+        + (f'[metadata]\nlanguage = "{language}"\n' if language else "")
     )
     return HarborTask(root)
 
@@ -64,6 +68,22 @@ def test_task_defaults_and_compose_override(tmp_path: Path, monkeypatch) -> None
     assert overridden_extensions["x-daytona"]["ephemeral"] is True
     assert overridden_extensions["x-daytona"]["auto_stop_interval"] == 180
     assert overridden_extensions["x-custom"] == {"enabled": True}
+
+
+def test_python_task_adds_verifier_setting_only_for_deepswe(
+    tmp_path: Path, monkeypatch
+) -> None:
+    harbor_task = _harbor_task(tmp_path / "task", "Python")
+    monkeypatch.setattr(task_module, "load_hub_tasks", lambda **kwargs: [harbor_task])
+    sample = task_module.deepswe_v1_1().dataset[0]
+    assert sample.metadata["patch_filter_context"]["language"] == "python"
+    assert sample.metadata["verifier_extra_env"] == {
+        "PYTEST_ADDOPTS": "--continue-on-collection-errors"
+    }
+    assert sample.metadata["verifier_script_transform"] == (
+        "inspect_swallow.deep_swe.pytest_options:"
+        "add_collection_option_to_test_script"
+    )
 
 
 def test_git_identity_setup_runs_before_agent(monkeypatch) -> None:

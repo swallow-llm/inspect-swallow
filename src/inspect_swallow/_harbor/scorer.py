@@ -4,8 +4,9 @@ import json
 import logging
 import math
 import shlex
+from importlib import import_module
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from inspect_ai.scorer import Score, Scorer, Target, accuracy, scorer, stderr
 from inspect_ai.solver import TaskState
@@ -48,6 +49,8 @@ class RewardFileEmptyError(Exception):
 @scorer(metrics=[accuracy(), stderr()])
 def harbor_scorer(
     default_verifier_timeout_sec: int = 600,
+    patch_filter: str | None = None,
+    compare_unmodified: bool = False,
 ) -> Scorer:
     """Scorer for Harbor tasks.
 
@@ -57,6 +60,8 @@ def harbor_scorer(
 
     Args:
         default_verifier_timeout_sec: Default timeout if not in metadata. Defaults to 600s.
+        patch_filter: Dotted ``module:function`` to process collected patch bytes.
+        compare_unmodified: Temporary DeepSWE comparison, removable after measurement.
 
     Returns:
         Scorer that copies tests, runs them, returns the score, and cleans up.
@@ -112,7 +117,81 @@ def harbor_scorer(
             resolve_env_vars(verifier_env_raw) if verifier_env_raw else {}
         )
         verifier_env = {**_DEFAULT_VERIFIER_ENV, **resolved_user_env}
+        adjusted_env = dict(verifier_env)
+        for key, value in state.metadata.get("verifier_extra_env", {}).items():
+            adjusted_env[key] = (
+                f"{adjusted_env[key]} {value}".strip()
+                if key == "PYTEST_ADDOPTS" and key in adjusted_env
+                else value
+            )
         verifier_user = state.metadata.get("verifier_user")
+
+        adjusted_verifier_script: tuple[str, bytes] | None = None
+        transform_name = state.metadata.get("verifier_script_transform")
+        if transform_name:
+            module_name, function_name = transform_name.rsplit(":", 1)
+            transform = getattr(import_module(module_name), function_name)
+            original_script = test_path.read_bytes()
+            adjusted_script = transform(original_script)
+            if adjusted_script != original_script:
+                await sandbox().write_file(container_test_path, adjusted_script)
+                adjusted_verifier_script = (container_test_path, adjusted_script)
+
+        raw_patch = b""
+        excluded: list[dict[str, str]] = []
+        should_compare = False
+        patch_status = "unchanged"
+        if patch_filter is not None:
+            try:
+                raw_patch = await sandbox().read_file(
+                    "/logs/artifacts/model.patch", text=False
+                )
+            except FileNotFoundError:
+                raw_patch = b""
+                patch_status = "missing_original_patch"
+            filter_fn = _load_patch_filter(patch_filter)
+            try:
+                processed_patch, excluded = filter_fn(
+                    raw_patch, state.metadata["patch_filter_context"]
+                )
+            except ValueError:
+                if await _patch_applies(raw_patch):
+                    raise
+                # A malformed agent patch is graded by the original verifier.
+                processed_patch, excluded = raw_patch, []
+                patch_status = "invalid_original_patch"
+            if processed_patch != raw_patch:
+                # A bad agent patch remains a normal grader failure. If our
+                # transformation breaks a valid patch, fail the sample instead.
+                if await _patch_applies(raw_patch):
+                    if not await _patch_applies(processed_patch):
+                        raise RuntimeError(
+                            "DeepSWE patch processing made a valid model.patch invalid"
+                        )
+                    await sandbox().write_file(
+                        "/logs/artifacts/model.patch", processed_patch
+                    )
+                    patch_status = "filtered"
+                else:
+                    excluded = []
+                    processed_patch = raw_patch
+                    patch_status = "invalid_original_patch"
+            should_compare = patch_status != "missing_original_patch" and bool(
+                excluded
+                or adjusted_env != verifier_env
+                or adjusted_verifier_script is not None
+            )
+
+        comparison_ready = False
+        comparison_error: str | None = None
+        if compare_unmodified and should_compare:
+            from inspect_swallow.deep_swe.comparison import prepare_comparison
+
+            try:
+                adjusted_env["TMPDIR"] = await prepare_comparison()
+                comparison_ready = True
+            except Exception as exc:
+                comparison_error = str(exc)
 
         # Exec the script directly, as Harbor's verifier does, so its shebang
         # picks the interpreter. Harbor chmods as root; we only switch user when
@@ -120,22 +199,70 @@ def harbor_scorer(
         # providers a user switch needs sudo or su in the image, and a task
         # without a verifier user never needed either. A script that still is
         # not executable runs under bash, as it always did here.
-        script = shlex.quote(container_test_path)
-        run = f"if [ -x {script} ]; then {script}; else bash {script}; fi"
-        if verifier_user is None:
-            command = f"chmod +x {script} 2>/dev/null; {run}"
-        else:
-            await sandbox().exec(["chmod", "+x", container_test_path], user="root")
-            command = run
-        result = await sandbox().exec(
-            ["sh", "-c", command],
-            timeout=int(verifier_timeout_sec),
-            env=verifier_env,
-            user=verifier_user,
+        result, reward_value, reward_dict = await _run_verifier(
+            container_test_path,
+            int(verifier_timeout_sec),
+            adjusted_env,
+            verifier_user,
         )
-
-        reward_value, reward_dict = await _parse_reward_file(result.returncode)
+        if patch_filter is not None and reward_value < 0:
+            raise RuntimeError(f"DeepSWE verifier infrastructure failure: {reward_value}")
         passed = reward_value > 0
+
+        metadata: dict[str, Any] = {}
+        if reward_dict:
+            metadata["reward_dict"] = reward_dict
+        if patch_filter is not None:
+            metadata["patch_filter"] = {
+                "status": patch_status,
+                "excluded_files": excluded,
+            }
+        if transform_name:
+            metadata["verifier_script_transform"] = {
+                "status": "rewritten" if adjusted_verifier_script else "unchanged"
+            }
+        if compare_unmodified:
+            if should_compare and comparison_ready:
+                from inspect_swallow.deep_swe.comparison import compare_with_unmodified
+
+                try:
+                    metadata.update(
+                        await compare_with_unmodified(
+                            raw_patch=raw_patch,
+                            adjusted_patch=processed_patch,
+                            adjusted_reward=reward_value,
+                            harbor_config=harbor_config,
+                            tests_dir=tests_dir,
+                            run_verifier=lambda env: _run_verifier(
+                                container_test_path,
+                                int(verifier_timeout_sec),
+                                env,
+                                verifier_user,
+                            ),
+                            original_env=verifier_env,
+                            adjusted_env=adjusted_env,
+                            adjusted_verifier_script=adjusted_verifier_script,
+                        )
+                    )
+                except Exception as exc:
+                    metadata["unmodified_grade"] = {
+                        "status": "error",
+                        "message": str(exc),
+                    }
+            elif should_compare:
+                metadata["unmodified_grade"] = {
+                    "status": "error",
+                    "message": comparison_error or "comparison setup failed",
+                }
+            else:
+                metadata["unmodified_grade"] = {
+                    "status": "skipped",
+                    "reason": (
+                        "model.patch missing"
+                        if patch_status == "missing_original_patch"
+                        else "no patch removal or Python verifier setting"
+                    ),
+                }
 
         score_result = Score(
             value=reward_value,
@@ -144,15 +271,57 @@ def harbor_scorer(
                 f"Test exit code: {result.returncode}\n\n"
                 f"stdout:\n{result.stdout}\n\nstderr:\n{result.stderr}"
             ),
-            metadata={"reward_dict": reward_dict} if reward_dict else None,
+            metadata=metadata or None,
         )
 
-        await cleanup_sandbox_directories("/tests", "/logs/verifier", "/logs/artifacts")
-        await cleanup_sandbox_env_vars(list(verifier_env.keys()))
+        cleanup_paths = ["/tests", "/logs/verifier", "/logs/artifacts"]
+        if compare_unmodified:
+            cleanup_paths.append("/logs/deepswe-cache-baseline")
+        await cleanup_sandbox_directories(*cleanup_paths)
+        await cleanup_sandbox_env_vars(list(adjusted_env.keys()))
 
         return score_result
 
     return score
+
+
+def _load_patch_filter(
+    name: str,
+) -> Callable[[bytes, dict[str, Any]], tuple[bytes, list[dict[str, str]]]]:
+    module_name, function_name = name.rsplit(":", 1)
+    return getattr(import_module(module_name), function_name)
+
+
+async def _patch_applies(patch: bytes) -> bool:
+    if not patch.strip():
+        return True
+    # The verifier applies patches over the base tree after collect resets it.
+    await sandbox().write_file("/logs/artifacts/patch-check.patch", patch)
+    result = await sandbox().exec(
+        ["git", "apply", "--check", "--whitespace=nowarn", "/logs/artifacts/patch-check.patch"],
+        cwd="/app",
+    )
+    return result.returncode == 0
+
+
+async def _run_verifier(
+    container_test_path: str,
+    timeout: int,
+    verifier_env: dict[str, str],
+    verifier_user: str | None,
+) -> tuple[Any, float, dict[str, Any] | None]:
+    script = shlex.quote(container_test_path)
+    run = f"if [ -x {script} ]; then {script}; else bash {script}; fi"
+    if verifier_user is None:
+        command = f"chmod +x {script} 2>/dev/null; {run}"
+    else:
+        await sandbox().exec(["chmod", "+x", container_test_path], user="root")
+        command = run
+    result = await sandbox().exec(
+        ["sh", "-c", command], timeout=timeout, env=verifier_env, user=verifier_user
+    )
+    reward_value, reward_dict = await _parse_reward_file(result.returncode)
+    return result, reward_value, reward_dict
 
 
 async def _run_verifier_collect(harbor_config: dict[str, Any]) -> None:
