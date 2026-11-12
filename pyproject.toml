@@ -1,14 +1,14 @@
 [project]
 name = "inspect-swallow"
-version = "0.7.1"
+version = "0.8.0"
 description = "A custom benchmark for swallow with inspect ai"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "inspect-ai>=0.3.245",
-    "inspect-sandboxes>=0.4.1",
+    "inspect-ai>=0.3.277",
+    "inspect-sandboxes>=0.6.1",
     "harbor>=0.20,<0.23",
-    "openai>=2.45.0",
+    "openai>=3.4.0",
     "platformdirs",
     "daytona",
     "backoff",
@@ -23,6 +23,9 @@ dev = [
     "pytest",
 ]
 
+[tool.uv]
+override-dependencies = ["openai>=3.4.0"]
+
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
@@ -31,7 +34,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-inspect_swallow = ["japanese_simpleqa/data/*", "j_tau/data/**/*", "tau2/data/**/*"]
+inspect_swallow = ["japanese_simpleqa/data/*", "j_multichallenge/data/*", "j_tau/data/**/*", "tau2/data/**/*"]
 "*" = ["*.yaml"]
 
 [project.scripts]

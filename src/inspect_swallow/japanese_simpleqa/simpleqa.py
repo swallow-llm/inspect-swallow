@@ -1,6 +1,7 @@
 import re
+import logging
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from inspect_ai import Task, task
 from inspect_ai.agent import AgentPrompt, AgentState, AgentSubmit, react, run
@@ -29,10 +30,13 @@ from inspect_swallow.tools import (
     web_search,
 )
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
+from inspect_swallow.tools.web_search._web_search import _normalize_config
 from inspect_swallow.utils import load_eval_version
 
 TASK_DIR = Path(__file__).parent
 EVAL_VERSION = load_eval_version(TASK_DIR)
+
+logger = logging.getLogger(__name__)
 
 ScorerChoice = Literal["tool", "original"]
 GradeParse = Literal["strict", "paper"]
@@ -53,6 +57,20 @@ DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {
     "tavily": {"extract_depth": "advanced", "format": "text"},
     "web_browser": False,
 }
+DEFAULT_LEAK_DOMAINS = [
+    "huggingface.co",
+    "hf.co",
+    "github.com",
+    "githubusercontent.com",
+    "x.com",
+    "twitter.com",
+    "grep.app",
+    "hf-mirror.com",
+    "modelscope.cn",
+    "gitee.com",
+    "gitlab.com",
+    "kaggle.com",
+]
 WEB_SEARCH_DESCRIPTION = (
     "web_search ツールを使ってWebを検索します。クエリは短く焦点を絞り"
     "（400文字未満）、キーワードの羅列ではなく自然言語のフレーズまたは"
@@ -95,6 +113,7 @@ def japanese_simpleqa(
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
     accept_plain_text_answer: bool = False,
+    exclude_leak_domains: bool | list[str] = False,
 ) -> Task:
     """
     Inspect implementation for the Japanese SimpleQA benchmark.
@@ -128,6 +147,10 @@ def japanese_simpleqa(
             agent when the model replies with a plain-text final answer
             ("最終回答: ...") instead of calling submit(). Requires
             with_browsing and with_answer_format.
+        exclude_leak_domains: Tavily only. Block domains hosting leaked
+            answers in Tavily Search and Tavily Extract: True for
+            DEFAULT_LEAK_DOMAINS, or a list of domains. Ignored when
+            with_browsing is False.
     """
     if accept_plain_text_answer and not (with_browsing and with_answer_format):
         raise ValueError(
@@ -141,6 +164,7 @@ def japanese_simpleqa(
             browsing_providers=browsing_providers,
             with_answer_format=with_answer_format,
             accept_plain_text_answer=accept_plain_text_answer,
+            exclude_leak_domains=exclude_leak_domains,
         )
         if with_browsing
         else default_solver(with_answer_format=with_answer_format)
@@ -204,6 +228,7 @@ def browsing_solver(
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
     accept_plain_text_answer: bool = False,
+    exclude_leak_domains: bool | list[str] = False,
 ) -> Solver:
     """Answer Japanese SimpleQA questions with web research tools."""
     _search_providers = (
@@ -225,6 +250,33 @@ def browsing_solver(
             "for page content instead."
         )
 
+    if isinstance(exclude_leak_domains, str):
+        exclude_leak_domains = [exclude_leak_domains]
+    leak_domains = (
+        DEFAULT_LEAK_DOMAINS
+        if exclude_leak_domains is True
+        else (exclude_leak_domains or [])
+    )
+    if leak_domains:
+        normalized = _normalize_config(_search_providers)
+        if "tavily" in normalized:
+            tavily_options = normalized["tavily"]
+            normalized["tavily"] = {
+                **tavily_options,
+                "exclude_domains": [
+                    *(tavily_options.get("exclude_domains") or []),
+                    *leak_domains,
+                ],
+            }
+            _search_providers = cast(WebSearchProviders, normalized)
+        unfiltered = [name for name in normalized if name != "tavily"]
+        if unfiltered:
+            logger.warning(
+                "exclude_leak_domains applies only to Tavily Search and "
+                f"Tavily Extract; {unfiltered} can still reach the excluded "
+                "domains."
+            )
+
     tools = [
         tool_with(
             web_search(providers=_search_providers),
@@ -236,11 +288,18 @@ def browsing_solver(
     # tavily_extract: enabled unless explicitly set to False
     tavily_val = _bp.get("tavily")
     if tavily_val is not False:
+        extract_options = tavily_val if isinstance(tavily_val, dict) else {}
+        if leak_domains:
+            extract_options = {
+                **extract_options,
+                "blocked_domains": [
+                    *(extract_options.get("blocked_domains") or []),
+                    *leak_domains,
+                ],
+            }
         tools.append(
             tool_with(
-                tavily_extract(
-                    tavily_val if isinstance(tavily_val, dict) else None
-                ),
+                tavily_extract(extract_options),
                 description=TAVILY_EXTRACT_DESCRIPTION,
                 parameters=TAVILY_EXTRACT_PARAMETERS,
             )

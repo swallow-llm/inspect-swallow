@@ -5,6 +5,7 @@ Jason Wei, Zhiqing Sun, et al.
 https://arxiv.org/pdf/2504.12516
 """
 
+import logging
 import re
 from pathlib import Path
 from textwrap import dedent
@@ -30,6 +31,7 @@ from inspect_ai.scorer import (
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_swallow.tools import BrowsingProviders, tavily_extract, web_browser, web_search
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
+from inspect_swallow.tools.web_search._web_search import _normalize_config
 from inspect_ai.util import SandboxEnvironmentType, download
 
 from inspect_swallow.browse_comp.prompts import GRADER_TEMPLATE, QUERY_TEMPLATE
@@ -58,6 +60,23 @@ _SANDBOX_UNSET: object = object()
 
 EVAL_VERSION = load_eval_version(TASK_DIR)
 
+logger = logging.getLogger(__name__)
+
+DEFAULT_LEAK_DOMAINS = [
+    "huggingface.co",
+    "hf.co",
+    "github.com",
+    "githubusercontent.com",
+    "x.com",
+    "twitter.com",
+    "grep.app",
+    "hf-mirror.com",
+    "modelscope.cn",
+    "gitee.com",
+    "gitlab.com",
+    "kaggle.com",
+]
+
 SearchProviders = (
     WebSearchProvider | WebSearchProviders | list[WebSearchProvider | WebSearchProviders] | None
 )
@@ -74,6 +93,7 @@ def browse_comp(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     accept_plain_text_answer: bool = False,
+    exclude_leak_domains: bool | list[str] = False,
 ) -> Task:
     scorer_model, scorer_config = _resolve_scorer_model(scorer_model)
 
@@ -82,6 +102,7 @@ def browse_comp(
             search_providers=search_providers,
             browsing_providers=browsing_providers,
             accept_plain_text_answer=accept_plain_text_answer,
+            exclude_leak_domains=exclude_leak_domains,
         )
     else:
         _solver = basic_solver()
@@ -137,6 +158,7 @@ def browsing_solver(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     accept_plain_text_answer: bool = False,
+    exclude_leak_domains: bool | list[str] = False,
 ) -> Solver:
     """Web-browsing agent for browse_comp.
 
@@ -144,16 +166,42 @@ def browsing_solver(
     Optionally enables web_browser tools for interactive pages (requires Docker sandbox).
     If accept_plain_text_answer is True (experimental), the agent also terminates when the model replies with
     a final answer ("Exact Answer: ...") as plain text instead of calling submit().
+    exclude_leak_domains removes the given domains (True: DEFAULT_LEAK_DOMAINS) from Tavily Search and Tavily Extract.
     """
     _search_providers = search_providers if search_providers is not None else DEFAULT_SEARCH_PROVIDERS
     _bp = browsing_providers if browsing_providers is not None else DEFAULT_BROWSING_PROVIDERS
+
+    if isinstance(exclude_leak_domains, str):
+        exclude_leak_domains = [exclude_leak_domains]
+    leak_domains = DEFAULT_LEAK_DOMAINS if exclude_leak_domains is True else (exclude_leak_domains or [])
+    if leak_domains:
+        normalized = _normalize_config(_search_providers)
+        if "tavily" in normalized:
+            tavily_options = normalized["tavily"]
+            normalized["tavily"] = {
+                **tavily_options,
+                "exclude_domains": [*(tavily_options.get("exclude_domains") or []), *leak_domains],
+            }
+            _search_providers = cast(WebSearchProviders, normalized)
+        unfiltered = [name for name in normalized if name != "tavily"] + (["web_browser"] if _bp.get("web_browser") else [])
+        if unfiltered:
+            logger.warning(
+                "exclude_leak_domains applies only to Tavily Search and Tavily Extract; "
+                f"{unfiltered} can still reach the excluded domains."
+            )
 
     tools = [web_search(providers=_search_providers)]
 
     # tavily_extract: enabled unless explicitly set to False
     tavily_val = _bp.get("tavily")
     if tavily_val is not False:
-        tools.append(tavily_extract(tavily_val if isinstance(tavily_val, dict) else None))
+        extract_options = tavily_val if isinstance(tavily_val, dict) else {}
+        if leak_domains:
+            extract_options = {
+                **extract_options,
+                "blocked_domains": [*(extract_options.get("blocked_domains") or []), *leak_domains],
+            }
+        tools.append(tavily_extract(extract_options))
 
     # web_browser: enabled only when explicitly True
     use_web_browser = bool(_bp.get("web_browser"))
