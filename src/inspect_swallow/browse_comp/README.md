@@ -76,6 +76,7 @@ You can fully control the web surfing tools.
 | `sandbox` | `str \| tuple \| None` | auto | Sandbox environment; auto-set to Docker when `web_browser` is enabled |
 | `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
 | `browsing_providers` | `dict \| None` | `{"tavily": {"format": "text", "extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
+| `exclude_leak_domains` | `bool \| list[str]` | `False` | Tavily only: block domains hosting leaked answers (see [exclude_leak_domains](#exclude_leak_domains)) |
 
 ### search_providers
 
@@ -143,6 +144,17 @@ uv run inspect eval inspect_swallow/browse_comp --with-browsing \
 
 When using `tavily` as a provider, Tavily Extract API parameters can be fully configured. 
 
+### exclude_leak_domains
+
+Copies of the BrowseComp answers are hosted on sites such as Hugging Face and GitHub. Set `exclude_leak_domains: true` to block the default domains listed in `DEFAULT_LEAK_DOMAINS`, or pass your own list. Subdomains are blocked too.
+
+This works with Tavily only: the domains are appended to `exclude_domains` of Tavily Search, and `tavily_extract` refuses URLs on them. Other search providers (e.g. `openai`) and `web_browser` are not filtered; a warning is logged when they are enabled.
+
+```bash
+uv run inspect eval inspect_swallow/browse_comp --with-browsing \
+  -T search_providers=tavily -T exclude_leak_domains=true
+```
+
 ## Scorer model
 
 The scorer model judges whether the agent's answer is semantically equivalent to the ground truth. By default it uses the same model as the eval (`--model`). We recommend a capable, low-cost model such as `openai/gpt-5.4-mini`.
@@ -208,6 +220,10 @@ Even so, the scores are substantially higher with our implementation. We do not 
 * Retrieval failures: upstream browses with the built-in [`web_browser()`](https://inspect.aisi.org.uk/tools-standard.html#sec-web-browser) tool, which is often blocked by websites and cannot read PDFs. Ours uses the Tavily Extract API, which is more robust in these respects.
 
 ## Changelog
+
+### [3-C] - 2026-10-22
+
+- Added `exclude_leak_domains` to block domains hosting leaked answers. Disabled by default.
 
 ### [3-B] - 2026-06-29
 

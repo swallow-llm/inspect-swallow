@@ -7,7 +7,7 @@ group: Assistants
 contributors:
   - AnselmC
   - s-mizuki-nlp
-version: "3-B"
+version: "3-C"
 tasks:
   - name: browse_comp
     dataset_samples: 1266
