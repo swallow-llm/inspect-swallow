@@ -1,9 +1,10 @@
+import re
 import logging
 from pathlib import Path
 from typing import Literal, cast
 
 from inspect_ai import Task, task
-from inspect_ai.agent import AgentPrompt, AgentSubmit, react, run
+from inspect_ai.agent import AgentPrompt, AgentState, AgentSubmit, react, run
 from inspect_ai.model import CompactionEdit
 from inspect_ai.scorer import Scorer
 from inspect_ai.solver import Generate, Solver, TaskState, solver
@@ -111,6 +112,7 @@ def japanese_simpleqa(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
+    accept_plain_text_answer: bool = False,
     exclude_leak_domains: bool | list[str] = False,
 ) -> Task:
     """
@@ -141,16 +143,27 @@ def japanese_simpleqa(
             Tavily Extract. Chromium web_browser is not supported by this task.
         with_answer_format: Append the response-format task instruction to the
             user prompt. Enabled by default.
+        accept_plain_text_answer: Experimental: also end the web research
+            agent when the model replies with a plain-text final answer
+            ("最終回答: ...") instead of calling submit(). Requires
+            with_browsing and with_answer_format.
         exclude_leak_domains: Tavily only. Block domains hosting leaked
             answers in Tavily Search and Tavily Extract: True for
             DEFAULT_LEAK_DOMAINS, or a list of domains. Ignored when
             with_browsing is False.
     """
+    if accept_plain_text_answer and not (with_browsing and with_answer_format):
+        raise ValueError(
+            "accept_plain_text_answer requires with_browsing=true and "
+            "with_answer_format=true."
+        )
+
     task_solver = (
         browsing_solver(
             search_providers=search_providers,
             browsing_providers=browsing_providers,
             with_answer_format=with_answer_format,
+            accept_plain_text_answer=accept_plain_text_answer,
             exclude_leak_domains=exclude_leak_domains,
         )
         if with_browsing
@@ -214,6 +227,7 @@ def browsing_solver(
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     with_answer_format: bool = True,
+    accept_plain_text_answer: bool = False,
     exclude_leak_domains: bool | list[str] = False,
 ) -> Solver:
     """Answer Japanese SimpleQA questions with web research tools."""
@@ -303,7 +317,9 @@ def browsing_solver(
         ),
         tools=tools,
         submit=AgentSubmit(tool=submit_answer()),
-        on_continue=CONTINUE_PROMPT,
+        on_continue=(
+            stop_on_plain_text_answer if accept_plain_text_answer else CONTINUE_PROMPT
+        ),
         compaction=CompactionEdit(
             threshold=0.9,
             keep_thinking_turns=1,
@@ -321,3 +337,16 @@ def browsing_solver(
         return state
 
     return solve
+
+
+async def stop_on_plain_text_answer(state: AgentState) -> bool | str:
+    """Experimental: terminate the agent loop when the model answers in plain text (e.g., "最終回答: ...") instead of calling submit().
+
+    Otherwise behaves like on_continue=CONTINUE_PROMPT.
+    """
+    message = state.output.message
+    if message.tool_calls:
+        return True
+    if re.search(r"最終回答\s*[:：]", message.text):
+        return False
+    return CONTINUE_PROMPT

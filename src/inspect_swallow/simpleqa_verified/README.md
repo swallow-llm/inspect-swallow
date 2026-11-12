@@ -16,6 +16,7 @@ This task extends the `inspect_evals/simpleqa` implementation as follows:
 * Adds `CompactionEdit`, retaining the most recent tool uses.
 * Sets a 50-message limit for each sample.
 * Appends a response-format instruction to the user prompt by default.
+* Adds an experimental `accept_plain_text_answer` option for models that answer in plain text instead of calling `submit()`.
 * Extends the `tool` scorer to also report the `f_score` following the SimpleQA paper [Wei+, arXiv24](https://arxiv.org/abs/2411.04368) (see [Scorer](#scorer)).
 
 The grading protocol and dataset are unchanged.
@@ -86,6 +87,7 @@ uv run inspect eval inspect_swallow/simpleqa_verified \
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
 | `browsing_providers` | `dict \| None` | See [browsing_providers](#browsing_providers) | Page browsing tool configuration |
 | `with_answer_format` | `bool` | `true` | Append the response-format instruction to the user prompt |
+| `accept_plain_text_answer` | `bool` | `false` | Experimental: Also end the web research agent when the model replies with a plain-text final answer (`Exact Answer: ...`) instead of calling `submit()`. Requires `with_browsing` and `with_answer_format` |
 | `exclude_leak_domains` | `bool \| list[str]` | `false` | Tavily only: block domains hosting leaked answers (see [exclude_leak_domains](#exclude_leak_domains)) |
 
 The response-format instruction asks the model to respond with an explanation, a final answer, and a confidence score.
@@ -184,4 +186,5 @@ The 200-sample rows use a subset of the full 1000-question dataset and therefore
 
 ### 6-F
 
+* Added `accept_plain_text_answer` option.
 * Added `exclude_leak_domains` to block domains hosting leaked answers. Disabled by default.
