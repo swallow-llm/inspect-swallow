@@ -1,5 +1,7 @@
 """Keep DeepSWE's pytest collection option through verifier-local overrides."""
 
+from typing import Any
+
 COLLECTION_OPTION = b"--continue-on-collection-errors"
 _ASSIGNMENT = b'PYTEST_ADDOPTS="'
 
@@ -24,3 +26,19 @@ def add_collection_option_to_test_script(script: bytes) -> bytes:
                 )
         lines.append(line)
     return b"".join(lines)
+
+
+def transform_python_test_script(
+    script: bytes, metadata: dict[str, Any]
+) -> bytes | None:
+    """Rewrite only Python task verifier scripts."""
+    if metadata.get("patch_filter_context", {}).get("language") != "python":
+        return None
+    return add_collection_option_to_test_script(script)
+
+
+def python_verifier_env(metadata: dict[str, Any]) -> dict[str, str]:
+    """Add pytest's collection option only for Python tasks."""
+    if metadata.get("patch_filter_context", {}).get("language") != "python":
+        return {}
+    return {"PYTEST_ADDOPTS": "--continue-on-collection-errors"}

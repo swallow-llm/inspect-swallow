@@ -4,7 +4,6 @@ import json
 import logging
 import math
 import shlex
-from importlib import import_module
 from pathlib import Path
 from typing import Any, Callable
 
@@ -29,6 +28,10 @@ _DEFAULT_VERIFIER_ENV: dict[str, str] = {
     "TEST_DIR": str(EnvironmentPaths().tests_dir),
 }
 
+PatchFilter = Callable[[bytes, dict[str, Any]], tuple[bytes, list[dict[str, str]]]]
+ScriptTransform = Callable[[bytes, dict[str, Any]], bytes | None]
+VerifierEnvHook = Callable[[dict[str, Any]], dict[str, str]]
+
 
 class CopyTestsDirError(Exception):
     """Raised when failing to copy the tests directory to the sandbox."""
@@ -49,7 +52,10 @@ class RewardFileEmptyError(Exception):
 @scorer(metrics=[accuracy(), stderr()])
 def harbor_scorer(
     default_verifier_timeout_sec: int = 600,
-    patch_filter: str | None = None,
+    patch_filter: PatchFilter | None = None,
+    verifier_script_transform: ScriptTransform | None = None,
+    verifier_extra_env: VerifierEnvHook | None = None,
+    raise_on_negative_reward: bool = False,
     compare_unmodified: bool = False,
 ) -> Scorer:
     """Scorer for Harbor tasks.
@@ -60,7 +66,10 @@ def harbor_scorer(
 
     Args:
         default_verifier_timeout_sec: Default timeout if not in metadata. Defaults to 600s.
-        patch_filter: Dotted ``module:function`` to process collected patch bytes.
+        patch_filter: Function to process collected patch bytes.
+        verifier_script_transform: Function to modify the copied test script.
+        verifier_extra_env: Function to provide task-specific verifier variables.
+        raise_on_negative_reward: Treat a negative reward as a grading error.
         compare_unmodified: Temporary DeepSWE comparison, removable after measurement.
 
     Returns:
@@ -118,7 +127,8 @@ def harbor_scorer(
         )
         verifier_env = {**_DEFAULT_VERIFIER_ENV, **resolved_user_env}
         adjusted_env = dict(verifier_env)
-        for key, value in state.metadata.get("verifier_extra_env", {}).items():
+        extra_env = verifier_extra_env(state.metadata) if verifier_extra_env else {}
+        for key, value in extra_env.items():
             adjusted_env[key] = (
                 f"{adjusted_env[key]} {value}".strip()
                 if key == "PYTEST_ADDOPTS" and key in adjusted_env
@@ -127,15 +137,15 @@ def harbor_scorer(
         verifier_user = state.metadata.get("verifier_user")
 
         adjusted_verifier_script: tuple[str, bytes] | None = None
-        transform_name = state.metadata.get("verifier_script_transform")
-        if transform_name:
-            module_name, function_name = transform_name.rsplit(":", 1)
-            transform = getattr(import_module(module_name), function_name)
+        transform_applied = False
+        if verifier_script_transform is not None:
             original_script = test_path.read_bytes()
-            adjusted_script = transform(original_script)
-            if adjusted_script != original_script:
-                await sandbox().write_file(container_test_path, adjusted_script)
-                adjusted_verifier_script = (container_test_path, adjusted_script)
+            adjusted_script = verifier_script_transform(original_script, state.metadata)
+            if adjusted_script is not None:
+                transform_applied = True
+                if adjusted_script != original_script:
+                    await sandbox().write_file(container_test_path, adjusted_script)
+                    adjusted_verifier_script = (container_test_path, adjusted_script)
 
         raw_patch = b""
         excluded: list[dict[str, str]] = []
@@ -149,9 +159,8 @@ def harbor_scorer(
             except FileNotFoundError:
                 raw_patch = b""
                 patch_status = "missing_original_patch"
-            filter_fn = _load_patch_filter(patch_filter)
             try:
-                processed_patch, excluded = filter_fn(
+                processed_patch, excluded = patch_filter(
                     raw_patch, state.metadata["patch_filter_context"]
                 )
             except ValueError:
@@ -182,17 +191,6 @@ def harbor_scorer(
                 or adjusted_verifier_script is not None
             )
 
-        comparison_ready = False
-        comparison_error: str | None = None
-        if compare_unmodified and should_compare:
-            from inspect_swallow.deep_swe.comparison import prepare_comparison
-
-            try:
-                adjusted_env["TMPDIR"] = await prepare_comparison()
-                comparison_ready = True
-            except Exception as exc:
-                comparison_error = str(exc)
-
         # Exec the script directly, as Harbor's verifier does, so its shebang
         # picks the interpreter. Harbor chmods as root; we only switch user when
         # the task sets [verifier].user, because on some Inspect sandbox
@@ -205,8 +203,8 @@ def harbor_scorer(
             adjusted_env,
             verifier_user,
         )
-        if patch_filter is not None and reward_value < 0:
-            raise RuntimeError(f"DeepSWE verifier infrastructure failure: {reward_value}")
+        if raise_on_negative_reward and reward_value < 0:
+            raise RuntimeError(f"Verifier infrastructure failure: {reward_value}")
         passed = reward_value > 0
 
         metadata: dict[str, Any] = {}
@@ -217,43 +215,27 @@ def harbor_scorer(
                 "status": patch_status,
                 "excluded_files": excluded,
             }
-        if transform_name:
+        if transform_applied:
             metadata["verifier_script_transform"] = {
                 "status": "rewritten" if adjusted_verifier_script else "unchanged"
             }
         if compare_unmodified:
-            if should_compare and comparison_ready:
-                from inspect_swallow.deep_swe.comparison import compare_with_unmodified
-
+            if should_compare:
                 try:
-                    metadata.update(
-                        await compare_with_unmodified(
-                            raw_patch=raw_patch,
-                            adjusted_patch=processed_patch,
-                            adjusted_reward=reward_value,
-                            harbor_config=harbor_config,
-                            tests_dir=tests_dir,
-                            run_verifier=lambda env: _run_verifier(
-                                container_test_path,
-                                int(verifier_timeout_sec),
-                                env,
-                                verifier_user,
-                            ),
-                            original_env=verifier_env,
-                            adjusted_env=adjusted_env,
-                            adjusted_verifier_script=adjusted_verifier_script,
-                        )
+                    metadata["unmodified_grade"] = await _grade_unmodified(
+                        raw_patch=raw_patch,
+                        harbor_config=harbor_config,
+                        tests_dir=tests_dir,
+                        container_test_path=container_test_path,
+                        verifier_timeout_sec=int(verifier_timeout_sec),
+                        verifier_user=verifier_user,
+                        original_env=verifier_env,
                     )
                 except Exception as exc:
                     metadata["unmodified_grade"] = {
                         "status": "error",
                         "message": str(exc),
                     }
-            elif should_compare:
-                metadata["unmodified_grade"] = {
-                    "status": "error",
-                    "message": comparison_error or "comparison setup failed",
-                }
             else:
                 metadata["unmodified_grade"] = {
                     "status": "skipped",
@@ -274,10 +256,9 @@ def harbor_scorer(
             metadata=metadata or None,
         )
 
-        cleanup_paths = ["/tests", "/logs/verifier", "/logs/artifacts"]
-        if compare_unmodified:
-            cleanup_paths.append("/logs/deepswe-cache-baseline")
-        await cleanup_sandbox_directories(*cleanup_paths)
+        await cleanup_sandbox_directories(
+            "/tests", "/logs/verifier", "/logs/artifacts"
+        )
         await cleanup_sandbox_env_vars(list(adjusted_env.keys()))
 
         return score_result
@@ -285,11 +266,59 @@ def harbor_scorer(
     return score
 
 
-def _load_patch_filter(
-    name: str,
-) -> Callable[[bytes, dict[str, Any]], tuple[bytes, list[dict[str, str]]]]:
-    module_name, function_name = name.rsplit(":", 1)
-    return getattr(import_module(module_name), function_name)
+async def _grade_unmodified(
+    *,
+    raw_patch: bytes,
+    harbor_config: dict[str, Any] | None,
+    tests_dir: Path,
+    container_test_path: str,
+    verifier_timeout_sec: int,
+    verifier_user: str | None,
+    original_env: dict[str, str],
+) -> dict[str, Any]:
+    """Grade the original patch once after restoring the verifier inputs."""
+    if harbor_config is None:
+        raise RuntimeError("harbor_config is required for comparison")
+    task_config = TaskConfig.from_metadata(harbor_config)
+    base_commit = task_config.metadata["base_commit_hash"]
+    workdir = task_config.environment.workdir or "/app"
+    reset = await sandbox().exec(
+        [
+            "bash",
+            "-c",
+            f"git checkout -f {shlex.quote(str(base_commit))} && git clean -fd",
+        ],
+        cwd=workdir,
+        timeout=60,
+    )
+    if reset.returncode != 0:
+        raise RuntimeError(f"Cannot reset repo for comparison: {reset.stderr}")
+    cleared = await sandbox().exec(
+        [
+            "sh",
+            "-c",
+            "rm -rf /logs/verifier /logs/artifacts /tests && "
+            "mkdir -p /logs/verifier /logs/artifacts && chmod 0777 /logs/artifacts",
+        ]
+    )
+    if cleared.returncode != 0:
+        raise RuntimeError(f"Cannot reset verifier files: {cleared.stderr}")
+    await copy_directory_to_sandbox(tests_dir, "/tests")
+    await sandbox().write_file("/logs/artifacts/model.patch", raw_patch)
+    result, reward, reward_dict = await _run_verifier(
+        container_test_path,
+        verifier_timeout_sec,
+        original_env,
+        verifier_user,
+    )
+    if reward < 0:
+        raise RuntimeError(f"Verifier infrastructure failure: {reward}")
+    return {
+        "status": "scored",
+        "reward": reward,
+        "reward_dict": reward_dict,
+        "exit_code": result.returncode,
+    }
 
 
 async def _patch_applies(patch: bytes) -> bool:

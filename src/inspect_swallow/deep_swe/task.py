@@ -9,7 +9,11 @@ from inspect_ai.model import CompactionSummary
 from inspect_swallow._harbor.converters import harbor_task_to_sample
 from inspect_swallow._harbor.loader import disambiguate_sample_ids, load_hub_tasks
 from inspect_swallow._harbor.scorer import harbor_scorer
-from inspect_swallow.deep_swe.patches import patch_paths
+from inspect_swallow.deep_swe.patches import filter_model_patch, patch_paths
+from inspect_swallow.deep_swe.pytest_options import (
+    python_verifier_env,
+    transform_python_test_script,
+)
 from inspect_swallow.deep_swe.solvers import DEEPSWE_PROMPT, configure_git_identity
 from inspect_swallow.swebench_pro.solvers import (
     swe_bench_agent_with_inspect_tool_support,
@@ -95,14 +99,6 @@ def deepswe_v1_1(
             "test_patch_paths": patch_paths(test_patch.read_bytes()),
             "protected_paths": patch_paths(solution_patch.read_bytes()),
         }
-        if language == "python":
-            sample.metadata["verifier_extra_env"] = {
-                "PYTEST_ADDOPTS": "--continue-on-collection-errors"
-            }
-            sample.metadata["verifier_script_transform"] = (
-                "inspect_swallow.deep_swe.pytest_options:"
-                "add_collection_option_to_test_script"
-            )
         samples.append(sample)
 
     return Task(
@@ -114,7 +110,10 @@ def deepswe_v1_1(
             include_update_plan=True,
         ),
         scorer=harbor_scorer(
-            patch_filter="inspect_swallow.deep_swe.patches:filter_model_patch",
+            patch_filter=filter_model_patch,
+            verifier_script_transform=transform_python_test_script,
+            verifier_extra_env=python_verifier_env,
+            raise_on_negative_reward=True,
             compare_unmodified=True,
         ),
         working_limit=DEFAULT_WORKING_LIMIT,

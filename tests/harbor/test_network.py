@@ -100,7 +100,7 @@ def test_network_transition_is_rejected(
         harbor_to_compose_config(HarborTask(task_dir))
 
 
-def test_no_network_applies_to_all_compose_services(tmp_path: Path) -> None:
+def test_explicit_compose_networks_are_preserved(tmp_path: Path) -> None:
     task_dir = _task_dir(
         tmp_path / "task",
         agent_mode="no-network",
@@ -109,11 +109,8 @@ def test_no_network_applies_to_all_compose_services(tmp_path: Path) -> None:
     )
     task = _build_harbor_tasks([task_dir])[0]
     config = harbor_to_compose_config(task)
-    assert {name: service.network_mode for name, service in config.services.items()} == {
-        "main": "none",
-        "helper": "none",
-    }
-    assert all(service.networks is None for service in config.services.values())
+    assert all(service.network_mode is None for service in config.services.values())
+    assert all(service.networks == ["internal"] for service in config.services.values())
 
 
 def test_legacy_allow_internet_false_still_blocks_network(tmp_path: Path) -> None:

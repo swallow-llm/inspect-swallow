@@ -123,14 +123,11 @@ def harbor_to_compose_config(
                         harbor_task.name,
                     )
 
-            # Network isolation applies to all services.
+            # Preserve explicit Compose network attachments, as upstream does.
             if no_network:
                 for service in compose_config.services.values():
-                    # Compose rejects a service with both `networks` and
-                    # `network_mode`; remove explicit attachments so isolation
-                    # applies to every service.
-                    service.networks = None
-                    service.network_mode = "none"
+                    if service.networks is None:
+                        service.network_mode = "none"
 
             # Pin a stable `image:` tag so builds are reused across runs.
             for svc_name, svc in compose_config.services.items():

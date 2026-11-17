@@ -77,13 +77,8 @@ def test_python_task_adds_verifier_setting_only_for_deepswe(
     monkeypatch.setattr(task_module, "load_hub_tasks", lambda **kwargs: [harbor_task])
     sample = task_module.deepswe_v1_1().dataset[0]
     assert sample.metadata["patch_filter_context"]["language"] == "python"
-    assert sample.metadata["verifier_extra_env"] == {
-        "PYTEST_ADDOPTS": "--continue-on-collection-errors"
-    }
-    assert sample.metadata["verifier_script_transform"] == (
-        "inspect_swallow.deep_swe.pytest_options:"
-        "add_collection_option_to_test_script"
-    )
+    assert "verifier_extra_env" not in sample.metadata
+    assert "verifier_script_transform" not in sample.metadata
 
 
 def test_git_identity_setup_runs_before_agent(monkeypatch) -> None:

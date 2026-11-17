@@ -7,8 +7,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from inspect_swallow.deep_swe.patches import filter_model_patch
+from inspect_swallow.deep_swe.pytest_options import (
+    python_verifier_env,
+    transform_python_test_script,
+)
+
 scorer_module = importlib.import_module("inspect_swallow._harbor.scorer")
-comparison_module = importlib.import_module("inspect_swallow.deep_swe.comparison")
 
 
 class FakeSandbox:
@@ -74,6 +79,50 @@ def test_default_scorer_does_not_filter_or_compare(tmp_path: Path, monkeypatch) 
     assert fake.writes == []
 
 
+def test_negative_reward_switch_is_independent_of_patch_filter(
+    tmp_path: Path, monkeypatch
+) -> None:
+    fake = FakeSandbox(reward=-1)
+    monkeypatch.setattr(scorer_module, "sandbox", lambda: fake)
+    _mock_copy_and_cleanup(monkeypatch)
+    state = _state(tmp_path)
+
+    assert asyncio.run(scorer_module.harbor_scorer()(state, None)).value == -1
+    with pytest.raises(RuntimeError, match="Verifier infrastructure failure: -1"):
+        asyncio.run(
+            scorer_module.harbor_scorer(raise_on_negative_reward=True)(state, None)
+        )
+
+
+def test_deepswe_hooks_leave_non_python_verifier_unchanged(
+    tmp_path: Path, monkeypatch
+) -> None:
+    fake = FakeSandbox()
+    monkeypatch.setattr(scorer_module, "sandbox", lambda: fake)
+    _mock_copy_and_cleanup(monkeypatch)
+    state = _state(
+        tmp_path,
+        patch_filter_context={
+            "language": "go",
+            "test_patch_paths": [],
+            "protected_paths": [],
+        },
+    )
+
+    score = asyncio.run(
+        scorer_module.harbor_scorer(
+            patch_filter=filter_model_patch,
+            verifier_script_transform=transform_python_test_script,
+            verifier_extra_env=python_verifier_env,
+            compare_unmodified=True,
+        )(state, None)
+    )
+
+    assert fake.verifier_envs == [{"TEST_DIR": "/tests"}]
+    assert "verifier_script_transform" not in score.metadata
+    assert score.metadata["unmodified_grade"]["status"] == "skipped"
+
+
 def test_python_verifier_rewrites_only_adjusted_script(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -82,11 +131,6 @@ def test_python_verifier_rewrites_only_adjusted_script(
     _mock_copy_and_cleanup(monkeypatch)
     state = _state(
         tmp_path,
-        verifier_extra_env={"PYTEST_ADDOPTS": "--continue-on-collection-errors"},
-        verifier_script_transform=(
-            "inspect_swallow.deep_swe.pytest_options:"
-            "add_collection_option_to_test_script"
-        ),
         patch_filter_context={
             "language": "python",
             "test_patch_paths": [],
@@ -96,23 +140,16 @@ def test_python_verifier_rewrites_only_adjusted_script(
     original = b'PYTEST_ADDOPTS="-q" bash /app/test.sh\n'
     Path(state.metadata["test_path"]).write_bytes(original)
 
-    async def prepare() -> str:
-        return "/tmp/adjusted"
-
     async def compare(**kwargs):
         assert kwargs["original_env"].get("PYTEST_ADDOPTS") is None
-        assert kwargs["adjusted_verifier_script"] == (
-            "/tests/test.sh",
-            b'PYTEST_ADDOPTS="--continue-on-collection-errors -q" '
-            b"bash /app/test.sh\n",
-        )
-        return {"unmodified_grade": {"status": "scored", "reward": 1}}
+        return {"status": "scored", "reward": 1}
 
-    monkeypatch.setattr(comparison_module, "prepare_comparison", prepare)
-    monkeypatch.setattr(comparison_module, "compare_with_unmodified", compare)
+    monkeypatch.setattr(scorer_module, "_grade_unmodified", compare)
     score = asyncio.run(
         scorer_module.harbor_scorer(
-            patch_filter="inspect_swallow.deep_swe.patches:filter_model_patch",
+            patch_filter=filter_model_patch,
+            verifier_script_transform=transform_python_test_script,
+            verifier_extra_env=python_verifier_env,
             compare_unmodified=True,
         )(state, None)
     )
@@ -138,31 +175,22 @@ def test_deepswe_filters_patch_and_keeps_primary_score(
     monkeypatch.setattr(scorer_module, "sandbox", lambda: fake)
     _mock_copy_and_cleanup(monkeypatch)
 
-    async def prepare() -> str:
-        return "/tmp/deepswe-verifier-adjusted-first"
-
     async def compare(**kwargs):
         assert kwargs["raw_patch"] == original_patch
-        assert kwargs["adjusted_patch"] == b""
         assert kwargs["original_env"]["PYTEST_ADDOPTS"] == "-q"
-        assert kwargs["adjusted_env"]["PYTEST_ADDOPTS"] == (
-            "-q --continue-on-collection-errors"
-        )
-        return {"unmodified_grade": {"status": "scored", "reward": 0}}
+        return {"status": "scored", "reward": 0}
 
-    monkeypatch.setattr(comparison_module, "prepare_comparison", prepare)
-    monkeypatch.setattr(comparison_module, "compare_with_unmodified", compare)
+    monkeypatch.setattr(scorer_module, "_grade_unmodified", compare)
     score = asyncio.run(
         scorer_module.harbor_scorer(
-            patch_filter="inspect_swallow.deep_swe.patches:filter_model_patch",
+            patch_filter=filter_model_patch,
+            verifier_script_transform=transform_python_test_script,
+            verifier_extra_env=python_verifier_env,
             compare_unmodified=True,
         )(
             _state(
                 tmp_path,
                 verifier_env={"PYTEST_ADDOPTS": "-q"},
-                verifier_extra_env={
-                    "PYTEST_ADDOPTS": "--continue-on-collection-errors"
-                },
                 patch_filter_context={
                     "language": "python",
                     "test_patch_paths": ["tests/test_hidden.py"],
@@ -177,7 +205,10 @@ def test_deepswe_filters_patch_and_keeps_primary_score(
         {"path": "tests/test_hidden.py", "reason": "python_hidden_test_module"}
     ]
     assert score.metadata["unmodified_grade"]["reward"] == 0
-    assert fake.verifier_envs[0]["TMPDIR"] == "/tmp/deepswe-verifier-adjusted-first"
+    assert "TMPDIR" not in fake.verifier_envs[0]
+    assert fake.verifier_envs[0]["PYTEST_ADDOPTS"] == (
+        "-q --continue-on-collection-errors"
+    )
 
 
 def test_malformed_agent_patch_reaches_verifier_unchanged(
@@ -188,7 +219,7 @@ def test_malformed_agent_patch_reaches_verifier_unchanged(
     _mock_copy_and_cleanup(monkeypatch)
     score = asyncio.run(
         scorer_module.harbor_scorer(
-            patch_filter="inspect_swallow.deep_swe.patches:filter_model_patch"
+            patch_filter=filter_model_patch
         )(
             _state(
                 tmp_path,
@@ -229,7 +260,7 @@ def test_filter_cannot_turn_valid_patch_into_invalid_patch(
     with pytest.raises(RuntimeError, match="made a valid model.patch invalid"):
         asyncio.run(
             scorer_module.harbor_scorer(
-                patch_filter="inspect_swallow.deep_swe.patches:filter_model_patch"
+                patch_filter=filter_model_patch
             )(
                 _state(
                     tmp_path,
