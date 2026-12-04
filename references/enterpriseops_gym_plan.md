@@ -35,7 +35,7 @@ v1.0に基づく論文：https://openreview.net/forum?id=QKy6cKEiEB
 サンドボックス内で MCP サーバとホストを仲介する Python スクリプト（`eops_client.py`）．
 
 * 公式のイメージで動くように，Python 3.11 の標準ライブラリだけで実装する
-* 入出力: 標準入力で要求の JSON を1つ受け取り，標準出力に結果の JSON を1つ返す．結果は MCP サーバの応答が得られたら `{"ok": true, ...}`（応答がエラーでも `true`），応答が得られなければ `{"ok": false, "error": ...}`
+* 入出力: 標準入力で要求の JSON を1つ受け取り，標準出力に結果の JSON を1つ返す．結果は MCP サーバの応答が得られたら `{"ok": true, ...}`（応答がエラーでも `true`），応答が得られなければ `{"ok": false, "error_type": <urllib の例外のクラス名>, "error": ...}`．`URLError` は `reason` のクラス名にする
 * ヘッダ（`x-database-id` とコンテキスト用ヘッダ）は，ホストが要求に入れて渡したものをそのまま付ける
 * JSON-RPC の応答の null を除去して返す
 
@@ -134,7 +134,8 @@ Harborを用いている公式実装のタスク構造は以下の通り．
 - モデルの引数はそのまま送る．`null` も捨てない
 - 実行は `sandbox().exec(["python3", "/tmp/eops_client.py"], input=<JSON 文字列>)`．JSON にはホストが `op` と `headers`（`x-database-id` とコンテキスト用ヘッダ）を入れる
 - 結果は MCP の `content` のテキストをつないで返す．`isError` と JSON-RPC のエラーは `ToolError` にする
-- 中継スクリプトが `ok: false` を返したら，`ToolError` ではない例外にする（`sample.error` に残る）
+- 中継スクリプトが `ok: false` を返したら，`error_type` を問わず `RuntimeError` を出す．`sample.error` に記録され，その設問は無回答になる
+- 実行関数の中の `sandbox().exec` が出す `SandboxUnavailableError` と `TimeoutError` も，`RuntimeError` に変えて出す（Inspect はそのままだとツールのエラーとしてモデルに返す）
 
 ### エージェント
 
