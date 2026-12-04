@@ -28,7 +28,7 @@ v1.0に基づく論文：https://openreview.net/forum?id=QKy6cKEiEB
 * ホストから中継スクリプトを `start` → `seed` → `list` の順に呼ぶ．
 * ツール定義は公式実装にならって静的に渡す．solver の初期化（`list`）でツール定義を取得して，組み込みクラス `ToolDef` に変換してからハーネスにセットする．ツール定義のスキーマは公式実装と一致させる．
 * 採点方法は公式実装 (verify.py) を完全に踏襲する．
-* 設問ごとに1つ以上のverifierが存在するので，設問単位の正解率 `accuracy`（全 verifier 通過）を主指標，設問ごとの verifier 通過率の平均 `verifier_accuracy`（公式の `reward` の平均）を副指標にする
+* 設問ごとに1つ以上のverifierが存在するので，設問単位の正解率 `accuracy`（全 verifier 通過）を主指標，設問ごとの verifier 通過率のマクロ平均 `verifier_accuracy` を副指標にする
 
 ### 中継スクリプト
 
