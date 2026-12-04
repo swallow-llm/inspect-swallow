@@ -28,14 +28,14 @@ v1.0に基づく論文：https://openreview.net/forum?id=QKy6cKEiEB
 * ホストから中継スクリプトを `start` → `seed` → `list` の順に呼ぶ．
 * ツール定義は公式実装にならって静的に渡す．solver の初期化（`list`）でツール定義を取得して，組み込みクラス `ToolDef` に変換してからハーネスにセットする．ツール定義のスキーマは公式実装と一致させる．
 * 採点方法は公式実装 (verify.py) を完全に踏襲する．
-* 設問ごとに1つ以上のverifierが存在するので，設問単位の正解率 `accuracy`（全 verifier 通過）を主指標，verifier単位の正解率 `verifier_accuracy` を副指標にする
+* 設問ごとに1つ以上のverifierが存在するので，設問単位の正解率 `accuracy`（全 verifier 通過）を主指標，設問ごとの verifier 通過率の平均 `verifier_accuracy`（公式の `reward` の平均）を副指標にする
 
 ### 中継スクリプト
 
 サンドボックス内で MCP サーバとホストを仲介する Python スクリプト（`eops_client.py`）．
 
 * 公式のイメージで動くように，Python 3.11 の標準ライブラリだけで実装する
-* 入出力: 標準入力で要求の JSON を1つ受け取り，標準出力に結果の JSON を1つ返す．結果は成功なら `{"ok": true, ...}`，失敗なら `{"ok": false, "error": ...}`
+* 入出力: 標準入力で要求の JSON を1つ受け取り，標準出力に結果の JSON を1つ返す．結果は MCP サーバの応答が得られたら `{"ok": true, ...}`（応答がエラーでも `true`），応答が得られなければ `{"ok": false, "error": ...}`
 * ヘッダ（`x-database-id` とコンテキスト用ヘッダ）は，ホストが要求に入れて渡したものをそのまま付ける
 * JSON-RPC の応答の null を除去して返す
 
@@ -91,7 +91,7 @@ Harborを用いている公式実装のタスク構造は以下の通り．
 
 | ファイル | 内容 |
 |---|---|
-| `task.py` | `enterpriseops_gym_v1_1` タスク．引数は `ref`，`domains`，`samples_per_domain`，`shuffle_seed`，`sandbox_env_name`，`override_cpus`，`override_memory_mb`，`compose_extensions`，`overwrite_cache` |
+| `task.py` | `enterpriseops_gym_v1_1` タスク．`ref` の既定値は `1.0.0`．引数は `ref`，`domains`，`samples_per_domain`，`shuffle_seed`，`sandbox_env_name`，`override_cpus`，`override_memory_mb`，`compose_extensions`，`overwrite_cache` |
 | `dataset.py` | hub から取得し，ドメインごとにシード付きで抽出して Sample にする．サンドボックスはサービス1つの compose（`build:` に `docker/<domain>`） |
 | `docker/<domain>/Dockerfile` | 公式のイメージを digest で固定して `FROM` し，`USER root` と `HEALTHCHECK NONE` を足す |
 | `environment.py` | 中継スクリプトの配置，初期化（`start` → `seed` → `list`）の呼び出し，ツールの動的生成 |
@@ -99,13 +99,14 @@ Harborを用いている公式実装のタスク構造は以下の通り．
 | `solver.py` | まず初期化をして，動的に作ったツール定義を渡して `react()` を回す |
 | `scorer.py` | verify.py と同じ値の取り出しと比較 |
 | `eval.yaml` | `tasks.name` は `enterpriseops_gym_v1_1`．バージョン 1-A，296問，`requires_internet: false`，sandbox は solver と scorer |
-| `README.md` | 公式実装との差分，動作検証．リポジトリの developer guide に倣う |
+| `README.md` | 公式実装との差分，動作検証．リポジトリの developer guide に倣う．`accuracy` は紹介記事の pass@1 にあたると書く |
 | `_registry.py` | `enterpriseops_gym_v1_1` を登録 |
 | `pyproject.toml` | package-data に `enterpriseops_gym/docker/*/Dockerfile` を追加．バージョンを +0.1 |
 
 ### サンドボックス
 
 - サービス1つの compose．`image` はローカルのタグ名，`build` は `docker/<domain>`．provider にビルドさせる
+  - タグには Dockerfile の内容のハッシュを入れる．同じタグのイメージがあると作り直されないため
   - Daytona では非対応なので，公式イメージは使わない．compose の `user: root` では代替できなかった
   - Daytona では非対応なので，build args は使わない．Dockerfile はドメインごとに分ける
 - MCP サーバの起動は中継スクリプトの `start` コマンドを使う．Dockerの CMD には頼らない
@@ -124,13 +125,16 @@ Harborを用いている公式実装のタスク構造は以下の通り．
   - 引数の定義（`ToolParams`）は `inputSchema` から作る．`ToolParams` に無いキーは捨てる
   - `max_output=0` にして，ツールの結果を切り詰めない．既定値の16KB にすると一覧系のツールの結果がtrimされてしまうため
   - `parallel` は既定（`False`）のままにする．モデルが複数のツールをまとめて呼び出した場合は，モデルが指定した順に実行する
+- `selected_tools` が `tools/list` の全ツールと一致しなければ，初期化のエラーにする
 - エージェントに渡すのは MCP のツールだけ．bash は渡さない
 
 ツール呼び出し（`ToolDef` の実行関数）
 
+- 実行関数は `async def execute(**kwargs: Any)` にする．名前が `kwargs` で型が `Any` のときだけ，Inspect はモデルの引数をそのまま渡す（他の名前だと全呼び出しが引数不足のエラーになる）
 - モデルの引数はそのまま送る．`null` も捨てない
 - 実行は `sandbox().exec(["python3", "/tmp/eops_client.py"], input=<JSON 文字列>)`．JSON にはホストが `op` と `headers`（`x-database-id` とコンテキスト用ヘッダ）を入れる
 - 結果は MCP の `content` のテキストをつないで返す．`isError` と JSON-RPC のエラーは `ToolError` にする
+- 中継スクリプトが `ok: false` を返したら，`ToolError` ではない例外にする（`sample.error` に残る）
 
 ### エージェント
 
@@ -150,10 +154,10 @@ Harborを用いている公式実装のタスク構造は以下の通り．
 
 ## 検証すること
 
-1. リソースの確認．296問を読み込み，全問で seed SQL が存在すること，`gym_servers_config` の MCP サーバが1つであること，`selected_tools` がドメインの `tools/list` の全ツールと一致すること，compose が正しいことを確かめる
-2. 何もしないモデル． `mockllm/model` で全296問を処理．初期化・ツール一覧・採点がエラーなく通ることと，依頼拒否が正しい設問だけが正解になること，を確かめる
+1. リソースの確認．296問を読み込み，全問で seed SQL が存在すること，`gym_servers_config` の MCP サーバが1つであること，各設問の compose の MCP サーバのイメージの digest が `docker/<domain>/Dockerfile` と一致すること，`restricted_tools` が空であることを確かめる
+2. 何もしないモデル． `mockllm/model` で全296問を処理．初期化（`selected_tools` と `tools/list` の一致を含む）・ツール一覧・採点がエラーなく通ることと，依頼拒否が正しい設問だけが正解になること，を確かめる
 3. ツールの網羅．3ドメインのツール（計271）すべてについて，`ToolParams` が作れることを確かめる
-4. スモークテスト．ユーザーが指定したモデルを測定して，紹介記事にある公式スコアと比較する．
+4. スモークテスト．指定されたモデルを測定して，紹介記事にある公式スコアと比較する．指定されたモデルは "エージェント型タスク評価の検証" を参照すること．
 5. 解けない設問の確認．スモークテストでどのモデルも解けなかった設問を適当に抽出して，人手で確かめる
 6. MCP サーバのエラーの集計．スモークテストの結果をもとに，ツールごとに MCP サーバのエラー（HTTP 500，例外）を数えて，特定のツールや引数に偏っていないかを見る．エラーが頻発するツールは実装が壊れている可能性があるため．
 
