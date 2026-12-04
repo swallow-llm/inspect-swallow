@@ -91,8 +91,8 @@ Harborを用いている公式実装のタスク構造は以下の通り．
 
 | ファイル | 内容 |
 |---|---|
-| `task.py` | `enterpriseops_gym_v1_1` タスク．`ref` の既定値は `1.0.0`．引数は `ref`，`domains`，`samples_per_domain`，`shuffle_seed`，`sandbox_env_name`，`override_cpus`，`override_memory_mb`，`compose_extensions`，`overwrite_cache` |
-| `dataset.py` | hub から取得し，ドメインごとにシード付きで抽出して Sample にする．サンドボックスはサービス1つの compose（`build:` に `docker/<domain>`） |
+| `task.py` | `enterpriseops_gym_v1_1` タスク．引数は `domains`（`csm` / `hr` / `itsm`，既定は全部）と `compose_extensions` だけ．Harbor の ref は `1.0.0` に固定する．サンドボックスの種類は Inspect の `--sandbox` で指定する（既定は `docker`） |
+| `dataset.py` | hub から取得し，指定のドメインの設問を Sample にする．Sample の id は Harbor のタスク名（例：`eops11-public-enterpriseops-104_hr__task_…`）．296問で一意で，実行ごとに変わらない．サンドボックスはサービス1つの compose（`build:` に `docker/<domain>`） |
 | `docker/<domain>/Dockerfile` | 公式のイメージを digest で固定して `FROM` し，`USER root` と `HEALTHCHECK NONE` を足す |
 | `environment.py` | 中継スクリプトの配置，初期化（`start` → `seed` → `list`）の呼び出し，ツールの動的生成 |
 | `eops_client.py` | 中継スクリプト．`start` / `seed` / `list` / `call` / `sql` |
@@ -114,7 +114,7 @@ Harborを用いている公式実装のタスク構造は以下の通り．
 - リソースは 1 vCPU / 1 GB / 3 GiB（Daytona の既定値と同じ）．compose に書く
   - サービスに `cpus: 1` と `mem_limit: 1024m`，`x-daytona.resources` に `cpu: 1`，`memory: 1`，`disk: 3`
   - `x-daytona.resources` は `cpus` / `mem_limit` から作られる値を丸ごと置き換えるので，3つとも書く
-  - CPU とメモリは task 引数 `override_cpus` / `override_memory_mb` で上書きできる．ディスクは `compose_extensions` で上書きする
+  - Daytona のリソースは `compose_extensions` の `x-daytona.resources` で上書きできる
 
 ### ツール
 
