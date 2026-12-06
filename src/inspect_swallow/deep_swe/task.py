@@ -4,7 +4,9 @@ from pathlib import Path
 from typing import Any
 
 from inspect_ai import Task, task
+from inspect_ai.dataset import Sample
 from inspect_ai.model import CompactionSummary
+from inspect_ai.scorer import Scorer
 
 from inspect_swallow._harbor.converters import harbor_task_to_sample
 from inspect_swallow._harbor.loader import disambiguate_sample_ids, load_hub_tasks
@@ -52,24 +54,19 @@ def _compose_extensions_with_daytona_defaults(
     return extensions
 
 
-@task
-def deepswe_v1_1(
-    ref: str = DEFAULT_REF,
-    dataset_task_names: list[str] | None = None,
-    dataset_exclude_task_names: list[str] | None = None,
-    n_tasks: int | None = None,
-    overwrite_cache: bool = False,
-    sandbox_env_name: str = "docker",
-    override_cpus: int | None = None,
-    override_memory_mb: int | None = None,
-    override_gpus: int | None = None,
-    compose_extensions: dict[str, Any] | None = None,
-) -> Task:
-    """Run the pinned DeepSWE v1.1 Harbor dataset with Inspect AI.
-
-    ``compose_extensions`` overrides the Daytona defaults while preserving
-    the task-declared CPU, memory, disk, and build timeout settings.
-    """
+def _deepswe_samples(
+    *,
+    ref: str,
+    dataset_task_names: list[str] | None,
+    dataset_exclude_task_names: list[str] | None,
+    n_tasks: int | None,
+    overwrite_cache: bool,
+    sandbox_env_name: str,
+    override_cpus: int | None,
+    override_memory_mb: int | None,
+    override_gpus: int | None,
+    compose_extensions: dict[str, Any] | None,
+) -> list[Sample]:
     extensions = _compose_extensions_with_daytona_defaults(compose_extensions)
     harbor_tasks = load_hub_tasks(
         package_name=PACKAGE_NAME,
@@ -100,7 +97,49 @@ def deepswe_v1_1(
             "protected_paths": patch_paths(solution_patch.read_bytes()),
         }
         samples.append(sample)
+    return samples
 
+
+def _deepswe_scorer() -> Scorer:
+    return harbor_scorer(
+        patch_filter=filter_model_patch,
+        verifier_script_transform=transform_python_test_script,
+        verifier_extra_env=python_verifier_env,
+        raise_on_negative_reward=True,
+        compare_unmodified=True,
+    )
+
+
+@task
+def deepswe_v1_1(
+    ref: str = DEFAULT_REF,
+    dataset_task_names: list[str] | None = None,
+    dataset_exclude_task_names: list[str] | None = None,
+    n_tasks: int | None = None,
+    overwrite_cache: bool = False,
+    sandbox_env_name: str = "docker",
+    override_cpus: int | None = None,
+    override_memory_mb: int | None = None,
+    override_gpus: int | None = None,
+    compose_extensions: dict[str, Any] | None = None,
+) -> Task:
+    """Run the pinned DeepSWE v1.1 Harbor dataset with Inspect AI.
+
+    ``compose_extensions`` overrides the Daytona defaults while preserving
+    the task-declared CPU, memory, disk, and build timeout settings.
+    """
+    samples = _deepswe_samples(
+        ref=ref,
+        dataset_task_names=dataset_task_names,
+        dataset_exclude_task_names=dataset_exclude_task_names,
+        n_tasks=n_tasks,
+        overwrite_cache=overwrite_cache,
+        sandbox_env_name=sandbox_env_name,
+        override_cpus=override_cpus,
+        override_memory_mb=override_memory_mb,
+        override_gpus=override_gpus,
+        compose_extensions=compose_extensions,
+    )
     return Task(
         dataset=samples,
         setup=configure_git_identity(),
@@ -109,13 +148,7 @@ def deepswe_v1_1(
             prompt=DEEPSWE_PROMPT,
             include_update_plan=True,
         ),
-        scorer=harbor_scorer(
-            patch_filter=filter_model_patch,
-            verifier_script_transform=transform_python_test_script,
-            verifier_extra_env=python_verifier_env,
-            raise_on_negative_reward=True,
-            compare_unmodified=True,
-        ),
+        scorer=_deepswe_scorer(),
         working_limit=DEFAULT_WORKING_LIMIT,
         version=EVAL_VERSION.comparability_version,
         metadata=EVAL_VERSION.to_metadata(),
