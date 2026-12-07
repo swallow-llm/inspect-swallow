@@ -11,7 +11,7 @@ We extended / enhanced BrowseComp implementation as follows:
 * Fully-fledged support for [Tavily API](https://docs.tavily.com/documentation/api-reference/) parameters. E.g., `include_answer: false`
 * Added `tavily_extract()` web page content extraction tool, using [Tavily Extract API](https://docs.tavily.com/documentation/api-reference/) as an effective alternative to the built-in [`web_browser()`](https://inspect.aisi.org.uk/tools-standard.html) tool. It supports PDF content extraction and is resistant to anti-bot blocks targeting headless browser crawlers. The tool has fully-fledged support for Tavily Extract API parameters.
 * Optimized [Tavily APIs](https://docs.tavily.com/documentation/api-reference/) usage based on the [best practices guide](https://docs.tavily.com/documentation/best-practices/best-practices-search): automatic exact-match detection, search query best practices, and extraction format.
-* Removed Docker sandbox dependency when the built-in `web_browser()` tool is disabled.
+* Removed the built-in `web_browser()` tool and its Docker sandbox. `browsing_providers.web_browser: true` raises an error.
 * Removed `solver` parameter; use `search_providers` / `browsing_providers` for customization instead.
 * Added GenerateConfig support for the scorer model (e.g., `reasoning_effort`).
 * Adjusted scorer prompt to focus on semantic equivalence rather than exact match.
@@ -34,7 +34,7 @@ Refer to the package README.
 Default web surfing configuration of this benchmark is as follows: 
 
 * Web Search: 1) OpenAI API built-in web search 2) Tavily Search API
-* Web Browsing: Tavily Extract API only. Built-in web_browser() tool is disabled.
+* Web Browsing: Tavily Extract API only.
 * Sandbox: disabled
 
 We also recommend highly capable and low-cost OpenAI models such as GPT-5.4-mini for scoring answers.
@@ -74,7 +74,7 @@ You can fully control the web surfing tools.
 |---|---|---|---|
 | `with_browsing` | `bool` | `False` | Enable the web surfing agent (search and browse) |
 | `scorer_model` | `str \| dict \| Model \| None` | `None` (eval model) | Model used to score answers (see [Scorer model](#scorer-model)) |
-| `sandbox` | `str \| tuple \| None` | auto | Sandbox environment; auto-set to Docker when `web_browser` is enabled |
+| `sandbox` | `str \| tuple \| None` | `None` | Sandbox environment. No tool of this task needs one |
 | `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
 | `browsing_providers` | `dict \| None` | `{"tavily": {"format": "text", "extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
 | `accept_plain_text_answer` | `bool` | `False` | Experimental: Also end the browsing agent when the model replies with a plain-text final answer (`Exact Answer: ...`) instead of calling `submit()` |
@@ -113,35 +113,12 @@ Controls which web page content browsing tools are available. Configured as a di
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `tavily` | `dict \| true \| false` | `{"format": "text","extract_depth": "advanced"}` | Enable `tavily_extract` with options; `false` to disable |
-| `web_browser` | `bool` | `false` | Enable headless Chromium browser; requires a Docker sandbox |
-
-The sandbox is auto-configured: Docker is only enabled when `web_browser: true`. `tavily_extract` alone does not require a sandbox.
-
-> [!Note] 
-> When enabling `web_browser`, we recommend explicitly specifying the sandbox at the root level of your YAML config:
-> ```yaml
-> task:
->   task: inspect_swallow/browse_comp
->   args:
->     with_browsing: true
->     browsing_providers:
->       web_browser: true
->
-> sandbox: daytona
-> ```
+| `web_browser` | `bool` | `false` | No longer supported; `true` raises an error (see [Changelog](#changelog)) |
 
 ```bash
-# Default: tavily_extract only (no sandbox required)
+# Default: tavily_extract (no sandbox required)
 uv run inspect eval inspect_swallow/browse_comp --with-browsing \
   -T 'browsing_providers={"tavily": {"extract_depth": "advanced"}}'
-
-# web_browser only (Docker sandbox auto-enabled)
-uv run inspect eval inspect_swallow/browse_comp --with-browsing \
-  -T 'browsing_providers={"tavily": false, "web_browser": true}'
-
-# Both tools: tavily_extract for static pages, web_browser for interactive pages
-uv run inspect eval inspect_swallow/browse_comp --with-browsing \
-  -T 'browsing_providers={"tavily": {}, "web_browser": true}'
 ```
 
 When using `tavily` as a provider, Tavily Extract API parameters can be fully configured. 
@@ -150,7 +127,7 @@ When using `tavily` as a provider, Tavily Extract API parameters can be fully co
 
 Copies of the BrowseComp answers are hosted on sites such as Hugging Face and GitHub. Set `exclude_leak_domains: true` to block the default domains listed in `DEFAULT_LEAK_DOMAINS`, or pass your own list. Subdomains are blocked too.
 
-This works with Tavily only: the domains are appended to `exclude_domains` of Tavily Search, and `tavily_extract` refuses URLs on them. Other search providers (e.g. `openai`) and `web_browser` are not filtered; a warning is logged when they are enabled.
+This works with Tavily only: the domains are appended to `exclude_domains` of Tavily Search, and `tavily_extract` refuses URLs on them. Other search providers (e.g. `openai`) are not filtered; a warning is logged when they are enabled.
 
 ```bash
 uv run inspect eval inspect_swallow/browse_comp --with-browsing \
@@ -222,6 +199,9 @@ Even so, the scores are substantially higher with our implementation. We do not 
 * Retrieval failures: upstream browses with the built-in [`web_browser()`](https://inspect.aisi.org.uk/tools-standard.html#sec-web-browser) tool, which is often blocked by websites and cannot read PDFs. Ours uses the Tavily Extract API, which is more robust in these respects.
 
 ## Changelog
+
+### 2026-12-07 (no version change)
+- Removed the `web_browser` browsing provider, its Docker sandbox (`compose.yaml`) and the automatic sandbox selection. Inspect AI removed its `web_browser()` tool in 0.3.288 ([inspect_ai#5497](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5497)) and is retiring the `aisiuk/inspect-tool-support` image it ran on. `browsing_providers.web_browser: true` now raises an error. The default configuration (Tavily Extract only) is unchanged, so the version stays 3-C.
 
 ### [3-C] - 2026-10-22
 - Added `exclude_leak_domains` to block domains hosting leaked answers. Disabled by default.
