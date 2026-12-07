@@ -1,0 +1,23 @@
+title: 'EnterpriseOps-Gym v1.1: A Benchmark for Evaluating Agents in Enterprise Operations'
+description: |-
+  EnterpriseOps-Gym v1.1 is a stateful agentic benchmark for evaluating agents' ability to perform multi-step enterprise operations across CSM, HR, and ITSM domains using MCP tools and SQL state verification.
+arxiv: https://arxiv.org/abs/2603.13594
+group: Assistants
+contributors:
+  - itsuitsuki
+version: "1-A"
+tasks:
+  - name: enterpriseops_gym_v1_1
+    dataset_samples: 296
+tags:
+  - Agent
+metadata:
+  requires_internet: false
+  sandbox:
+    - solver
+    - scorer
+external_assets:
+  - type: harbor_hub_package
+    source: "servicenow-ai-org/enterpriseops-gym-v1-1@1.0.0"
+    fetch_method: inspect_swallow._harbor.hub.HubClient
+    state: pinned (1.0.0)
