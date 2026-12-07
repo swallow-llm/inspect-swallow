@@ -1429,7 +1429,7 @@ requires-dist = [
     { name = "backoff" },
     { name = "daytona" },
     { name = "harbor", specifier = ">=0.20,<0.23" },
-    { name = "inspect-ai", specifier = ">=0.3.295" },
+    { name = "inspect-ai", specifier = ">=0.3.294" },
     { name = "inspect-sandboxes", specifier = ">=0.6.1" },
     { name = "openai", specifier = ">=3.4.0" },
     { name = "platformdirs" },
