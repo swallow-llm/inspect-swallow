@@ -7,6 +7,7 @@ from inspect_ai import Task, task
 from inspect_ai.dataset import Sample
 from inspect_ai.model import CompactionSummary
 from inspect_ai.scorer import Scorer
+from inspect_ai.tool import update_plan
 
 from inspect_swallow._harbor.converters import harbor_task_to_sample
 from inspect_swallow._harbor.loader import disambiguate_sample_ids, load_hub_tasks
@@ -171,7 +172,7 @@ def deepswe_v1_1(
         solver=swe_bench_agent_with_inspect_tool_support(
             compaction=CompactionSummary(),
             prompt=DEEPSWE_PROMPT,
-            include_update_plan=True,
+            extra_tools=[update_plan()],
         ),
         scorer=_deepswe_scorer(),
         working_limit=DEFAULT_WORKING_LIMIT,

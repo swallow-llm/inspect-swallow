@@ -15,7 +15,7 @@ from textwrap import dedent
 
 from inspect_ai.agent import Agent, agent, react
 from inspect_ai.model import CompactionStrategy
-from inspect_ai.tool import bash_session, python, text_editor, update_plan
+from inspect_ai.tool import Tool, bash_session, python, text_editor
 
 DEFAULT_TOOL_TIMEOUT = 210
 
@@ -25,7 +25,7 @@ def swe_bench_agent_with_inspect_tool_support(
     tool_timeout: int = DEFAULT_TOOL_TIMEOUT,
     compaction: CompactionStrategy | None = None,
     prompt: str | None = None,
-    include_update_plan: bool = False,
+    extra_tools: list[Tool] | None = None,
 ) -> Agent:
     default_prompt = dedent("""
     You are an expert software engineer, and you are interacting with a
@@ -41,18 +41,10 @@ def swe_bench_agent_with_inspect_tool_support(
         python(timeout=tool_timeout),
         bash_session(timeout=tool_timeout),
         text_editor(timeout=tool_timeout),
+        *(extra_tools or []),
     ]
-    if include_update_plan:
-        tools.append(update_plan())
-    description = "Software engineering agent with python, bash_session and text_editor tools"
-    if include_update_plan:
-        description = (
-            "Software engineering agent with python, bash_session, "
-            "text_editor and update_plan tools"
-        )
-
     return react(
-        description=description,
+        description="Software engineering agent with python, bash_session, text_editor and any extra tools",
         prompt=prompt if prompt is not None else default_prompt,
         tools=tools,
         compaction=compaction,

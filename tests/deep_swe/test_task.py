@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from inspect_ai.tool import update_plan
 
 from inspect_swallow._harbor.task_dir import HarborTask
 from inspect_swallow.deep_swe import solvers
@@ -132,7 +133,7 @@ def test_shared_agent_keeps_swebench_pro_defaults(monkeypatch) -> None:
     shared_solvers.swe_bench_agent_with_inspect_tool_support()
     shared_solvers.swe_bench_agent_with_inspect_tool_support(
         prompt=solvers.DEEPSWE_PROMPT,
-        include_update_plan=True,
+        extra_tools=[update_plan()],
     )
     standard, deep_swe = captured
     assert len(standard["tools"]) == 3
