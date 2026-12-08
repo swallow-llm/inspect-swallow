@@ -2,6 +2,7 @@
 
 import os
 import posixpath
+import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any
@@ -14,42 +15,34 @@ class FileDiff:
     content: bytes
 
 
-def _git_token(header: bytes, start: int) -> tuple[bytes, int]:
-    """Read one Git path token, including Git's quoted C-style escapes."""
-    while start < len(header) and header[start] == 32:
-        start += 1
-    if start >= len(header):
-        raise ValueError("Missing path in Git diff header")
-    if header[start] != 34:
-        end = header.find(b" ", start)
-        if end < 0:
-            end = len(header)
-        return header[start:end], end
+_QUOTED = re.compile(rb'"((?:[^"\\]|\\.)*)"', re.DOTALL)
+_ESCAPE = re.compile(rb"\\([0-7]{1,3}|.)", re.DOTALL)
+_SIMPLE_ESCAPES = {
+    b"a": b"\a", b"b": b"\b", b"f": b"\f", b"n": b"\n",
+    b"r": b"\r", b"t": b"\t", b"v": b"\v",
+}
 
-    result = bytearray()
-    index = start + 1
-    escapes = {97: 7, 98: 8, 102: 12, 110: 10, 114: 13, 116: 9, 118: 11}
-    while index < len(header):
-        char = header[index]
-        if char == 34:
-            return bytes(result), index + 1
-        if char != 92:
-            result.append(char)
-            index += 1
-            continue
-        index += 1
-        if index >= len(header):
-            break
-        escaped = header[index]
-        if 48 <= escaped <= 55:
-            digits = header[index : index + 3]
-            digits = digits[: next((i for i, c in enumerate(digits) if c < 48 or c > 55), len(digits))]
-            result.append(int(digits, 8))
-            index += len(digits)
-        else:
-            result.append(escapes.get(escaped, escaped))
-            index += 1
-    raise ValueError("Unterminated quoted path in Git diff header")
+
+def _unquote(body: bytes) -> bytes:
+    """Decode Git's C-style quoted path (octal and simple escapes)."""
+
+    def decode(match: re.Match[bytes]) -> bytes:
+        code = match[1]
+        if code[:1].isdigit():
+            return bytes([int(code, 8) & 0xFF])
+        return _SIMPLE_ESCAPES.get(code, code)
+
+    return _ESCAPE.sub(decode, body)
+
+
+def _take_path(rest: bytes) -> tuple[bytes, bytes]:
+    """Split one (possibly quoted) path token off the front of ``rest``."""
+    rest = rest.lstrip(b" ")
+    quoted = _QUOTED.match(rest)
+    if quoted:
+        return _unquote(quoted[1]), rest[quoted.end() :]
+    token, _, tail = rest.partition(b" ")
+    return token, tail
 
 
 def _header_paths(header: bytes) -> tuple[str, str]:
@@ -58,9 +51,9 @@ def _header_paths(header: bytes) -> tuple[str, str]:
         raise ValueError("Not a Git file diff header")
     remainder = line[len(b"diff --git ") :]
     if remainder.startswith(b'"'):
-        old, end = _git_token(remainder, 0)
-        new, end = _git_token(remainder, end)
-        if remainder[end:].strip():
+        old, rest = _take_path(remainder)
+        new, rest = _take_path(rest)
+        if rest.strip():
             raise ValueError(f"Invalid Git file diff header: {line!r}")
     else:
         # Git does not necessarily quote paths containing spaces in this
