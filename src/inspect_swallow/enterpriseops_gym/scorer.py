@@ -77,18 +77,13 @@ def enterpriseops_scorer() -> Scorer:
 
             query = config.get("query")
             if not query:
-                results[name] = {"passed": False, "error": "No SQL query provided"}
-                continue
-                # TODO: raise NotImplementedError?
+                raise RuntimeError(f"Verifier '{name}' for sample '{state.sample_id}' has no SQL query.")
 
             resp = await run_relay({"op": "sql", "query": query, "headers": headers, "timeout": 60}, timeout=60)
             if resp.get("status", 0) >= 400 or resp.get("data") is None:
-                results[name] = {
-                    "passed": False,
-                    "error": f"SQL query failed (HTTP {resp.get('status')}): {(resp.get('raw') or '')[:300]}",
-                }
-                continue
-                # TODO: raise NotImplementedError?
+                raise RuntimeError(
+                    f"SQL verifier '{name}' failed (HTTP {resp.get('status')}): {(resp.get('raw') or '')[:300]}"
+                )
 
             actual = _extract_value(resp["data"])
             expected = config.get("expected_value")
