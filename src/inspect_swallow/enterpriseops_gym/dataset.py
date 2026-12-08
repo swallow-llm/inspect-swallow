@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from inspect_ai._util._async import run_coroutine
 from inspect_ai.dataset import MemoryDataset, Sample
 from inspect_ai.model import ChatMessageSystem, ChatMessageUser
 from inspect_ai.util import (
@@ -15,7 +16,13 @@ from inspect_ai.util import (
     SandboxEnvironmentSpec,
 )
 
-from inspect_swallow._harbor.loader import load_hub_tasks
+from inspect_swallow._harbor.hub import (
+    HubClient,
+    HubTaskRef,
+    download_hub_tasks,
+    resolve_hub_dataset,
+)
+
 
 PACKAGE_NAME = "servicenow-ai-org/enterpriseops-gym-v1-1"
 PACKAGE_REF = "1.0.0"
@@ -87,7 +94,7 @@ def normalize_context_headers(context: dict[str, Any]) -> dict[str, str]:
 def _normalize_domains(domains: Sequence[str] | str | None) -> set[str]:
     if domains is None:
         return set(ALL_DOMAINS)
-    items = [domains] if isinstance(domains, str) else list(domains)
+    items = [s for s in domains.split(",") if s.strip()] if isinstance(domains, str) else list(domains) # e.g. -T domains=csm,itsm,hr
     normalized = {d.strip().lower() for d in items}
     unknown = normalized - set(ALL_DOMAINS)
     if unknown:
@@ -95,6 +102,23 @@ def _normalize_domains(domains: Sequence[str] | str | None) -> set[str]:
     if not normalized:
         raise ValueError("At least one domain must be selected.")
     return normalized
+
+
+def _download_dataset_tasks() -> list[tuple[HubTaskRef, Path]]:
+    async def _fetch() -> list[tuple[HubTaskRef, Path]]:
+        slug = f"{PACKAGE_NAME}@{PACKAGE_REF}"
+        client = HubClient()
+        try:
+            metadata = await resolve_hub_dataset(slug, client=client)
+            if not metadata.task_refs:
+                raise ValueError(f"Dataset {slug!r} has no tasks")
+            paths = await download_hub_tasks(metadata.task_refs, client=client)
+            await client.record_dataset_download(metadata.dataset_version_id)
+            return list(zip(metadata.task_refs, paths, strict=True))
+        finally:
+            await client.aclose()
+
+    return run_coroutine(_fetch())
 
 
 def load_enterpriseops_dataset(
@@ -107,8 +131,8 @@ def load_enterpriseops_dataset(
         dataset = load_enterpriseops_dataset(domains=["csm", "hr"])
 
     Arguments:
-        domains: Optional domain filter ("csm", "hr", "itsm"); defaults to all three domains.
-        compose_extensions: Optional top-level x-* compose extensions deep-merged into each sample's ComposeConfig.
+        domains: Optional. Domain filter ("csm", "hr", "itsm"), which defaults to all three domains.
+        compose_extensions: Optional. Top-level x-* compose extensions merged into each sample's ComposeConfig.
 
     Returns:
         MemoryDataset containing Inspect Samples with single-service MCP sandboxes.
@@ -124,35 +148,49 @@ def load_enterpriseops_dataset(
         for dom in selected_domains
     }
 
-    harbor_tasks = load_hub_tasks(package_name=PACKAGE_NAME, package_ref=PACKAGE_REF)
+    task_entries = _download_dataset_tasks()
 
     samples: list[Sample] = []
-    for ht in harbor_tasks:
-        config_path = ht.paths.tests_dir / "enterpriseops.json"
+    for hub_task_ref, task_dir in task_entries:
+        config_path = task_dir / "tests" / "enterpriseops.json"
         if not config_path.is_file():
-            raise FileNotFoundError(f"Missing tests/enterpriseops.json for task '{ht.name}': {config_path}")
+            raise FileNotFoundError(f"Missing tests/enterpriseops.json for task '{hub_task_ref.slug}': {config_path}")
         task_cfg = json.loads(config_path.read_text(encoding="utf-8"))
 
-        gyms = task_cfg.get("gym_servers_config") or []
-        if len(gyms) != 1:
-            raise ValueError(f"Expected exactly 1 gym server for task '{ht.name}', got {len(gyms)}")
-        gym = gyms[0]
+        if len(task_cfg["gym_servers_config"]) != 1:
+            raise ValueError(f"Expected exactly 1 gym server for task '{hub_task_ref.slug}', got {len(task_cfg["gym_servers_config"])}")
+        gym_cfg = task_cfg["gym_servers_config"][0]
 
-        mcp_server_name = gym["mcp_server_name"]
-        domain = _SERVER_NAME_TO_DOMAIN.get(mcp_server_name)
-        if domain is None:
-            raise ValueError(f"Unknown MCP server '{mcp_server_name}' in task '{ht.name}'")
+        mcp_server_name = gym_cfg["mcp_server_name"]
+        domain = _SERVER_NAME_TO_DOMAIN[mcp_server_name]
         if domain not in selected_domains:
+            # if the user only runs -T domains=csm/hr/itsm, we ignore those not specified.
             continue
 
-        seed_rel = gym.get("seed_database_file")
-        seed_sql_path = (ht.task_dir / seed_rel) if seed_rel else (ht.paths.environment_dir / f"seed_{mcp_server_name}.sql")
+        seed_rel = gym_cfg["seed_database_file"]
+        seed_sql_path = (task_dir / seed_rel) if seed_rel else (task_dir / "environment" / f"seed_{mcp_server_name}.sql")
         if not seed_sql_path.is_file():
-            raise FileNotFoundError(f"Missing seed SQL for task '{ht.name}': {seed_sql_path}")
+            raise FileNotFoundError(f"Missing seed SQL for task '{hub_task_ref.slug}': {seed_sql_path}")
 
-        sample_id = ht.name.rsplit("/", 1)[-1]
+        verifiers = list(task_cfg["verifiers"])
+        if not verifiers:
+            raise ValueError(f"Task '{hub_task_ref.slug}' has no verifiers.")
+
+        selected_tools = list(task_cfg["selected_tools"])
+        if not selected_tools:
+            raise ValueError(f"Task '{hub_task_ref.slug}' has no selected_tools.")
+
+        restricted_tools = list(task_cfg["restricted_tools"])
+        if restricted_tools:
+            raise ValueError(f"Task '{hub_task_ref.slug}' has unsupported non-empty restricted_tools: {restricted_tools}")
+
+        sample_id = hub_task_ref.name
+        # system prompt, user prompt は task の enterpriseops.json から収集される. 
+        # instruction.md の内容と変わらないので, instruction.md を読まなくても収集できる.
         system_prompt = task_cfg["system_prompt"]
         user_prompt = task_cfg["user_prompt"]
+        if not system_prompt or not user_prompt:
+            raise ValueError(f"Task '{hub_task_ref.slug}' has empty system_prompt or user_prompt.")
 
         samples.append(
             Sample(
@@ -164,13 +202,13 @@ def load_enterpriseops_dataset(
                 sandbox=SandboxEnvironmentSpec("docker", compose_by_domain[domain]),
                 metadata={
                     "domain": domain,
-                    "task_name": ht.name,
+                    "task_name": hub_task_ref.slug,
                     "mcp_server_name": mcp_server_name,
                     "seed_sql_path": str(seed_sql_path),
-                    "context_headers": normalize_context_headers(gym.get("context") or {}),
-                    "selected_tools": list(task_cfg.get("selected_tools") or []),
-                    "restricted_tools": list(task_cfg.get("restricted_tools") or []),
-                    "verifiers": list(task_cfg.get("verifiers") or []),
+                    "context_headers": normalize_context_headers(gym_cfg["context"]), # acting user's context=identification
+                    "selected_tools": selected_tools,
+                    "restricted_tools": restricted_tools,
+                    "verifiers": verifiers,
                 },
             )
         )
