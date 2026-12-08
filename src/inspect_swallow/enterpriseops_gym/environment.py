@@ -31,7 +31,7 @@ async def run_relay(
         resp = await run_relay({"op": "list", "headers": headers})
 
     Arguments:
-        payload: JSON-serializable dict passed to eops_client.py on stdin.
+        payload: JSON-serializable dict passed to eops_client.py on stdin, including `op`.
         timeout: Timeout in seconds for the relay operation.
         sb: Optional sandbox instance; defaults to Inspect's current sample sandbox().
 

@@ -32,7 +32,7 @@ def enterpriseops_solver() -> Solver:
                 keep_tool_inputs=True,
             ),
         )
-        agent_state = AgentState(messages=state.messages)
+        agent_state = AgentState(messages=state.messages) # agent_state gets [system, user prompt] as the initial messages
         try:
             agent_state = await agent(agent_state)
         finally:

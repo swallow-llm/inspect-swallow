@@ -4,6 +4,8 @@ description: |-
 arxiv: https://arxiv.org/abs/2603.13594
 group: Assistants
 contributors:
+  - ServiceNow AI Research
+  - s-mizuki-nlp
   - itsuitsuki
 version: "1-A"
 tasks:
