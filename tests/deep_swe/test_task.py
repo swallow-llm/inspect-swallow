@@ -87,7 +87,7 @@ def test_python_task_adds_verifier_setting_only_for_deepswe(
     assert samples[0].metadata["patch_filter_context"]["runs_pytest"] is False
     sample = samples[1]
     assert sample.metadata["patch_filter_context"]["runs_pytest"] is True
-    assert "verifier_extra_env" not in sample.metadata
+    assert "verifier_env_transform" not in sample.metadata
     assert "verifier_script_transform" not in sample.metadata
 
 

@@ -37,8 +37,14 @@ def transform_python_test_script(
     return add_collection_option_to_test_script(script)
 
 
-def python_verifier_env(metadata: dict[str, Any]) -> dict[str, str]:
-    """Add pytest's collection option only for verifiers that run pytest."""
+def python_verifier_env(
+    metadata: dict[str, Any], env: dict[str, str]
+) -> dict[str, str]:
+    """Add pytest's collection option to the verifier env, pytest verifiers only."""
     if not metadata.get("patch_filter_context", {}).get("runs_pytest"):
-        return {}
-    return {"PYTEST_ADDOPTS": "--continue-on-collection-errors"}
+        return env
+    existing = env.get("PYTEST_ADDOPTS", "")
+    return {
+        **env,
+        "PYTEST_ADDOPTS": f"{existing} {COLLECTION_OPTION.decode()}".strip(),
+    }

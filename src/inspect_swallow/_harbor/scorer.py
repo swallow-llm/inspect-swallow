@@ -34,7 +34,9 @@ _DEFAULT_VERIFIER_ENV: dict[str, str] = {
 
 PatchFilter = Callable[[bytes, dict[str, Any]], tuple[bytes, list[dict[str, str]]]]
 ScriptTransform = Callable[[bytes, dict[str, Any]], bytes | None]
-VerifierEnvHook = Callable[[dict[str, Any]], dict[str, str]]
+VerifierEnvTransform = Callable[[dict[str, Any], dict[str, str]], dict[str, str]]
+
+_MODEL_PATCH_PATH = "/logs/artifacts/model.patch"
 
 # With ``output_to_file``, the verifier's combined output goes to a file, as in
 # Harbor, instead of the exec result: Inspect rejects exec output over 10 MiB,
@@ -102,12 +104,21 @@ class RewardFileEmptyError(Exception):
     """Raised when a reward file exists but contains no data."""
 
 
+@dataclass(frozen=True)
+class _PatchOutcome:
+    """Result of preparing ``model.patch`` for the verifier."""
+
+    raw: bytes
+    excluded: list[dict[str, str]]
+    status: str
+
+
 @scorer(metrics=[accuracy(), stderr()])
 def harbor_scorer(
     default_verifier_timeout_sec: int = 600,
     patch_filter: PatchFilter | None = None,
     verifier_script_transform: ScriptTransform | None = None,
-    verifier_extra_env: VerifierEnvHook | None = None,
+    verifier_env_transform: VerifierEnvTransform | None = None,
     raise_on_negative_reward: bool = False,
     compare_unmodified: bool = False,
     verifier_run_options: VerifierRunOptions | None = None,
@@ -120,9 +131,12 @@ def harbor_scorer(
 
     Args:
         default_verifier_timeout_sec: Default timeout if not in metadata. Defaults to 600s.
-        patch_filter: Function to process collected patch bytes.
-        verifier_script_transform: Function to modify the copied test script.
-        verifier_extra_env: Function to provide task-specific verifier variables.
+        patch_filter: ``(model_patch, sample_metadata) -> (patch, excluded)``
+            to process the collected patch.
+        verifier_script_transform: ``(script, sample_metadata) -> script | None``
+            to modify the copied test script; ``None`` means "not applicable".
+        verifier_env_transform: ``(sample_metadata, env) -> env`` returning the
+            verifier environment to use (must not mutate ``env``).
         raise_on_negative_reward: Treat a negative reward as a grading error.
         compare_unmodified: Temporary DeepSWE comparison, removable after measurement.
         verifier_run_options: How the verifier command is launched.
@@ -134,120 +148,29 @@ def harbor_scorer(
     run_options = verifier_run_options or VerifierRunOptions()
 
     async def score(state: TaskState, target: Target) -> Score:  # noqa: ARG001
-        sample_run_options = _resolve_run_options(run_options, state.metadata)
-        tests_dir = state.metadata.get("tests_dir")
-        test_path = state.metadata.get("test_path")
-
-        if not tests_dir:
-            raise CopyTestsDirError("tests_dir not found in metadata")
-        if not test_path:
-            raise CopyTestsDirError("test_path not found in metadata")
-
-        tests_dir = Path(tests_dir)
-        test_path = Path(test_path)
-        verifier_timeout_sec = state.metadata.get(
-            "verifier_timeout_sec", default_verifier_timeout_sec
+        metadata = state.metadata
+        sample_run_options = _resolve_run_options(run_options, metadata)
+        tests_dir, test_path = _test_locations(metadata)
+        verifier_timeout_sec = int(
+            metadata.get("verifier_timeout_sec", default_verifier_timeout_sec)
         )
+        container_test_path = await _stage_tests(tests_dir, test_path)
 
-        if not tests_dir.exists():
-            raise CopyTestsDirError(f"Tests directory not found: {tests_dir}")
-
-        try:
-            await copy_directory_to_sandbox(tests_dir, "/tests")
-        except Exception as e:
-            raise CopyTestsDirError(f"Failed to copy tests to sandbox: {e}") from e
-
-        try:
-            relative_test_path = test_path.relative_to(tests_dir)
-            container_test_path = f"/tests/{relative_test_path}".replace("\\", "/")
-        except ValueError as e:
-            raise CopyTestsDirError(
-                f"Test path {test_path} is not relative to tests directory {tests_dir}"
-            ) from e
-
-        # Create Harbor's standard log directories. Harbor bind-mounts
-        # /logs/artifacts and chmods it world-writable so collect hooks running
-        # as a non-root user can write there; mirror that here.
-        await sandbox().exec(["mkdir", "-p", "/logs/agent"])
-        await sandbox().exec(["mkdir", "-p", "/logs/verifier"])
-        await sandbox().exec(
-            ["sh", "-c", "mkdir -p /logs/artifacts && chmod 0777 /logs/artifacts"]
-        )
-
-        # Run [[verifier.collect]] hooks to gather artifacts (e.g. model.patch)
-        harbor_config = state.metadata.get("harbor_config")
+        harbor_config = metadata.get("harbor_config")
+        await _prepare_log_dirs()
         if harbor_config:
             await _run_verifier_collect(harbor_config)
 
-        verifier_env_raw = state.metadata.get("verifier_env", {})
-        resolved_user_env = (
-            resolve_env_vars(verifier_env_raw) if verifier_env_raw else {}
+        verifier_env, adjusted_env = _verifier_envs(metadata, verifier_env_transform)
+        verifier_user = metadata.get("verifier_user")
+        script_status = await _rewrite_script(
+            verifier_script_transform, test_path, container_test_path, metadata
         )
-        verifier_env = {**_DEFAULT_VERIFIER_ENV, **resolved_user_env}
-        adjusted_env = dict(verifier_env)
-        extra_env = verifier_extra_env(state.metadata) if verifier_extra_env else {}
-        for key, value in extra_env.items():
-            adjusted_env[key] = (
-                f"{adjusted_env[key]} {value}".strip()
-                if key == "PYTEST_ADDOPTS" and key in adjusted_env
-                else value
-            )
-        verifier_user = state.metadata.get("verifier_user")
-
-        adjusted_verifier_script: tuple[str, bytes] | None = None
-        transform_applied = False
-        if verifier_script_transform is not None:
-            original_script = test_path.read_bytes()
-            adjusted_script = verifier_script_transform(original_script, state.metadata)
-            if adjusted_script is not None:
-                transform_applied = True
-                if adjusted_script != original_script:
-                    await sandbox().write_file(container_test_path, adjusted_script)
-                    adjusted_verifier_script = (container_test_path, adjusted_script)
-
-        raw_patch = b""
-        excluded: list[dict[str, str]] = []
-        should_compare = False
-        patch_status = "unchanged"
-        if patch_filter is not None:
-            try:
-                raw_patch = await sandbox().read_file(
-                    "/logs/artifacts/model.patch", text=False
-                )
-            except FileNotFoundError:
-                raw_patch = b""
-                patch_status = "missing_original_patch"
-            try:
-                processed_patch, excluded = patch_filter(
-                    raw_patch, state.metadata["patch_filter_context"]
-                )
-            except ValueError:
-                if await _patch_applies(raw_patch):
-                    raise
-                # A malformed agent patch is graded by the original verifier.
-                processed_patch, excluded = raw_patch, []
-                patch_status = "invalid_original_patch"
-            if processed_patch != raw_patch:
-                # A bad agent patch remains a normal grader failure. If our
-                # transformation breaks a valid patch, fail the sample instead.
-                if await _patch_applies(raw_patch):
-                    if not await _patch_applies(processed_patch):
-                        raise RuntimeError(
-                            "DeepSWE patch processing made a valid model.patch invalid"
-                        )
-                    await sandbox().write_file(
-                        "/logs/artifacts/model.patch", processed_patch
-                    )
-                    patch_status = "filtered"
-                else:
-                    excluded = []
-                    processed_patch = raw_patch
-                    patch_status = "invalid_original_patch"
-            should_compare = patch_status != "missing_original_patch" and bool(
-                excluded
-                or adjusted_env != verifier_env
-                or adjusted_verifier_script is not None
-            )
+        patch = (
+            await _prepare_patch(patch_filter, metadata, _workdir(harbor_config))
+            if patch_filter is not None
+            else None
+        )
 
         # Exec the script directly, as Harbor's verifier does, so its shebang
         # picks the interpreter. Harbor chmods as root; we only switch user when
@@ -257,7 +180,7 @@ def harbor_scorer(
         # not executable runs under bash, as it always did here.
         result, reward_value, reward_dict = await _run_verifier(
             container_test_path,
-            int(verifier_timeout_sec),
+            verifier_timeout_sec,
             adjusted_env,
             verifier_user,
             sample_run_options,
@@ -266,45 +189,29 @@ def harbor_scorer(
             raise RuntimeError(f"Verifier infrastructure failure: {reward_value}")
         passed = reward_value > 0
 
-        metadata: dict[str, Any] = {}
+        score_metadata: dict[str, Any] = {}
         if reward_dict:
-            metadata["reward_dict"] = reward_dict
-        if patch_filter is not None:
-            metadata["patch_filter"] = {
-                "status": patch_status,
-                "excluded_files": excluded,
+            score_metadata["reward_dict"] = reward_dict
+        if patch is not None:
+            score_metadata["patch_filter"] = {
+                "status": patch.status,
+                "excluded_files": patch.excluded,
             }
-        if transform_applied:
-            metadata["verifier_script_transform"] = {
-                "status": "rewritten" if adjusted_verifier_script else "unchanged"
-            }
+        if script_status is not None:
+            score_metadata["verifier_script_transform"] = {"status": script_status}
         if compare_unmodified:
-            if should_compare:
-                try:
-                    metadata["unmodified_grade"] = await _grade_unmodified(
-                        raw_patch=raw_patch,
-                        harbor_config=harbor_config,
-                        tests_dir=tests_dir,
-                        container_test_path=container_test_path,
-                        verifier_timeout_sec=int(verifier_timeout_sec),
-                        verifier_user=verifier_user,
-                        original_env=verifier_env,
-                        run_options=sample_run_options,
-                    )
-                except Exception as exc:
-                    metadata["unmodified_grade"] = {
-                        "status": "error",
-                        "message": str(exc),
-                    }
-            else:
-                metadata["unmodified_grade"] = {
-                    "status": "skipped",
-                    "reason": (
-                        "model.patch missing"
-                        if patch_status == "missing_original_patch"
-                        else "no patch removal or Python verifier setting"
-                    ),
-                }
+            score_metadata["unmodified_grade"] = await _compare_unmodified(
+                patch=patch,
+                env_changed=adjusted_env != verifier_env,
+                script_status=script_status,
+                harbor_config=harbor_config,
+                tests_dir=tests_dir,
+                container_test_path=container_test_path,
+                verifier_timeout_sec=verifier_timeout_sec,
+                verifier_user=verifier_user,
+                original_env=verifier_env,
+                run_options=sample_run_options,
+            )
 
         score_result = Score(
             value=reward_value,
@@ -313,7 +220,7 @@ def harbor_scorer(
                 f"Test exit code: {result.returncode}\n\n"
                 f"stdout:\n{result.stdout}\n\nstderr:\n{result.stderr}"
             ),
-            metadata=metadata or None,
+            metadata=score_metadata or None,
         )
 
         await cleanup_sandbox_directories(
@@ -324,6 +231,150 @@ def harbor_scorer(
         return score_result
 
     return score
+
+
+def _test_locations(metadata: dict[str, Any]) -> tuple[Path, Path]:
+    tests_dir = metadata.get("tests_dir")
+    test_path = metadata.get("test_path")
+    if not tests_dir:
+        raise CopyTestsDirError("tests_dir not found in metadata")
+    if not test_path:
+        raise CopyTestsDirError("test_path not found in metadata")
+    return Path(tests_dir), Path(test_path)
+
+
+async def _stage_tests(tests_dir: Path, test_path: Path) -> str:
+    """Copy the tests into the sandbox; return the script's path inside it."""
+    if not tests_dir.exists():
+        raise CopyTestsDirError(f"Tests directory not found: {tests_dir}")
+    try:
+        await copy_directory_to_sandbox(tests_dir, "/tests")
+    except Exception as e:
+        raise CopyTestsDirError(f"Failed to copy tests to sandbox: {e}") from e
+    try:
+        relative_test_path = test_path.relative_to(tests_dir)
+    except ValueError as e:
+        raise CopyTestsDirError(
+            f"Test path {test_path} is not relative to tests directory {tests_dir}"
+        ) from e
+    return f"/tests/{relative_test_path}".replace("\\", "/")
+
+
+async def _prepare_log_dirs() -> None:
+    """Create Harbor's standard log directories.
+
+    Harbor bind-mounts /logs/artifacts and chmods it world-writable so collect
+    hooks running as a non-root user can write there; mirror that here.
+    """
+    await sandbox().exec(["mkdir", "-p", "/logs/agent"])
+    await sandbox().exec(["mkdir", "-p", "/logs/verifier"])
+    await sandbox().exec(
+        ["sh", "-c", "mkdir -p /logs/artifacts && chmod 0777 /logs/artifacts"]
+    )
+
+
+def _verifier_envs(
+    metadata: dict[str, Any], transform: VerifierEnvTransform | None
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return the task's verifier env and the one actually used."""
+    raw = metadata.get("verifier_env", {})
+    original = {**_DEFAULT_VERIFIER_ENV, **(resolve_env_vars(raw) if raw else {})}
+    adjusted = transform(metadata, original) if transform else original
+    return original, adjusted
+
+
+async def _rewrite_script(
+    transform: ScriptTransform | None,
+    test_path: Path,
+    container_test_path: str,
+    metadata: dict[str, Any],
+) -> str | None:
+    """Apply ``transform`` to the test script; None if not applicable."""
+    if transform is None:
+        return None
+    original = test_path.read_bytes()
+    adjusted = transform(original, metadata)
+    if adjusted is None:
+        return None
+    if adjusted == original:
+        return "unchanged"
+    await sandbox().write_file(container_test_path, adjusted)
+    return "rewritten"
+
+
+def _workdir(harbor_config: dict[str, Any] | None) -> str:
+    """The task's working directory (``/app`` unless the task sets one)."""
+    if harbor_config:
+        try:
+            workdir = TaskConfig.from_metadata(harbor_config).environment.workdir
+        except ValueError:
+            workdir = None
+        if workdir:
+            return workdir
+    return "/app"
+
+
+async def _prepare_patch(
+    patch_filter: PatchFilter, metadata: dict[str, Any], workdir: str
+) -> _PatchOutcome:
+    """Run ``patch_filter`` on ``model.patch`` and write back the result.
+
+    A patch that does not apply to begin with is a normal grader failure and
+    is left untouched. If the filter breaks a patch that did apply, the sample
+    fails instead of being graded on a corrupted patch.
+    """
+    try:
+        raw = await sandbox().read_file(_MODEL_PATCH_PATH, text=False)
+        status = "unchanged"
+    except FileNotFoundError:
+        raw = b""
+        status = "missing_original_patch"
+
+    raw_applies: bool | None = None
+
+    async def original_applies() -> bool:
+        nonlocal raw_applies
+        if raw_applies is None:
+            raw_applies = await _patch_applies(raw, workdir)
+        return raw_applies
+
+    try:
+        processed, excluded = patch_filter(raw, metadata)
+    except ValueError:
+        if await original_applies():
+            raise
+        return _PatchOutcome(raw, [], "invalid_original_patch")
+    if processed == raw:
+        return _PatchOutcome(raw, excluded, status)
+    if not await original_applies():
+        return _PatchOutcome(raw, [], "invalid_original_patch")
+    if not await _patch_applies(processed, workdir):
+        raise RuntimeError("patch_filter made a valid model.patch invalid")
+    await sandbox().write_file(_MODEL_PATCH_PATH, processed)
+    return _PatchOutcome(raw, excluded, "filtered")
+
+
+async def _compare_unmodified(
+    *,
+    patch: _PatchOutcome | None,
+    env_changed: bool,
+    script_status: str | None,
+    harbor_config: dict[str, Any] | None,
+    **grade_kwargs: Any,
+) -> dict[str, Any]:
+    """Temporary comparison grade; remove together with ``compare_unmodified``."""
+    if patch is None or patch.status == "missing_original_patch":
+        reason = "model.patch missing"
+    elif not (patch.excluded or env_changed or script_status == "rewritten"):
+        reason = "no patch removal or Python verifier setting"
+    else:
+        try:
+            return await _grade_unmodified(
+                raw_patch=patch.raw, harbor_config=harbor_config, **grade_kwargs
+            )
+        except Exception as exc:
+            return {"status": "error", "message": str(exc)}
+    return {"status": "skipped", "reason": reason}
 
 
 def _resolve_run_options(
@@ -384,7 +435,7 @@ async def _grade_unmodified(
     if cleared.returncode != 0:
         raise RuntimeError(f"Cannot reset verifier files: {cleared.stderr}")
     await copy_directory_to_sandbox(tests_dir, "/tests")
-    await sandbox().write_file("/logs/artifacts/model.patch", raw_patch)
+    await sandbox().write_file(_MODEL_PATCH_PATH, raw_patch)
     result, reward, reward_dict = await _run_verifier(
         container_test_path,
         verifier_timeout_sec,
@@ -402,14 +453,20 @@ async def _grade_unmodified(
     }
 
 
-async def _patch_applies(patch: bytes) -> bool:
+async def _patch_applies(patch: bytes, workdir: str) -> bool:
     if not patch.strip():
         return True
     # The verifier applies patches over the base tree after collect resets it.
     await sandbox().write_file("/logs/artifacts/patch-check.patch", patch)
     result = await sandbox().exec(
-        ["git", "apply", "--check", "--whitespace=nowarn", "/logs/artifacts/patch-check.patch"],
-        cwd="/app",
+        [
+            "git",
+            "apply",
+            "--check",
+            "--whitespace=nowarn",
+            "/logs/artifacts/patch-check.patch",
+        ],
+        cwd=workdir,
     )
     return result.returncode == 0
 

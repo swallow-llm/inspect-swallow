@@ -118,7 +118,7 @@ def _deepswe_scorer() -> Scorer:
     return harbor_scorer(
         patch_filter=filter_model_patch,
         verifier_script_transform=transform_python_test_script,
-        verifier_extra_env=python_verifier_env,
+        verifier_env_transform=python_verifier_env,
         raise_on_negative_reward=True,
         compare_unmodified=True,
         # Keep large verifier logs out of the exec result. Daytona-specific

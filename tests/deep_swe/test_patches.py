@@ -64,11 +64,11 @@ def test_go_filters_test_patch_directories_and_protects_solution(tmp_path: Path)
     )
     processed, excluded = filter_model_patch(
         original,
-        {
+        {"patch_filter_context": {
             "runs_pytest": False,
             "test_patch_paths": ["pkg/hidden_test.go", "go.mod"],
             "protected_paths": ["pkg/protected_test.go"],
-        },
+        }},
     )
     assert excluded == [
         {"path": "pkg/extra_test.go", "reason": "go_test_patch_directory"},
@@ -94,14 +94,14 @@ def test_python_filters_file_and_package_name_collisions(tmp_path: Path) -> None
     )
     processed, excluded = filter_model_patch(
         original,
-        {
+        {"patch_filter_context": {
             "runs_pytest": True,
             "test_patch_paths": [
                 "hidden/test_hidden.py", "tests/test_validated/__init__.py",
                 "tests/conftest.py",
             ],
             "protected_paths": ["src/__init__.py"],
-        },
+        }},
     )
     assert {entry["path"] for entry in excluded} == {
         "tests/test_hidden.py", "tests/test_validated.py"
@@ -124,11 +124,11 @@ def test_git_quoted_paths_and_binary_blocks_are_preserved(tmp_path: Path) -> Non
     )
     processed, excluded = filter_model_patch(
         original,
-        {
+        {"patch_filter_context": {
             "runs_pytest": False,
             "test_patch_paths": ["pkg/hidden_test.go"],
             "protected_paths": [],
-        },
+        }},
     )
     assert [entry["path"] for entry in excluded] == ["pkg/space name_test.go"]
     assert set(patch_paths(processed)) == {"pkg/café.go", "pkg/data.bin"}

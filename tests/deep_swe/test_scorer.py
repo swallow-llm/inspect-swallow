@@ -113,7 +113,7 @@ def test_deepswe_hooks_leave_non_python_verifier_unchanged(
         scorer_module.harbor_scorer(
             patch_filter=filter_model_patch,
             verifier_script_transform=transform_python_test_script,
-            verifier_extra_env=python_verifier_env,
+            verifier_env_transform=python_verifier_env,
             compare_unmodified=True,
         )(state, None)
     )
@@ -149,7 +149,7 @@ def test_python_verifier_rewrites_only_adjusted_script(
         scorer_module.harbor_scorer(
             patch_filter=filter_model_patch,
             verifier_script_transform=transform_python_test_script,
-            verifier_extra_env=python_verifier_env,
+            verifier_env_transform=python_verifier_env,
             compare_unmodified=True,
         )(state, None)
     )
@@ -185,7 +185,7 @@ def test_deepswe_filters_patch_and_keeps_primary_score(
         scorer_module.harbor_scorer(
             patch_filter=filter_model_patch,
             verifier_script_transform=transform_python_test_script,
-            verifier_extra_env=python_verifier_env,
+            verifier_env_transform=python_verifier_env,
             compare_unmodified=True,
         )(
             _state(
@@ -253,7 +253,7 @@ def test_filter_cannot_turn_valid_patch_into_invalid_patch(
     _mock_copy_and_cleanup(monkeypatch)
     applies = iter([True, False])
 
-    async def patch_applies(patch: bytes) -> bool:
+    async def patch_applies(patch: bytes, workdir: str) -> bool:
         return next(applies)
 
     monkeypatch.setattr(scorer_module, "_patch_applies", patch_applies)
@@ -497,3 +497,16 @@ def test_default_options_keep_exec_output_unchanged(
     assert not (tmp_path / "test-stdout.txt").exists()
     with pytest.raises(ValueError, match="requires output_to_file"):
         scorer_module.VerifierRunOptions(poll_interval_sec=10)
+
+
+def test_patch_applies_check_runs_in_task_workdir(monkeypatch) -> None:
+    calls: list[dict] = []
+
+    class Recorder(FakeSandbox):
+        async def exec(self, command, **kwargs):
+            calls.append(kwargs)
+            return await super().exec(command, **kwargs)
+
+    monkeypatch.setattr(scorer_module, "sandbox", lambda: Recorder())
+    assert asyncio.run(scorer_module._patch_applies(b"diff --git a/x b/x\n", "/work"))
+    assert calls[0]["cwd"] == "/work"

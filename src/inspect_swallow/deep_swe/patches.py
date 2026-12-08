@@ -94,9 +94,13 @@ def patch_paths(patch: bytes) -> list[str]:
 
 
 def filter_model_patch(
-    patch: bytes, context: dict[str, Any]
+    patch: bytes, metadata: dict[str, Any]
 ) -> tuple[bytes, list[dict[str, str]]]:
-    """Drop only matching Go/Python test file blocks from ``model.patch``."""
+    """Drop only matching Go/Python test file blocks from ``model.patch``.
+
+    Reads the sample's ``patch_filter_context`` (see ``task.py``).
+    """
+    context = metadata["patch_filter_context"]
     test_paths = set(context["test_patch_paths"])
     protected = set(context["protected_paths"])
     go_dirs = {posixpath.dirname(path) for path in test_paths}
