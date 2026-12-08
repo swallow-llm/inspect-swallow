@@ -10,7 +10,11 @@ from inspect_ai.scorer import Scorer
 
 from inspect_swallow._harbor.converters import harbor_task_to_sample
 from inspect_swallow._harbor.loader import disambiguate_sample_ids, load_hub_tasks
-from inspect_swallow._harbor.scorer import harbor_scorer
+from inspect_swallow._harbor.scorer import (
+    PROXY_ENV_VARS,
+    VerifierRunOptions,
+    harbor_scorer,
+)
 from inspect_swallow.deep_swe.patches import filter_model_patch, patch_paths
 from inspect_swallow.deep_swe.pytest_options import (
     python_verifier_env,
@@ -91,6 +95,8 @@ def _deepswe_samples(
         test_patch = harbor_task.paths.tests_dir / "test.patch"
         solution_patch = harbor_task.paths.solution_dir / "solution.patch"
         language = str(harbor_task.config.metadata.get("language", "")).lower()
+        if override_cpus is not None:
+            sample.metadata["sandbox_cpus"] = override_cpus
         sample.metadata["patch_filter_context"] = {
             "language": language,
             "test_patch_paths": patch_paths(test_patch.read_bytes()),
@@ -107,6 +113,18 @@ def _deepswe_scorer() -> Scorer:
         verifier_extra_env=python_verifier_env,
         raise_on_negative_reward=True,
         compare_unmodified=True,
+        # Keep large verifier logs out of the exec result. Daytona-specific
+        # workarounds, harmless elsewhere: drop the injected
+        # HTTP(S)_PROXY (verifiers run without network), lift the 1024 soft
+        # open-file limit, poll instead of one long blocking exec, and cap
+        # GOMAXPROCS at the task's CPUs as Docker's CPU quota would.
+        verifier_run_options=VerifierRunOptions(
+            output_to_file=True,
+            unset_env=PROXY_ENV_VARS,
+            raise_open_file_limit=True,
+            poll_interval_sec=10,
+            gomaxprocs_from_cpus=True,
+        ),
     )
 
 

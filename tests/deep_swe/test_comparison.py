@@ -24,7 +24,7 @@ def test_unmodified_grade_uses_original_patch_script_and_env(
     async def copy(tests_dir, destination):
         calls.append(("copy", tests_dir, destination))
 
-    async def run(path, timeout, env, user):
+    async def run(path, timeout, env, user, unset_env=()):
         calls.append(("run", path, timeout, env, user))
         return SimpleNamespace(returncode=0), 0.0, {"reward": 0.0}
 

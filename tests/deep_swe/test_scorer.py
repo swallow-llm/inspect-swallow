@@ -273,3 +273,227 @@ def test_filter_cannot_turn_valid_patch_into_invalid_patch(
                 None,
             )
         )
+
+
+class SubprocessSandbox:
+    """Runs exec calls in a local shell so the verifier command is really executed."""
+
+    def __init__(self, base_env: dict[str, str]) -> None:
+        self.base_env = base_env
+        self.max_output = 0
+
+    async def exec(self, command: list[str], env=None, **kwargs):
+        import subprocess
+
+        proc = subprocess.run(
+            command, env={**self.base_env, **(env or {})}, capture_output=True, text=True
+        )
+        self.max_output = max(self.max_output, len(proc.stdout), len(proc.stderr))
+        return SimpleNamespace(
+            returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr
+        )
+
+
+def test_verifier_output_goes_to_file_and_proxy_vars_are_unset(
+    tmp_path: Path, monkeypatch
+) -> None:
+    output_file = tmp_path / "test-stdout.txt"
+    script = tmp_path / "test.sh"
+    # 3 MiB of output, then the proxy variables as the verifier sees them.
+    script.write_text(
+        "#!/bin/sh\n"
+        "head -c 3145728 /dev/zero | tr '\\0' x\n"
+        "echo\n"
+        'echo "proxy=[${HTTP_PROXY:-}${https_proxy:-}${NO_PROXY:-}] keep=[$KEEP]"\n'
+        "exit 3\n"
+    )
+    fake = SubprocessSandbox(
+        {
+            "PATH": "/usr/bin:/bin",
+            "HTTP_PROXY": "http://172.20.0.1:18080",
+            "https_proxy": "http://172.20.0.1:18080",
+            "NO_PROXY": "localhost",
+        }
+    )
+    monkeypatch.setattr(scorer_module, "sandbox", lambda: fake)
+    monkeypatch.setattr(scorer_module, "_VERIFIER_OUTPUT_PATH", str(output_file))
+    monkeypatch.setattr(scorer_module, "_VERIFIER_OUTPUT_TAIL_BYTES", 1024)
+
+    async def reward(exit_code: int):
+        return 1.0, {"reward": 1, "exit_code": exit_code}
+
+    monkeypatch.setattr(scorer_module, "_parse_reward_file", reward)
+
+    result, value, reward_dict = asyncio.run(
+        scorer_module._run_verifier(
+            str(script),
+            60,
+            {"KEEP": "yes"},
+            None,
+            scorer_module.VerifierRunOptions(
+                output_to_file=True, unset_env=scorer_module.PROXY_ENV_VARS
+            ),
+        )
+    )
+
+    assert value == 1.0
+    assert reward_dict == {"reward": 1, "exit_code": 3}
+    assert result.returncode == 3
+    assert output_file.stat().st_size > 3 * 1024 * 1024
+    assert fake.max_output < 2048
+    assert result.stdout.startswith("[output truncated: showing last 1024 of ")
+    assert result.stdout.rstrip().endswith("proxy=[] keep=[yes]")
+
+
+def test_proxy_vars_are_kept_by_default(tmp_path: Path, monkeypatch) -> None:
+    output_file = tmp_path / "test-stdout.txt"
+    script = tmp_path / "test.sh"
+    script.write_text('#!/bin/sh\necho "proxy=[$HTTP_PROXY]"\n')
+    fake = SubprocessSandbox({"PATH": "/usr/bin:/bin", "HTTP_PROXY": "http://p:1"})
+    monkeypatch.setattr(scorer_module, "sandbox", lambda: fake)
+    monkeypatch.setattr(scorer_module, "_VERIFIER_OUTPUT_PATH", str(output_file))
+
+    async def reward(exit_code: int):
+        return 0.0, None
+
+    monkeypatch.setattr(scorer_module, "_parse_reward_file", reward)
+    result, _, _ = asyncio.run(scorer_module._run_verifier(str(script), 60, {}, None))
+    assert result.stdout == "proxy=[http://p:1]\n"
+
+
+def _patch_local_verifier(monkeypatch, tmp_path: Path, base_env: dict[str, str]):
+    fake = SubprocessSandbox({"PATH": "/usr/bin:/bin", **base_env})
+    monkeypatch.setattr(scorer_module, "sandbox", lambda: fake)
+    monkeypatch.setattr(
+        scorer_module, "_VERIFIER_OUTPUT_PATH", str(tmp_path / "test-stdout.txt")
+    )
+
+    async def reward(exit_code: int):
+        return float(exit_code), None
+
+    monkeypatch.setattr(scorer_module, "_parse_reward_file", reward)
+    return fake
+
+
+def test_polling_verifier_returns_exit_code_and_output(
+    tmp_path: Path, monkeypatch
+) -> None:
+    _patch_local_verifier(monkeypatch, tmp_path, {})
+    script = tmp_path / "test.sh"
+    # The daemon keeps running after the script exits, as mongod does.
+    script.write_text("#!/bin/sh\nsleep 30 &\necho done\nexit 4\n")
+    options = scorer_module.VerifierRunOptions(
+        output_to_file=True, poll_interval_sec=0.05
+    )
+
+    started = __import__("time").monotonic()
+    result, value, _ = asyncio.run(
+        scorer_module._run_verifier(str(script), 60, {}, None, options)
+    )
+
+    assert __import__("time").monotonic() - started < 10
+    assert (result.returncode, value, result.stdout) == (4, 4.0, "done\n")
+
+
+def test_polling_verifier_times_out_and_stops_process(
+    tmp_path: Path, monkeypatch
+) -> None:
+    _patch_local_verifier(monkeypatch, tmp_path, {})
+    marker = tmp_path / "finished"
+    script = tmp_path / "test.sh"
+    script.write_text(f"#!/bin/sh\nsleep 3\ntouch {marker}\n")
+    options = scorer_module.VerifierRunOptions(
+        output_to_file=True, poll_interval_sec=0.05
+    )
+
+    with pytest.raises(TimeoutError):
+        asyncio.run(scorer_module._run_verifier(str(script), 1, {}, None, options))
+    __import__("time").sleep(3)
+    assert not marker.exists()
+
+
+def test_open_file_limit_is_raised_to_hard_limit(tmp_path: Path, monkeypatch) -> None:
+    import resource
+
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if hard == resource.RLIM_INFINITY or hard > 1_000_000:
+        pytest.skip("hard limit too large to apply on this host")
+    resource.setrlimit(resource.RLIMIT_NOFILE, (min(256, hard), hard))
+    try:
+        _patch_local_verifier(monkeypatch, tmp_path, {})
+        script = tmp_path / "test.sh"
+        script.write_text("#!/bin/sh\nulimit -Sn\n")
+        for raise_limit, expected in ((False, str(min(256, hard))), (True, str(hard))):
+            options = scorer_module.VerifierRunOptions(
+                raise_open_file_limit=raise_limit
+            )
+            result, _, _ = asyncio.run(
+                scorer_module._run_verifier(str(script), 60, {}, None, options)
+            )
+            assert result.stdout.strip() == expected
+    finally:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
+
+
+def test_deepswe_scorer_run_options() -> None:
+    import inspect as pyinspect
+
+    from inspect_swallow.deep_swe import task as deepswe_task
+
+    source = pyinspect.getsource(deepswe_task._deepswe_scorer)
+    assert "output_to_file=True" in source
+    assert "unset_env=PROXY_ENV_VARS" in source
+    assert "raise_open_file_limit=True" in source
+    assert "poll_interval_sec=" in source
+    assert "gomaxprocs_from_cpus=True" in source
+    assert {"HTTP_PROXY", "https_proxy", "NO_PROXY", "all_proxy"} <= set(
+        scorer_module.PROXY_ENV_VARS
+    )
+
+
+def test_gomaxprocs_defaults_to_task_cpus(tmp_path: Path, monkeypatch) -> None:
+    _patch_local_verifier(monkeypatch, tmp_path, {})
+    script = tmp_path / "test.sh"
+    script.write_text('#!/bin/sh\necho "gomaxprocs=[${GOMAXPROCS:-}]"\n')
+    base = scorer_module.VerifierRunOptions(gomaxprocs_from_cpus=True)
+    config = {"harbor_config": {"environment": {"cpus": 2}}}
+
+    def run(options, env):
+        result, _, _ = asyncio.run(
+            scorer_module._run_verifier(str(script), 60, env, None, options)
+        )
+        return result.stdout.strip()
+
+    resolved = scorer_module._resolve_run_options(base, config)
+    assert resolved.gomaxprocs == 2
+    assert run(resolved, {}) == "gomaxprocs=[2]"
+    # A value the task already sets is kept.
+    assert run(resolved, {"GOMAXPROCS": "7"}) == "gomaxprocs=[7]"
+    # An explicit CPU override wins over the task's CPUs.
+    assert (
+        scorer_module._resolve_run_options(base, {**config, "sandbox_cpus": 4}).gomaxprocs
+        == 4
+    )
+    # Off by default, and without a CPU count nothing is set.
+    assert scorer_module._resolve_run_options(
+        scorer_module.VerifierRunOptions(), config
+    ).gomaxprocs is None
+    assert scorer_module._resolve_run_options(base, {}).gomaxprocs is None
+    assert run(scorer_module.VerifierRunOptions(), {}) == "gomaxprocs=[]"
+
+
+def test_default_options_keep_exec_output_unchanged(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """SWE-bench Pro uses the defaults: output stays in the exec result."""
+    _patch_local_verifier(monkeypatch, tmp_path, {})
+    script = tmp_path / "test.sh"
+    script.write_text("#!/bin/sh\necho out\necho err >&2\nexit 2\n")
+
+    result, value, _ = asyncio.run(scorer_module._run_verifier(str(script), 60, {}, None))
+
+    assert (result.returncode, value) == (2, 2.0)
+    assert (result.stdout, result.stderr) == ("out\n", "err\n")
+    assert not (tmp_path / "test-stdout.txt").exists()
+    with pytest.raises(ValueError, match="requires output_to_file"):
+        scorer_module.VerifierRunOptions(poll_interval_sec=10)

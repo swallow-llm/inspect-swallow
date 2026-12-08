@@ -1,15 +1,19 @@
 """Scorer for Harbor tasks in Inspect AI."""
 
+import asyncio
 import json
 import logging
 import math
 import shlex
+import time
+import uuid
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable
 
 from inspect_ai.scorer import Score, Scorer, Target, accuracy, scorer, stderr
 from inspect_ai.solver import TaskState
-from inspect_ai.util import sandbox
+from inspect_ai.util import ExecResult, sandbox
 
 from inspect_swallow._harbor.converters import _user_to_str
 from inspect_swallow._harbor.models import MAIN_SERVICE_NAME, TaskConfig
@@ -31,6 +35,55 @@ _DEFAULT_VERIFIER_ENV: dict[str, str] = {
 PatchFilter = Callable[[bytes, dict[str, Any]], tuple[bytes, list[dict[str, str]]]]
 ScriptTransform = Callable[[bytes, dict[str, Any]], bytes | None]
 VerifierEnvHook = Callable[[dict[str, Any]], dict[str, str]]
+
+# With ``output_to_file``, the verifier's combined output goes to a file, as in
+# Harbor, instead of the exec result: Inspect rejects exec output over 10 MiB,
+# and some verifiers (e.g. DeepSWE's Go suites) print the full test log.
+_VERIFIER_OUTPUT_PATH = "/logs/verifier/test-stdout.txt"
+# Only the tail reaches Score.explanation; graders print their summary last.
+_VERIFIER_OUTPUT_TAIL_BYTES = 2 * 1024 * 1024
+
+# Proxy variables that sandbox providers may inject (e.g. Daytona). Test suites
+# that read them (HTTPX's proxy tests) fail when they leak into the verifier.
+PROXY_ENV_VARS: tuple[str, ...] = tuple(
+    name
+    for base in ("http_proxy", "https_proxy", "all_proxy", "ftp_proxy", "no_proxy")
+    for name in (base, base.upper())
+)
+
+
+@dataclass(frozen=True)
+class VerifierRunOptions:
+    """How the verifier command is launched; the defaults keep the old behavior.
+
+    Attributes:
+        output_to_file: Send the verifier's combined output to
+            ``/logs/verifier/test-stdout.txt`` and keep only its tail.
+        unset_env: Variables removed from the verifier's environment.
+        raise_open_file_limit: Raise the soft open-file limit to the hard
+            limit. Daytona execs start with a soft limit of 1024, which MongoDB
+            exhausts (Docker, which Harbor uses, starts much higher).
+        poll_interval_sec: When set, start the verifier in the background and
+            poll for its exit status with short execs. Daytona sometimes never
+            answers a long blocking exec even after the command has exited.
+            Requires ``output_to_file``.
+        gomaxprocs_from_cpus: Default ``GOMAXPROCS`` to the task's CPU count.
+            Under Docker's CPU quota Go picks this itself; Daytona shows no
+            quota, so Go (and ``go test -parallel``) assumes every host CPU.
+            A ``GOMAXPROCS`` already in the verifier environment wins.
+        gomaxprocs: The resolved value; set per sample by the scorer.
+    """
+
+    output_to_file: bool = False
+    unset_env: tuple[str, ...] = ()
+    raise_open_file_limit: bool = False
+    poll_interval_sec: float | None = None
+    gomaxprocs_from_cpus: bool = False
+    gomaxprocs: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.poll_interval_sec is not None and not self.output_to_file:
+            raise ValueError("poll_interval_sec requires output_to_file")
 
 
 class CopyTestsDirError(Exception):
@@ -57,6 +110,7 @@ def harbor_scorer(
     verifier_extra_env: VerifierEnvHook | None = None,
     raise_on_negative_reward: bool = False,
     compare_unmodified: bool = False,
+    verifier_run_options: VerifierRunOptions | None = None,
 ) -> Scorer:
     """Scorer for Harbor tasks.
 
@@ -71,12 +125,16 @@ def harbor_scorer(
         verifier_extra_env: Function to provide task-specific verifier variables.
         raise_on_negative_reward: Treat a negative reward as a grading error.
         compare_unmodified: Temporary DeepSWE comparison, removable after measurement.
+        verifier_run_options: How the verifier command is launched.
 
     Returns:
         Scorer that copies tests, runs them, returns the score, and cleans up.
     """
 
+    run_options = verifier_run_options or VerifierRunOptions()
+
     async def score(state: TaskState, target: Target) -> Score:  # noqa: ARG001
+        sample_run_options = _resolve_run_options(run_options, state.metadata)
         tests_dir = state.metadata.get("tests_dir")
         test_path = state.metadata.get("test_path")
 
@@ -202,6 +260,7 @@ def harbor_scorer(
             int(verifier_timeout_sec),
             adjusted_env,
             verifier_user,
+            sample_run_options,
         )
         if raise_on_negative_reward and reward_value < 0:
             raise RuntimeError(f"Verifier infrastructure failure: {reward_value}")
@@ -230,6 +289,7 @@ def harbor_scorer(
                         verifier_timeout_sec=int(verifier_timeout_sec),
                         verifier_user=verifier_user,
                         original_env=verifier_env,
+                        run_options=sample_run_options,
                     )
                 except Exception as exc:
                     metadata["unmodified_grade"] = {
@@ -266,6 +326,25 @@ def harbor_scorer(
     return score
 
 
+def _resolve_run_options(
+    options: VerifierRunOptions, metadata: dict[str, Any]
+) -> VerifierRunOptions:
+    """Fill in per-sample values, such as GOMAXPROCS from the task's CPUs.
+
+    ``metadata["sandbox_cpus"]`` (set when CPUs were overridden) wins over the
+    task's ``[environment].cpus``.
+    """
+    if not options.gomaxprocs_from_cpus:
+        return options
+    cpus = metadata.get("sandbox_cpus")
+    if cpus is None:
+        harbor_config = metadata.get("harbor_config") or {}
+        cpus = (harbor_config.get("environment") or {}).get("cpus")
+    if isinstance(cpus, (int, float)) and cpus >= 1:
+        return replace(options, gomaxprocs=max(1, int(cpus)))
+    return options
+
+
 async def _grade_unmodified(
     *,
     raw_patch: bytes,
@@ -275,6 +354,7 @@ async def _grade_unmodified(
     verifier_timeout_sec: int,
     verifier_user: str | None,
     original_env: dict[str, str],
+    run_options: VerifierRunOptions | None = None,
 ) -> dict[str, Any]:
     """Grade the original patch once after restoring the verifier inputs."""
     if harbor_config is None:
@@ -310,6 +390,7 @@ async def _grade_unmodified(
         verifier_timeout_sec,
         original_env,
         verifier_user,
+        run_options,
     )
     if reward < 0:
         raise RuntimeError(f"Verifier infrastructure failure: {reward}")
@@ -338,7 +419,9 @@ async def _run_verifier(
     timeout: int,
     verifier_env: dict[str, str],
     verifier_user: str | None,
-) -> tuple[Any, float, dict[str, Any] | None]:
+    run_options: VerifierRunOptions | None = None,
+) -> tuple[ExecResult[str], float, dict[str, Any] | None]:
+    options = run_options or VerifierRunOptions()
     script = shlex.quote(container_test_path)
     run = f"if [ -x {script} ]; then {script}; else bash {script}; fi"
     if verifier_user is None:
@@ -346,11 +429,130 @@ async def _run_verifier(
     else:
         await sandbox().exec(["chmod", "+x", container_test_path], user="root")
         command = run
-    result = await sandbox().exec(
-        ["sh", "-c", command], timeout=timeout, env=verifier_env, user=verifier_user
+    if options.unset_env:
+        names = " ".join(shlex.quote(name) for name in options.unset_env)
+        command = f"unset {names}; {command}"
+    if options.raise_open_file_limit:
+        command = f'ulimit -n "$(ulimit -Hn)" 2>/dev/null; {command}'
+    if options.gomaxprocs is not None:
+        command = (
+            f': "${{GOMAXPROCS:={int(options.gomaxprocs)}}}"; '
+            f"export GOMAXPROCS; {command}"
+        )
+    if not options.output_to_file:
+        result = await sandbox().exec(
+            ["sh", "-c", command], timeout=timeout, env=verifier_env, user=verifier_user
+        )
+        reward_value, reward_dict = await _parse_reward_file(result.returncode)
+        return result, reward_value, reward_dict
+
+    output_path = shlex.quote(_VERIFIER_OUTPUT_PATH)
+    command = f"{{ {command}; }} > {output_path} 2>&1"
+    if options.poll_interval_sec is None:
+        exec_result = await sandbox().exec(
+            ["sh", "-c", command], timeout=timeout, env=verifier_env, user=verifier_user
+        )
+        returncode, stderr = exec_result.returncode, exec_result.stderr
+    else:
+        returncode = await _exec_polling(
+            command, timeout, verifier_env, verifier_user, options.poll_interval_sec
+        )
+        stderr = ""
+    output = await _read_verifier_output()
+    result = ExecResult(
+        success=returncode == 0,
+        returncode=returncode,
+        stdout=output,
+        stderr=stderr,
     )
     reward_value, reward_dict = await _parse_reward_file(result.returncode)
     return result, reward_value, reward_dict
+
+
+async def _exec_polling(
+    command: str,
+    timeout: int,
+    env: dict[str, str],
+    user: str | None,
+    poll_interval_sec: float,
+) -> int:
+    """Run ``command`` in the background and poll until it writes its exit code.
+
+    The command runs in its own process group so a timeout can stop the whole
+    group. Raises ``TimeoutError`` like a
+    timed-out ``exec`` does.
+    """
+    run_dir = f"/tmp/inspect-verifier-{uuid.uuid4().hex}"
+    exit_file = f"{run_dir}/exit"
+    pid_file = f"{run_dir}/pid"
+    body = (
+        f"{command}; code=$?; echo $code > {exit_file}.tmp "
+        f"&& mv {exit_file}.tmp {exit_file}"
+    )
+    launch = (
+        f"mkdir -p {run_dir} && "
+        # Own process group either way: setsid, else job control (set -m).
+        "if command -v setsid >/dev/null 2>&1; then s=setsid; else s=; set -m; fi; "
+        f"$s sh -c {shlex.quote(body)} </dev/null >/dev/null 2>&1 & "
+        f"echo $! > {pid_file}"
+    )
+    started = await sandbox().exec(
+        ["sh", "-c", launch], timeout=60, env=env, user=user
+    )
+    if started.returncode != 0:
+        raise RuntimeError(f"Cannot start verifier: {started.stderr}")
+
+    deadline = time.monotonic() + timeout
+    failures = 0
+    while True:
+        await asyncio.sleep(poll_interval_sec)
+        try:
+            check = await sandbox().exec(
+                ["sh", "-c", f"cat {exit_file} 2>/dev/null || true"],
+                timeout=60,
+                user=user,
+            )
+            failures = 0
+        except Exception:
+            # A dropped poll is harmless; the verifier keeps running.
+            failures += 1
+            if failures >= 5:
+                raise
+            continue
+        code = check.stdout.strip()
+        if code:
+            await sandbox().exec(["rm", "-rf", run_dir], timeout=60, user=user)
+            return int(code)
+        if time.monotonic() > deadline:
+            await sandbox().exec(
+                [
+                    "sh",
+                    "-c",
+                    f"p=$(cat {pid_file}); kill -TERM -- -$p 2>/dev/null || "
+                    "kill -TERM $p 2>/dev/null; sleep 5; "
+                    "kill -KILL -- -$p 2>/dev/null || kill -KILL $p 2>/dev/null; true",
+                ],
+                timeout=60,
+                user=user,
+            )
+            raise TimeoutError(f"Verifier did not finish within {timeout} seconds")
+
+
+async def _read_verifier_output() -> str:
+    """Return the tail of the verifier output file, noting any truncation."""
+    path = shlex.quote(_VERIFIER_OUTPUT_PATH)
+    limit = _VERIFIER_OUTPUT_TAIL_BYTES
+    result = await sandbox().exec(
+        [
+            "sh",
+            "-c",
+            f"[ -f {path} ] || exit 0; size=$(wc -c < {path}); "
+            f'if [ "$size" -gt {limit} ]; then '
+            f'echo "[output truncated: showing last {limit} of $size bytes]"; fi; '
+            f"tail -c {limit} {path}",
+        ]
+    )
+    return result.stdout
 
 
 async def _run_verifier_collect(harbor_config: dict[str, Any]) -> None:
