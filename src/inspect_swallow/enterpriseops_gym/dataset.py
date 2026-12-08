@@ -175,6 +175,9 @@ def load_enterpriseops_dataset(
         verifiers = list(task_cfg["verifiers"])
         if not verifiers:
             raise ValueError(f"Task '{hub_task_ref.slug}' has no verifiers.")
+        unsupported_verifiers = sorted({str(v["verifier_type"]) for v in verifiers if v["verifier_type"] != "database_state"})
+        if unsupported_verifiers:
+            raise NotImplementedError(f"Task '{hub_task_ref.slug}' has unsupported verifier type(s): {unsupported_verifiers}")
 
         selected_tools = list(task_cfg["selected_tools"])
         if not selected_tools:

@@ -73,14 +73,7 @@ def enterpriseops_scorer() -> Scorer:
             name = verifier.get("name") or f"verifier_{index + 1}"
             if verifier.get("gym_name") and mcp_server_name and verifier["gym_name"] != mcp_server_name:
                 continue
-            kind = verifier.get("verifier_type")
             config = verifier.get("validation_config") or {}
-
-            if kind != "database_state":
-                # results[name] = {"passed": False, "error": f"Unsupported verifier type: {kind}"}
-                # continue
-                # TODO: Check whether we do a passed False or raise the error
-                raise NotImplementedError(f"Unsupported verifier type: {kind}")
 
             query = config.get("query")
             if not query:
