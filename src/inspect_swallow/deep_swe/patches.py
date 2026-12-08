@@ -104,7 +104,6 @@ def filter_model_patch(
     patch: bytes, context: dict[str, Any]
 ) -> tuple[bytes, list[dict[str, str]]]:
     """Drop only matching Go/Python test file blocks from ``model.patch``."""
-    language = context["language"].lower()
     test_paths = set(context["test_patch_paths"])
     protected = set(context["protected_paths"])
     go_dirs = {posixpath.dirname(path) for path in test_paths}
@@ -127,10 +126,10 @@ def filter_model_patch(
         path = diff.new_path
         reason: str | None = None
         if not paths & protected:
-            if language == "go" and path.endswith("_test.go"):
+            if path.endswith("_test.go"):
                 if posixpath.dirname(path) in go_dirs:
                     reason = "go_test_patch_directory"
-            elif language == "python" and (
+            elif (
                 path.endswith("_test.py")
                 or (
                     PurePosixPath(path).name.startswith("test_")

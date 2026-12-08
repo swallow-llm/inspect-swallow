@@ -103,7 +103,7 @@ def test_deepswe_hooks_leave_non_python_verifier_unchanged(
     state = _state(
         tmp_path,
         patch_filter_context={
-            "language": "go",
+            "runs_pytest": False,
             "test_patch_paths": [],
             "protected_paths": [],
         },
@@ -132,7 +132,7 @@ def test_python_verifier_rewrites_only_adjusted_script(
     state = _state(
         tmp_path,
         patch_filter_context={
-            "language": "python",
+            "runs_pytest": True,
             "test_patch_paths": [],
             "protected_paths": [],
         },
@@ -192,7 +192,7 @@ def test_deepswe_filters_patch_and_keeps_primary_score(
                 tmp_path,
                 verifier_env={"PYTEST_ADDOPTS": "-q"},
                 patch_filter_context={
-                    "language": "python",
+                    "runs_pytest": True,
                     "test_patch_paths": ["tests/test_hidden.py"],
                     "protected_paths": [],
                 },
@@ -224,7 +224,7 @@ def test_malformed_agent_patch_reaches_verifier_unchanged(
             _state(
                 tmp_path,
                 patch_filter_context={
-                    "language": "go",
+                    "runs_pytest": False,
                     "test_patch_paths": [],
                     "protected_paths": [],
                 },
@@ -265,7 +265,7 @@ def test_filter_cannot_turn_valid_patch_into_invalid_patch(
                 _state(
                     tmp_path,
                     patch_filter_context={
-                        "language": "go",
+                        "runs_pytest": False,
                         "test_patch_paths": ["pkg/hidden_test.go"],
                         "protected_paths": [],
                     },

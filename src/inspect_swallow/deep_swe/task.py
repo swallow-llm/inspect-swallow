@@ -58,6 +58,14 @@ def _compose_extensions_with_daytona_defaults(
     return extensions
 
 
+def _runs_pytest(test_script: str) -> bool:
+    return any(
+        "pytest" in line
+        for line in test_script.splitlines()
+        if not line.lstrip().startswith("#")
+    )
+
+
 def _deepswe_samples(
     *,
     ref: str,
@@ -94,11 +102,10 @@ def _deepswe_samples(
         )
         test_patch = harbor_task.paths.tests_dir / "test.patch"
         solution_patch = harbor_task.paths.solution_dir / "solution.patch"
-        language = str(harbor_task.config.metadata.get("language", "")).lower()
         if override_cpus is not None:
             sample.metadata["sandbox_cpus"] = override_cpus
         sample.metadata["patch_filter_context"] = {
-            "language": language,
+            "runs_pytest": _runs_pytest(harbor_task.paths.test_path.read_text()),
             "test_patch_paths": patch_paths(test_patch.read_bytes()),
             "protected_paths": patch_paths(solution_patch.read_bytes()),
         }

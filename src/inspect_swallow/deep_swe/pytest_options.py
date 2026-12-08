@@ -31,14 +31,14 @@ def add_collection_option_to_test_script(script: bytes) -> bytes:
 def transform_python_test_script(
     script: bytes, metadata: dict[str, Any]
 ) -> bytes | None:
-    """Rewrite only Python task verifier scripts."""
-    if metadata.get("patch_filter_context", {}).get("language") != "python":
+    """Rewrite only verifier scripts that run pytest."""
+    if not metadata.get("patch_filter_context", {}).get("runs_pytest"):
         return None
     return add_collection_option_to_test_script(script)
 
 
 def python_verifier_env(metadata: dict[str, Any]) -> dict[str, str]:
-    """Add pytest's collection option only for Python tasks."""
-    if metadata.get("patch_filter_context", {}).get("language") != "python":
+    """Add pytest's collection option only for verifiers that run pytest."""
+    if not metadata.get("patch_filter_context", {}).get("runs_pytest"):
         return {}
     return {"PYTEST_ADDOPTS": "--continue-on-collection-errors"}

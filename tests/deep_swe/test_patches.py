@@ -63,7 +63,7 @@ def test_go_filters_test_patch_directories_and_protects_solution(tmp_path: Path)
     processed, excluded = filter_model_patch(
         original,
         {
-            "language": "go",
+            "runs_pytest": False,
             "test_patch_paths": ["pkg/hidden_test.go", "go.mod"],
             "protected_paths": ["pkg/protected_test.go"],
         },
@@ -93,7 +93,7 @@ def test_python_filters_file_and_package_name_collisions(tmp_path: Path) -> None
     processed, excluded = filter_model_patch(
         original,
         {
-            "language": "python",
+            "runs_pytest": True,
             "test_patch_paths": [
                 "hidden/test_hidden.py", "tests/test_validated/__init__.py",
                 "tests/conftest.py",
@@ -123,7 +123,7 @@ def test_git_quoted_paths_and_binary_blocks_are_preserved(tmp_path: Path) -> Non
     processed, excluded = filter_model_patch(
         original,
         {
-            "language": "go",
+            "runs_pytest": False,
             "test_patch_paths": ["pkg/hidden_test.go"],
             "protected_paths": [],
         },

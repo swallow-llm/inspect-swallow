@@ -14,12 +14,12 @@ from inspect_swallow.swebench_pro import solvers as shared_solvers
 task_module = importlib.import_module("inspect_swallow.deep_swe.task")
 
 
-def _harbor_task(root: Path, language: str | None = None) -> HarborTask:
+def _harbor_task(root: Path, test_script: str = "#!/bin/sh\nexit 0\n") -> HarborTask:
     root.mkdir()
     (root / "instruction.md").write_text("Implement and commit the change.\n")
     (root / "environment").mkdir()
     (root / "tests").mkdir()
-    (root / "tests" / "test.sh").write_text("#!/bin/sh\nexit 0\n")
+    (root / "tests" / "test.sh").write_text(test_script)
     (root / "tests" / "test.patch").write_text("")
     (root / "solution").mkdir()
     (root / "solution" / "solution.patch").write_text("")
@@ -33,7 +33,6 @@ def _harbor_task(root: Path, language: str | None = None) -> HarborTask:
         'network_mode = "no-network"\n'
         "[verifier]\n"
         'network_mode = "no-network"\n'
-        + (f'[metadata]\nlanguage = "{language}"\n' if language else "")
     )
     return HarborTask(root)
 
@@ -73,10 +72,20 @@ def test_task_defaults_and_compose_override(tmp_path: Path, monkeypatch) -> None
 def test_python_task_adds_verifier_setting_only_for_deepswe(
     tmp_path: Path, monkeypatch
 ) -> None:
-    harbor_task = _harbor_task(tmp_path / "task", "Python")
-    monkeypatch.setattr(task_module, "load_hub_tasks", lambda **kwargs: [harbor_task])
-    sample = task_module.deepswe_v1_1().dataset[0]
-    assert sample.metadata["patch_filter_context"]["language"] == "python"
+    harbor_task = _harbor_task(
+        tmp_path / "task",
+        "#!/bin/sh\n# pytest is mentioned only in a comment\nnpx vitest run\n",
+    )
+    pytest_task = _harbor_task(
+        tmp_path / "pytest_task", "#!/bin/sh\npython3 -m pytest tests\n"
+    )
+    monkeypatch.setattr(
+        task_module, "load_hub_tasks", lambda **kwargs: [harbor_task, pytest_task]
+    )
+    samples = task_module.deepswe_v1_1().dataset
+    assert samples[0].metadata["patch_filter_context"]["runs_pytest"] is False
+    sample = samples[1]
+    assert sample.metadata["patch_filter_context"]["runs_pytest"] is True
     assert "verifier_extra_env" not in sample.metadata
     assert "verifier_script_transform" not in sample.metadata
 
