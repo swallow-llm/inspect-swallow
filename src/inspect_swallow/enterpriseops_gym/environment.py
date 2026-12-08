@@ -195,8 +195,8 @@ async def initialize_environment(state: TaskState) -> list[Tool]:
 
     raw_tools = (list_data.get("result") or {}).get("tools") or []
     listed_names = {t["name"] for t in raw_tools}
-    selected_names = set(state.metadata.get("selected_tools") or [])
-    if selected_names and listed_names != selected_names:
+    selected_names = set(state.metadata["selected_tools"])
+    if not selected_names or listed_names != selected_names:
         missing = sorted(selected_names - listed_names)
         extra = sorted(listed_names - selected_names)
         raise RuntimeError(

@@ -64,7 +64,7 @@ def enterpriseops_scorer() -> Scorer:
         if not database_id:
             raise RuntimeError("Missing database_id in TaskState.store.")
 
-        verifiers = state.metadata.get("verifiers") or []
+        verifiers = state.metadata["verifiers"]
         mcp_server_name = state.metadata.get("mcp_server_name")
         headers = {"x-database-id": database_id}
 
@@ -77,13 +77,16 @@ def enterpriseops_scorer() -> Scorer:
             config = verifier.get("validation_config") or {}
 
             if kind != "database_state":
-                results[name] = {"passed": False, "error": f"Unsupported verifier type: {kind}"}
-                continue
+                # results[name] = {"passed": False, "error": f"Unsupported verifier type: {kind}"}
+                # continue
+                # TODO: Check whether we do a passed False or raise the error
+                raise NotImplementedError(f"Unsupported verifier type: {kind}")
 
             query = config.get("query")
             if not query:
                 results[name] = {"passed": False, "error": "No SQL query provided"}
                 continue
+                # TODO: raise NotImplementedError?
 
             resp = await run_relay({"op": "sql", "query": query, "headers": headers, "timeout": 60}, timeout=60)
             if resp.get("status", 0) >= 400 or resp.get("data") is None:
@@ -92,6 +95,7 @@ def enterpriseops_scorer() -> Scorer:
                     "error": f"SQL query failed (HTTP {resp.get('status')}): {(resp.get('raw') or '')[:300]}",
                 }
                 continue
+                # TODO: raise NotImplementedError?
 
             actual = _extract_value(resp["data"])
             expected = config.get("expected_value")
@@ -111,10 +115,13 @@ def enterpriseops_scorer() -> Scorer:
                 "details": details,
             }
 
+        if not results:
+            raise RuntimeError(f"No verifiers executed for sample '{state.sample_id}'.")
+
         passed = sum(1 for r in results.values() if r["passed"])
         total = len(results)
-        pass_rate = passed / total if total else 0.0
-        overall_success = bool(results) and all(r["passed"] for r in results.values())
+        pass_rate = passed / total
+        overall_success = all(r["passed"] for r in results.values())
 
         lines = [
             f"{'PASS' if r['passed'] else 'FAIL'}: {name}" + (f": {r['error']}" if r.get("error") else "")
