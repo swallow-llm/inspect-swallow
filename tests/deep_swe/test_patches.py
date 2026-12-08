@@ -39,8 +39,10 @@ def _patch(root: Path, files: dict[str, str | bytes]) -> bytes:
 def _applies(root: Path, patch: bytes) -> bool:
     _git(root, "reset", "-q")
     _git(root, "clean", "-fd")
+    if not patch.strip():
+        return True
     result = subprocess.run(
-        ["git", "apply", "--check", "--allow-empty", "-"],
+        ["git", "apply", "--check", "-"],
         cwd=root,
         input=patch,
         capture_output=True,

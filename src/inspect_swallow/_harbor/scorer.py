@@ -528,9 +528,9 @@ async def _exec_polling(
                 [
                     "sh",
                     "-c",
-                    f"p=$(cat {pid_file}); kill -TERM -- -$p 2>/dev/null || "
+                    f"p=$(cat {pid_file}); kill -TERM -$p 2>/dev/null || "
                     "kill -TERM $p 2>/dev/null; sleep 5; "
-                    "kill -KILL -- -$p 2>/dev/null || kill -KILL $p 2>/dev/null; true",
+                    "kill -KILL -$p 2>/dev/null || kill -KILL $p 2>/dev/null; true",
                 ],
                 timeout=60,
                 user=user,
