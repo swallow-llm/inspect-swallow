@@ -1,36 +1,42 @@
-"""Converters for Harbor tasks to Inspect AI structures.
+"""Converters for Harbor tasks to Inspect AI structures."""
 
-Duplicated from inspect_harbor._harbor.converters (v0.5.14) per
-DEVELOPMENT_GUIDE.md. See PLAN.md for rationale.
-"""
-
+import logging
 import math
 import os
 import re
+from pathlib import Path
 from typing import Any
 
 import yaml
-from harbor.environments.docker.docker import _sanitize_docker_image_name
-from harbor.models.task.task import Task as HarborTask
-from harbor.models.trial.paths import EnvironmentPaths
 from inspect_ai.dataset import Sample
 from inspect_ai.util import (
     ComposeBuild,
     ComposeConfig,
     ComposeService,
-    SandboxEnvironmentConfigType,
     SandboxEnvironmentSpec,
 )
 from inspect_ai.util._sandbox.compose import (
     ComposeDeploy,
     ComposeDeviceReservation,
+    ComposeHealthcheck,
     ComposeResourceConfig,
     ComposeResourceReservations,
 )
 
-from inspect_swallow.swebench_pro.sandbox_utils import resolve_env_vars
+from inspect_swallow._harbor.models import (
+    EnvironmentConfig,
+    HealthcheckConfig,
+    NetworkMode,
+)
+from inspect_swallow._harbor.paths import (
+    EnvironmentPaths,
+    environment_content_hash,
+    sanitize_docker_image_name,
+)
+from inspect_swallow._harbor.sandbox_utils import resolve_env_vars
+from inspect_swallow._harbor.task_dir import HarborTask
 
-_NETWORK_MODE_NO_NETWORK = "no-network"  # harbor's NetworkMode.NO_NETWORK value
+logger = logging.getLogger(__name__)
 
 
 def harbor_to_compose_config(
@@ -60,17 +66,20 @@ def harbor_to_compose_config(
     dockerfile_path = env_dir / "Dockerfile"
     env_config = harbor_task.config.environment
 
-    # Extract resource configuration from Harbor config, applying overrides
-    cpus = float(override_cpus) if override_cpus is not None else float(env_config.cpus)
+    if override_cpus is not None:
+        cpus: float | None = float(override_cpus)
+    elif env_config.cpus is not None:
+        cpus = float(env_config.cpus)
+    else:
+        cpus = None
 
-    # Harbor's default of 2048 MB (2 GB) is too restrictive for modern agents.
-    # Enforce a minimum of 6144 MB (6 GB) unless explicitly overridden.
     MIN_MEMORY_MB = 6144  # 6 GB
-    memory_mb = (
-        override_memory_mb
-        if override_memory_mb is not None
-        else max(env_config.memory_mb, MIN_MEMORY_MB)
-    )
+    if override_memory_mb is not None:
+        memory_mb: int | None = override_memory_mb
+    elif env_config.memory_mb is not None:
+        memory_mb = max(env_config.memory_mb, MIN_MEMORY_MB)
+    else:
+        memory_mb = None
 
     gpus = override_gpus if override_gpus is not None else env_config.gpus
     gpu_deploy = _create_gpu_deploy_config(gpus, env_config.gpu_types)
@@ -91,10 +100,27 @@ def harbor_to_compose_config(
 
         if compose_config.services:
             _, default_service = _find_default_service(compose_config)
-            default_service.cpus = cpus
-            default_service.mem_limit = f"{memory_mb}m"
+            if cpus is not None:
+                default_service.cpus = cpus
+            if memory_mb is not None:
+                default_service.mem_limit = f"{memory_mb}m"
             if gpu_deploy:
                 default_service.deploy = gpu_deploy
+            if env_config.healthcheck is not None:
+                if default_service.healthcheck is None:
+                    default_service.healthcheck = _harbor_healthcheck_to_compose(
+                        env_config.healthcheck
+                    )
+                else:
+                    # A compose service can only carry one healthcheck, and the
+                    # one the task ships is the more specific declaration.
+                    logger.warning(
+                        "%r declares both `[environment].healthcheck` in task.toml "
+                        "and a healthcheck on the default service of its "
+                        "docker-compose.yaml; keeping the compose healthcheck and "
+                        "ignoring the task.toml one.",
+                        harbor_task.name,
+                    )
 
             # Network isolation applies to all services.
             if _is_no_network(env_config):
@@ -103,12 +129,10 @@ def harbor_to_compose_config(
                         continue
                     service.network_mode = "none"
 
-            # Pin a stable `image:` tag make them reusable across runs.
+            # Pin a stable `image:` tag so builds are reused across runs.
             for svc_name, svc in compose_config.services.items():
                 if svc.build is not None and not svc.image:
-                    svc.image = _sanitize_docker_image_name(
-                        f"hb__{harbor_task.name}__{svc_name}"
-                    )
+                    svc.image = _image_name(harbor_task, svc_name)
 
         return _apply_compose_extensions(
             _with_daytona_extensions(
@@ -127,10 +151,7 @@ def harbor_to_compose_config(
         service = ComposeService(
             # Use prebuilt image if specified, otherwise tag our build output
             # with a deterministic name derived from the task.
-            image=(
-                env_config.docker_image
-                or _sanitize_docker_image_name(f"hb__{harbor_task.name}")
-            ),
+            image=env_config.docker_image or _image_name(harbor_task),
             # Use Dockerfile if it exists and no prebuilt image specified
             build=(
                 ComposeBuild(context=str(env_dir))
@@ -138,12 +159,17 @@ def harbor_to_compose_config(
                 else None
             ),
             cpus=cpus,
-            mem_limit=f"{memory_mb}m",
+            mem_limit=f"{memory_mb}m" if memory_mb is not None else None,
             command="tail -f /dev/null",
             init=True,
             network_mode="none" if _is_no_network(env_config) else "bridge",
             deploy=gpu_deploy,
             environment=resolved_env,
+            healthcheck=(
+                _harbor_healthcheck_to_compose(env_config.healthcheck)
+                if env_config.healthcheck is not None
+                else None
+            ),
         )
 
         return _apply_compose_extensions(
@@ -161,8 +187,8 @@ def harbor_to_compose_config(
 def _with_daytona_extensions(
     compose_config: ComposeConfig,
     disk_gb: int | None,
-    cpus: float,
-    memory_mb: int,
+    cpus: float | None,
+    memory_mb: int | None,
     build_timeout_sec: float | None,
 ) -> ComposeConfig:
     """Set `x-daytona.resources.disk`/`timeout`, preserving other x-daytona keys.
@@ -177,12 +203,13 @@ def _with_daytona_extensions(
         return compose_config
     x_daytona = {**compose_config.extensions.get("x-daytona", {})}
     if disk_gb is not None:
-        x_daytona["resources"] = {
-            **x_daytona.get("resources", {}),
-            "cpu": max(1, math.ceil(cpus)),
-            "memory": max(1, math.ceil(memory_mb / 1024)),
-            "disk": disk_gb,
-        }
+        resources: dict[str, Any] = {**x_daytona.get("resources", {})}
+        if cpus is not None:
+            resources["cpu"] = max(1, math.ceil(cpus))
+        if memory_mb is not None:
+            resources["memory"] = max(1, math.ceil(memory_mb / 1024))
+        resources["disk"] = disk_gb
+        x_daytona["resources"] = resources
     if build_timeout_sec is not None:
         x_daytona["timeout"] = build_timeout_sec
     setattr(compose_config, "x-daytona", x_daytona)
@@ -283,6 +310,22 @@ def harbor_task_to_sample(
     )
 
 
+def _image_name(harbor_task: HarborTask, service: str | None = None) -> str:
+    """The ``hb__<environment hash>`` tag Harbor gives a task's built image.
+
+    Content-addressed like Harbor 0.23, so two revisions of a task with
+    different environments never collide on one tag. Extra compose services
+    that build their own image get a ``__<service>`` suffix.
+    """
+    docker_image = harbor_task.config.environment.docker_image
+    digest = environment_content_hash(
+        Path(harbor_task.paths.environment_dir),
+        docker_image=docker_image if isinstance(docker_image, str) else None,
+    )
+    suffix = f"__{service}" if service else ""
+    return sanitize_docker_image_name(f"hb__{digest}{suffix}")
+
+
 def _user_to_str(user: str | int | None) -> str | None:
     """Coerce Harbor's ``user`` config (str | int | None) to Inspect's ``str | None``."""
     return str(user) if user is not None else None
@@ -303,20 +346,64 @@ def _find_default_service(config: ComposeConfig) -> tuple[str, ComposeService]:
     return name, config.services[name]
 
 
+def _harbor_healthcheck_to_compose(
+    healthcheck: HealthcheckConfig,
+) -> ComposeHealthcheck:
+    """Map a Harbor ``[environment].healthcheck`` onto a compose healthcheck.
+
+    Harbor polls the command itself before agent setup, explicitly mirroring
+    Docker's HEALTHCHECK semantics, so the fields map one-to-one. Inspect
+    brings the environment up with ``docker compose up --wait``, which gates
+    readiness on the healthcheck — so the agent no longer starts before the
+    services it depends on are ready.
+
+    Harbor's ``command`` is a shell command string, hence ``CMD-SHELL``.
+    """
+    return ComposeHealthcheck(
+        test=["CMD-SHELL", healthcheck.command],
+        interval=_compose_duration(healthcheck.interval_sec),
+        timeout=_compose_duration(healthcheck.timeout_sec),
+        start_period=_compose_duration(healthcheck.start_period_sec),
+        # ``start_interval`` only applies within the start period (in Docker and
+        # in Harbor's own loop), so omit it when there is no start period —
+        # it would be inert and it needs Docker Engine 25+.
+        start_interval=(
+            _compose_duration(healthcheck.start_interval_sec)
+            if healthcheck.start_period_sec > 0
+            else None
+        ),
+        retries=healthcheck.retries,
+    )
+
+
+def _compose_duration(seconds: float) -> str:
+    r"""Render a Harbor ``*_sec`` float as a compose duration string.
+
+    Emits whole units only: Inspect's compose duration parser matches
+    ``(\d+)([a-z]+)``, so a fractional string like ``"5.5s"`` would silently
+    parse as ``5s`` (and ``"5.0s"`` as ``0s``, since ``5`` isn't followed by a
+    unit), skewing the ``up --wait`` timeout.
+    """
+    milliseconds = round(seconds * 1000)
+    if milliseconds % 1000 == 0:
+        return f"{milliseconds // 1000}s"
+    return f"{milliseconds}ms"
+
+
 def _create_gpu_deploy_config(
-    gpus: int, gpu_types: list[str] | None
+    gpus: int | None, gpu_types: list[str] | None
 ) -> ComposeDeploy | None:
     """Create GPU deployment configuration for ComposeService.
 
     Args:
-        gpus: Number of GPUs to reserve (0 means no GPUs).
+        gpus: Number of GPUs to reserve (None or 0 means no GPUs).
         gpu_types: List of acceptable GPU types (e.g., ['H100', 'A100']).
                    Stored in device options for informational purposes.
 
     Returns:
-        ComposeDeploy configuration with GPU reservations, or None if gpus=0.
+        ComposeDeploy configuration with GPU reservations, or None if no GPUs.
     """
-    if gpus <= 0:
+    if gpus is None or gpus <= 0:
         return None
 
     device_options = {}
@@ -340,8 +427,8 @@ def _create_gpu_deploy_config(
 def _expand_compose_vars(
     raw_yaml: str,
     harbor_task: HarborTask,
-    cpus: float,
-    memory_mb: int,
+    cpus: float | None,
+    memory_mb: int | None,
 ) -> str:
     """Expand ``${VAR}`` and ``${VAR:-default}`` references in a Harbor docker-compose.yaml.
 
@@ -358,11 +445,7 @@ def _expand_compose_vars(
 
     var_map: dict[str, str] = {
         "CONTEXT_DIR": env_dir,
-        # Mirror Harbor's own ``hb__<task.name>`` + ``_sanitize_docker_image_name``
-        # so package tasks (org/name) produce the same image name Harbor would.
-        "MAIN_IMAGE_NAME": _sanitize_docker_image_name(f"hb__{harbor_task.name}"),
-        "CPUS": str(int(cpus)),
-        "MEMORY": f"{memory_mb}M",
+        "MAIN_IMAGE_NAME": _image_name(harbor_task),
         "HOST_VERIFIER_LOGS_PATH": str(paths.verifier_dir),
         "HOST_AGENT_LOGS_PATH": str(paths.agent_dir),
         "HOST_ARTIFACTS_PATH": str(paths.artifacts_dir),
@@ -370,6 +453,10 @@ def _expand_compose_vars(
         "ENV_AGENT_LOGS_PATH": str(paths.agent_dir),
         "ENV_ARTIFACTS_PATH": str(paths.artifacts_dir),
     }
+    if cpus is not None:
+        var_map["CPUS"] = str(int(cpus))
+    if memory_mb is not None:
+        var_map["MEMORY"] = f"{memory_mb}M"
 
     verifier_env = harbor_task.config.verifier.env
     if "TEST_DIR" in verifier_env:
@@ -397,18 +484,15 @@ def _expand_compose_vars(
     return re.sub(r"\$\{([^}]+)}", _replace, raw_yaml)
 
 
-def _is_no_network(env_config: SandboxEnvironmentConfigType) -> bool:
+def _is_no_network(env_config: EnvironmentConfig) -> bool:
     """Whether an environment should run with no network access.
 
-    Harbor's network-policy field changed across releases:
-    * harbor <0.13 exposes a boolean ``allow_internet``.
-    * harbor >=0.13 migrated to a three-valued ``network_mode`` enum.
+    Only ``no-network`` isolates the environment. ``allowlist`` cannot be
+    enforced in a plain compose project (that's Harbor's egress sidecar), so
+    it is treated like ``public``; the loader warns about the degraded
+    fidelity. The deprecated ``allow_internet = false`` needs no special
+    handling here: Harbor's ``TaskConfig`` validator migrates it to
+    ``network_mode = no-network`` (and clears the boolean), so a legacy task
+    is isolated through the ``network_mode`` check below.
     """
-    # TODO: Drop the legacy ``allow_internet`` fallback and read ``network_mode``
-    # only once we can require harbor >=0.13.
-    allow_internet = getattr(env_config, "allow_internet", None)
-    if allow_internet is not None:
-        return not allow_internet
-
-    network_mode = getattr(env_config, "network_mode", None)
-    return getattr(network_mode, "value", network_mode) == _NETWORK_MODE_NO_NETWORK
+    return env_config.network_mode == NetworkMode.NO_NETWORK

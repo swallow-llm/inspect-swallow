@@ -12,8 +12,7 @@ Compared to running the package via `inspect_harbor`:
 
 * Solver is the built-in solver of [inspect_evals/swe_bench](https://ukgovernmentbeis.github.io/inspect_evals/evals/swe_bench/), instead of `inspect_harbor`'s `react` agent.
 * Context compaction (`CompactionSummary`) is enabled.
-* Sandbox resources honor the task's declaration.
-* The verifier script runs in a non-login shell. `inspect_harbor` uses `bash -l`, whose `/etc/profile` resets the image's `PATH` and hides toolchains in non-standard locations — on SWE-bench Pro this made `go` unresolvable, so every Go task (38% of the dataset) scored 0 even with the gold solution. harbor itself executes the verifier directly, so the non-login shell is the faithful behavior.
+* The task's disk size and build timeout are forwarded to Daytona, and provider settings can be passed via `compose_extensions`.
 
 ## Target Models
 
@@ -127,6 +126,10 @@ Sources for the official scores:
 * gpt-5.2: the OpenAI GPT-5.2 release announcement. The leaderboard entry appears to be measured with `reasoning_effort: none`, which is why we cite the release article instead.
 
 ## Changelog
+
+### [2-A] - 2026-10-26
+
+- Rebased on `inspect_harbor` v1.0.0 (no `harbor` dependency). All 731 samples load identically; no version bump.
 
 ### [2-A] - 2026-07-18
 
