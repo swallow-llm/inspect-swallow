@@ -16,8 +16,6 @@ tags:
 metadata:
   fast: true
   requires_internet: true
-  sandbox:
-    - solver
 
 external_assets:
   - type: direct_url

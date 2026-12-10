@@ -29,10 +29,10 @@ from inspect_ai.scorer import (
     value_to_float,
 )
 from inspect_ai.solver import Generate, Solver, TaskState, solver
-from inspect_swallow.tools import BrowsingProviders, tavily_extract, web_browser, web_search
+from inspect_swallow.tools import BrowsingProviders, tavily_extract, web_search
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
 from inspect_swallow.tools.web_search._web_search import _normalize_config
-from inspect_ai.util import SandboxEnvironmentType, download
+from inspect_ai.util import download
 
 from inspect_swallow.browse_comp.prompts import GRADER_TEMPLATE, QUERY_TEMPLATE
 from inspect_swallow.browse_comp.utils import record_to_sample
@@ -51,12 +51,6 @@ BROWSE_COMP_CACHE_PATH = (
 )
 
 TASK_DIR = Path(__file__).parent
-COMPOSE_FILE = TASK_DIR / "compose.yaml"
-
-DEFAULT_DOCKER_SANDBOX = ("docker", str(COMPOSE_FILE))
-
-# Sentinel to distinguish "user did not pass sandbox" from "user passed None"
-_SANDBOX_UNSET: object = object()
 
 EVAL_VERSION = load_eval_version(TASK_DIR)
 
@@ -89,12 +83,12 @@ def browse_comp(
     with_browsing: bool = False,
     num_samples: int | None = None,
     scorer_model: ScorerModel = None,
-    sandbox: SandboxEnvironmentType | None = _SANDBOX_UNSET,  # type: ignore[assignment]
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     accept_plain_text_answer: bool = False,
     exclude_leak_domains: bool | list[str] = False,
 ) -> Task:
+    _reject_web_browser(browsing_providers)
     scorer_model, scorer_config = _resolve_scorer_model(scorer_model)
 
     if with_browsing:
@@ -106,15 +100,6 @@ def browse_comp(
         )
     else:
         _solver = basic_solver()
-
-    # Auto-determine sandbox: only needed when web_browser is enabled
-    _bp = browsing_providers if browsing_providers is not None else DEFAULT_BROWSING_PROVIDERS
-    if sandbox is _SANDBOX_UNSET:
-        _sandbox: SandboxEnvironmentType | None = (
-            DEFAULT_DOCKER_SANDBOX if (with_browsing and _bp.get("web_browser")) else None
-        )
-    else:
-        _sandbox = sandbox  # type: ignore[assignment]
 
     download(
         BROWSE_COMP_DATASET_URL, BROWSE_COMP_DATASET_SHA256, BROWSE_COMP_CACHE_PATH
@@ -128,7 +113,6 @@ def browse_comp(
         ),
         solver=_solver,
         scorer=browse_comp_scorer(scorer_model, scorer_config),
-        sandbox=_sandbox,
         version=EVAL_VERSION.comparability_version,
         metadata=EVAL_VERSION.to_metadata(),
     )
@@ -153,6 +137,17 @@ DEFAULT_SEARCH_PROVIDERS: list[WebSearchProvider | WebSearchProviders] = [
 
 DEFAULT_BROWSING_PROVIDERS: BrowsingProviders = {"tavily": {"extract_depth": "advanced", "format": "text"}, "web_browser": False}
 
+
+def _reject_web_browser(browsing_providers: BrowsingProviders | None) -> None:
+    """Raise if web_browser is enabled: Inspect AI removed the tool in 0.3.288 (UKGovernmentBEIS/inspect_ai#5497)."""
+    if browsing_providers is not None and browsing_providers.get("web_browser"):
+        raise ValueError(
+            "web_browser is no longer supported by browse_comp: Inspect AI removed its web_browser tool "
+            "(UKGovernmentBEIS/inspect_ai#5497). Use the tavily browsing provider (tavily_extract), "
+            "or a search provider that also reads pages such as openai or anthropic."
+        )
+
+
 @solver
 def browsing_solver(
     search_providers: SearchProviders = None,
@@ -163,11 +158,11 @@ def browsing_solver(
     """Web-browsing agent for browse_comp.
 
     Uses tavily_extract to fetch page content and web_search to discover relevant pages (title, snippet, and URL).
-    Optionally enables web_browser tools for interactive pages (requires Docker sandbox).
     If accept_plain_text_answer is True (experimental), the agent also terminates when the model replies with
     a final answer ("Exact Answer: ...") as plain text instead of calling submit().
     exclude_leak_domains removes the given domains (True: DEFAULT_LEAK_DOMAINS) from Tavily Search and Tavily Extract.
     """
+    _reject_web_browser(browsing_providers)
     _search_providers = search_providers if search_providers is not None else DEFAULT_SEARCH_PROVIDERS
     _bp = browsing_providers if browsing_providers is not None else DEFAULT_BROWSING_PROVIDERS
 
@@ -183,7 +178,7 @@ def browsing_solver(
                 "exclude_domains": [*(tavily_options.get("exclude_domains") or []), *leak_domains],
             }
             _search_providers = cast(WebSearchProviders, normalized)
-        unfiltered = [name for name in normalized if name != "tavily"] + (["web_browser"] if _bp.get("web_browser") else [])
+        unfiltered = [name for name in normalized if name != "tavily"]
         if unfiltered:
             logger.warning(
                 "exclude_leak_domains applies only to Tavily Search and Tavily Extract; "
@@ -203,27 +198,10 @@ def browsing_solver(
             }
         tools.append(tavily_extract(extract_options))
 
-    # web_browser: enabled only when explicitly True
-    use_web_browser = bool(_bp.get("web_browser"))
-    if use_web_browser:
-        tools.extend(web_browser())
-
     # Build tool-aware prompt
     instructions = ["- Use web_search() to discover relevant pages (title, snippet, relevance score, and URL)"]
     if tavily_val is not False:
         instructions.append("- Use tavily_extract(url) to read the full content of a page.")
-    if use_web_browser:
-        if tavily_val is not False:
-            instructions.append(
-                "- Use web_browser tools only when you need to interact with a page "
-                "(click buttons, fill forms, navigate dynamically). "
-                "Do NOT use web_browser_go just to read content — use tavily_extract for that."
-            )
-        else:
-            instructions.append(
-                "- Use web_browser tools to read the content of a page and interact with it "
-                "(click buttons, fill forms, navigate dynamically)."
-            )
 
     web_surfer = react(
         name="web_surfer",
