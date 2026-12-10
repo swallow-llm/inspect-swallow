@@ -4,6 +4,8 @@ import json
 import os
 import shutil
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -78,9 +80,11 @@ def get_pydantic_hash(obj: BaseModel) -> str:
     return get_dict_hash(hash_dict)
 
 
-def uncompress_file(input_path: str) -> str:
+@contextmanager
+def uncompressed_file(input_path: str) -> Iterator[str]:
     if not input_path.endswith(".gz"):
-        return input_path
+        yield input_path
+        return
 
     suffixes = Path(input_path).suffixes
     suffixes.remove(".gz")
@@ -89,10 +93,13 @@ def uncompress_file(input_path: str) -> str:
         delete=False,
     ) as tmp:
         new_path = Path(tmp.name)
-    with gzip.open(input_path, "rb") as f_in:
-        with open(new_path, "wb") as f_out:
-            shutil.copyfileobj(f_in, f_out)
-    return str(new_path)
+    try:
+        with gzip.open(input_path, "rb") as f_in:
+            with open(new_path, "wb") as f_out:
+                shutil.copyfileobj(f_in, f_out)
+        yield str(new_path)
+    finally:
+        new_path.unlink(missing_ok=True)
 
 
 def load_file(path: str | Path, **kwargs: Any) -> dict[str, Any]:
@@ -105,22 +112,23 @@ def load_file(path: str | Path, **kwargs: Any) -> dict[str, Any]:
     Returns:
         The data dictionary loaded from the file.
     """
-    path = uncompress_file(str(path))
-    path = Path(path)
-    if path.suffix == ".json":
-        with open(path, "r", encoding="utf-8") as fp:
+    path = str(path)
+    open_text = gzip.open if path.endswith(".gz") else open
+    suffix = Path(path.removesuffix(".gz")).suffix
+    if suffix == ".json":
+        with open_text(path, "rt", encoding="utf-8") as fp:
             data = json.load(fp, **kwargs)
-    elif path.suffix in {".yaml", ".yml"}:
-        with open(path, "r", encoding="utf-8") as fp:
+    elif suffix in {".yaml", ".yml"}:
+        with open_text(path, "rt", encoding="utf-8") as fp:
             data = yaml.load(fp, Loader=yaml.SafeLoader, **kwargs)
-    elif path.suffix == ".toml":
-        with open(path, "r", encoding="utf-8") as fp:
+    elif suffix == ".toml":
+        with open_text(path, "rt", encoding="utf-8") as fp:
             data = toml.load(fp, **kwargs)
-    elif path.suffix in {".txt", ".md"}:
+    elif suffix in {".txt", ".md"}:
         encoding = kwargs.pop("encoding", None)
         if len(kwargs) > 0:
             raise ValueError(f"Unsupported keyword arguments: {kwargs}")
-        with open(path, "r", encoding=encoding) as fp:
+        with open_text(path, "rt", encoding=encoding) as fp:
             data = fp.read()
     else:
         raise ValueError(f"Unsupported file extension: {path}")
