@@ -1,5 +1,6 @@
 import os
 from typing import Literal
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import BaseModel
@@ -26,6 +27,13 @@ class TavilyExtractOptions(BaseModel):
     include_favicon: bool | None = None
     timeout: float | None = None  # 1.0-60.0
     include_usage: bool | None = None
+    # not a Tavily API option: URLs on these domains or their subdomains are rejected client-side
+    blocked_domains: list[str] | None = None
+
+
+def _is_blocked(url: str, blocked_domains: list[str]) -> bool:
+    host = (urlparse(url if "://" in url else f"https://{url}").hostname or "").lower().rstrip(".")
+    return any(host == d or host.endswith(f".{d}") for d in blocked_domains)
 
 
 @tool(parallel=True)
@@ -39,6 +47,7 @@ def tavily_extract(options: TavilyExtractOptions | dict | None = None) -> Tool:
     if isinstance(options, dict):
         options = TavilyExtractOptions.model_validate(options)
     api_options = (options or TavilyExtractOptions()).model_dump(exclude_none=True)
+    blocked_domains = [d.lower().rstrip(".") for d in api_options.pop("blocked_domains", [])]
 
     async def execute(url: str) -> ToolResult:
         """Fetch and extract the full content of a web page.
@@ -52,6 +61,14 @@ def tavily_extract(options: TavilyExtractOptions | dict | None = None) -> Tool:
         Returns:
             Target URL and extracted page content in markdown (or plain text) format.
         """
+        if blocked_domains:
+            try:
+                blocked = _is_blocked(url, blocked_domains)
+            except ValueError as ex:
+                raise ToolError(f"Invalid URL: {url}") from ex
+            if blocked:
+                raise ToolError(f"Access to {url} is blocked in this evaluation.")
+
         api_key = os.environ.get("TAVILY_API_KEY")
         if not api_key:
             raise PrerequisiteError(
