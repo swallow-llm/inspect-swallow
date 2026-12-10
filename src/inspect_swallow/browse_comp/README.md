@@ -74,7 +74,6 @@ You can fully control the web surfing tools.
 |---|---|---|---|
 | `with_browsing` | `bool` | `False` | Enable the web surfing agent (search and browse) |
 | `scorer_model` | `str \| dict \| Model \| None` | `None` (eval model) | Model used to score answers (see [Scorer model](#scorer-model)) |
-| `sandbox` | `str \| tuple \| None` | `None` | Sandbox environment. No tool of this task needs one |
 | `search_providers` | `str \| dict \| list \| None` | `["openai", {"tavily": {"include_answer": false}}]` | Web search tools config (see [search_providers](#search_providers)) |
 | `browsing_providers` | `dict \| None` | `{"tavily": {"format": "text", "extract_depth": "advanced"}}` | Web browsing tools config (see [browsing_providers](#browsing_providers)) |
 | `accept_plain_text_answer` | `bool` | `False` | Experimental: Also end the browsing agent when the model replies with a plain-text final answer (`Exact Answer: ...`) instead of calling `submit()` |
@@ -201,7 +200,7 @@ Even so, the scores are substantially higher with our implementation. We do not 
 ## Changelog
 
 ### 2026-12-07 (no version change)
-- Removed the `web_browser` browsing provider, its Docker sandbox (`compose.yaml`) and the automatic sandbox selection. Inspect AI removed its `web_browser()` tool in 0.3.288 ([inspect_ai#5497](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5497)) and is retiring the `aisiuk/inspect-tool-support` image it ran on. `browsing_providers.web_browser: true` now raises an error. The default configuration (Tavily Extract only) is unchanged, so the version stays 3-C.
+- Removed the `web_browser` browsing provider, its Docker sandbox (`compose.yaml`), the automatic sandbox selection and the `sandbox` parameter. Inspect AI removed its `web_browser()` tool in 0.3.288 ([inspect_ai#5497](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5497)) and is retiring the `aisiuk/inspect-tool-support` image it ran on. `browsing_providers.web_browser: true` now raises an error. The default configuration (Tavily Extract only) is unchanged, so the version stays 3-C.
 
 ### [3-C] - 2026-10-22
 - Added `exclude_leak_domains` to block domains hosting leaked answers. Disabled by default.

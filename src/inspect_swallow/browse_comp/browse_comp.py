@@ -32,7 +32,7 @@ from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_swallow.tools import BrowsingProviders, tavily_extract, web_search
 from inspect_swallow.tools.web_search import WebSearchProvider, WebSearchProviders
 from inspect_swallow.tools.web_search._web_search import _normalize_config
-from inspect_ai.util import SandboxEnvironmentType, download
+from inspect_ai.util import download
 
 from inspect_swallow.browse_comp.prompts import GRADER_TEMPLATE, QUERY_TEMPLATE
 from inspect_swallow.browse_comp.utils import record_to_sample
@@ -83,7 +83,6 @@ def browse_comp(
     with_browsing: bool = False,
     num_samples: int | None = None,
     scorer_model: ScorerModel = None,
-    sandbox: SandboxEnvironmentType | None = None,
     search_providers: SearchProviders = None,
     browsing_providers: BrowsingProviders | None = None,
     accept_plain_text_answer: bool = False,
@@ -114,7 +113,6 @@ def browse_comp(
         ),
         solver=_solver,
         scorer=browse_comp_scorer(scorer_model, scorer_config),
-        sandbox=sandbox,
         version=EVAL_VERSION.comparability_version,
         metadata=EVAL_VERSION.to_metadata(),
     )
