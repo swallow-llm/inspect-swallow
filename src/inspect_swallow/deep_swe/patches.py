@@ -52,16 +52,20 @@ def _header_paths(header: bytes) -> tuple[str, str]:
     remainder = line[len(b"diff --git ") :]
     if remainder.startswith(b'"'):
         old, rest = _take_path(remainder)
-        new, rest = _take_path(rest)
-        if rest.strip():
-            raise ValueError(f"Invalid Git file diff header: {line!r}")
     else:
-        # Git does not necessarily quote paths containing spaces in this
-        # header, even though it quotes non-ASCII paths.
-        boundary = remainder.find(b" b/")
+        boundary = remainder.find(b' "b/')
+        if boundary < 0:
+            boundary = remainder.find(b" b/")
         if boundary < 0:
             raise ValueError(f"Invalid Git file diff header: {line!r}")
-        old, new = remainder[:boundary], remainder[boundary + 1 :]
+        old, rest = remainder[:boundary], remainder[boundary + 1 :]
+    rest = rest.lstrip(b" ")
+    if rest.startswith(b'"'):
+        new, tail = _take_path(rest)
+        if tail.strip():
+            raise ValueError(f"Invalid Git file diff header: {line!r}")
+    else:
+        new = rest
     if not old.startswith(b"a/") or not new.startswith(b"b/"):
         raise ValueError(f"Invalid Git file diff header: {line!r}")
     return os.fsdecode(old[2:]), os.fsdecode(new[2:])
