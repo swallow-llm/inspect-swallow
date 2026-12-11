@@ -61,7 +61,7 @@ def _compose_extensions_with_daytona_defaults(
 
 def _runs_pytest(test_script: str) -> bool:
     return any(
-        "pytest" in line
+        "pytest" in line or "PYTEST_ADDOPTS" in line
         for line in test_script.splitlines()
         if not line.lstrip().startswith("#")
     )
