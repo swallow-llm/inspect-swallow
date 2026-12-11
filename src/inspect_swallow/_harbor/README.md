@@ -18,4 +18,4 @@ inspect_harbor v1.0.0（commit `a628d1b`，MIT，[LICENSE](LICENSE)）の `_harb
 ### 追加・変更したもの
 
 - `converters.py`: `compose_extensions`，Daytona の disk / timeout の転送，ネットワーク指定の実効値が agent と verifier で異なればエラー
-- `scorer.py`: `patch_filter`，`verifier_script_transform`，`verifier_env_transform`，`raise_on_negative_reward`，`VerifierRunOptions`（Daytona 向けの実行オプション），`compare_unmodified`（一時機能）を追加．既定では無効
+- `scorer.py`: `patch_filter`，`verifier_script_transform`，`verifier_env_transform`，`raise_on_negative_reward`，`VerifierRunOptions`（Daytona 向けの実行オプション）を追加．既定では無効
