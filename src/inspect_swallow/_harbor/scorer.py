@@ -108,7 +108,6 @@ class RewardFileEmptyError(Exception):
 class _PatchOutcome:
     """Result of preparing ``model.patch`` for the verifier."""
 
-    raw: bytes
     excluded: list[dict[str, str]]
     status: str
 
@@ -120,7 +119,6 @@ def harbor_scorer(
     verifier_script_transform: ScriptTransform | None = None,
     verifier_env_transform: VerifierEnvTransform | None = None,
     raise_on_negative_reward: bool = False,
-    compare_unmodified: bool = False,
     verifier_run_options: VerifierRunOptions | None = None,
 ) -> Scorer:
     """Scorer for Harbor tasks.
@@ -138,7 +136,6 @@ def harbor_scorer(
         verifier_env_transform: ``(sample_metadata, env) -> env`` returning the
             verifier environment to use (must not mutate ``env``).
         raise_on_negative_reward: Treat a negative reward as a grading error.
-        compare_unmodified: Temporary DeepSWE comparison, removable after measurement.
         verifier_run_options: How the verifier command is launched.
 
     Returns:
@@ -161,7 +158,7 @@ def harbor_scorer(
         if harbor_config:
             await _run_verifier_collect(harbor_config)
 
-        verifier_env, adjusted_env = _verifier_envs(metadata, verifier_env_transform)
+        verifier_env = _verifier_env(metadata, verifier_env_transform)
         verifier_user = metadata.get("verifier_user")
         script_status = await _rewrite_script(
             verifier_script_transform, test_path, container_test_path, metadata
@@ -181,7 +178,7 @@ def harbor_scorer(
         result, reward_value, reward_dict = await _run_verifier(
             container_test_path,
             verifier_timeout_sec,
-            adjusted_env,
+            verifier_env,
             verifier_user,
             sample_run_options,
         )
@@ -199,19 +196,6 @@ def harbor_scorer(
             }
         if script_status is not None:
             score_metadata["verifier_script_transform"] = {"status": script_status}
-        if compare_unmodified:
-            score_metadata["unmodified_grade"] = await _compare_unmodified(
-                patch=patch,
-                env_changed=adjusted_env != verifier_env,
-                script_status=script_status,
-                harbor_config=harbor_config,
-                tests_dir=tests_dir,
-                container_test_path=container_test_path,
-                verifier_timeout_sec=verifier_timeout_sec,
-                verifier_user=verifier_user,
-                original_env=verifier_env,
-                run_options=sample_run_options,
-            )
 
         score_result = Score(
             value=reward_value,
@@ -226,7 +210,7 @@ def harbor_scorer(
         await cleanup_sandbox_directories(
             "/tests", "/logs/verifier", "/logs/artifacts"
         )
-        await cleanup_sandbox_env_vars(list(adjusted_env.keys()))
+        await cleanup_sandbox_env_vars(list(verifier_env.keys()))
 
         return score_result
 
@@ -273,14 +257,13 @@ async def _prepare_log_dirs() -> None:
     )
 
 
-def _verifier_envs(
+def _verifier_env(
     metadata: dict[str, Any], transform: VerifierEnvTransform | None
-) -> tuple[dict[str, str], dict[str, str]]:
-    """Return the task's verifier env and the one actually used."""
+) -> dict[str, str]:
+    """Return the verifier environment, after ``transform`` if given."""
     raw = metadata.get("verifier_env", {})
-    original = {**_DEFAULT_VERIFIER_ENV, **(resolve_env_vars(raw) if raw else {})}
-    adjusted = transform(metadata, original) if transform else original
-    return original, adjusted
+    env = {**_DEFAULT_VERIFIER_ENV, **(resolve_env_vars(raw) if raw else {})}
+    return transform(metadata, env) if transform else env
 
 
 async def _rewrite_script(
@@ -343,38 +326,15 @@ async def _prepare_patch(
     except ValueError:
         if await original_applies():
             raise
-        return _PatchOutcome(raw, [], "invalid_original_patch")
+        return _PatchOutcome([], "invalid_original_patch")
     if processed == raw:
-        return _PatchOutcome(raw, excluded, status)
+        return _PatchOutcome(excluded, status)
     if not await original_applies():
-        return _PatchOutcome(raw, [], "invalid_original_patch")
+        return _PatchOutcome([], "invalid_original_patch")
     if not await _patch_applies(processed, workdir):
         raise RuntimeError("patch_filter made a valid model.patch invalid")
     await sandbox().write_file(_MODEL_PATCH_PATH, processed)
-    return _PatchOutcome(raw, excluded, "filtered")
-
-
-async def _compare_unmodified(
-    *,
-    patch: _PatchOutcome | None,
-    env_changed: bool,
-    script_status: str | None,
-    harbor_config: dict[str, Any] | None,
-    **grade_kwargs: Any,
-) -> dict[str, Any]:
-    """Temporary comparison grade; remove together with ``compare_unmodified``."""
-    if patch is None or patch.status == "missing_original_patch":
-        reason = "model.patch missing"
-    elif not (patch.excluded or env_changed or script_status == "rewritten"):
-        reason = "no patch removal or Python verifier setting"
-    else:
-        try:
-            return await _grade_unmodified(
-                raw_patch=patch.raw, harbor_config=harbor_config, **grade_kwargs
-            )
-        except Exception as exc:
-            return {"status": "error", "message": str(exc)}
-    return {"status": "skipped", "reason": reason}
+    return _PatchOutcome(excluded, "filtered")
 
 
 def _resolve_run_options(
@@ -394,63 +354,6 @@ def _resolve_run_options(
     if isinstance(cpus, (int, float)) and cpus >= 1:
         return replace(options, gomaxprocs=max(1, int(cpus)))
     return options
-
-
-async def _grade_unmodified(
-    *,
-    raw_patch: bytes,
-    harbor_config: dict[str, Any] | None,
-    tests_dir: Path,
-    container_test_path: str,
-    verifier_timeout_sec: int,
-    verifier_user: str | None,
-    original_env: dict[str, str],
-    run_options: VerifierRunOptions | None = None,
-) -> dict[str, Any]:
-    """Grade the original patch once after restoring the verifier inputs."""
-    if harbor_config is None:
-        raise RuntimeError("harbor_config is required for comparison")
-    task_config = TaskConfig.from_metadata(harbor_config)
-    base_commit = task_config.metadata["base_commit_hash"]
-    workdir = task_config.environment.workdir or "/app"
-    reset = await sandbox().exec(
-        [
-            "bash",
-            "-c",
-            f"git checkout -f {shlex.quote(str(base_commit))} && git clean -fd",
-        ],
-        cwd=workdir,
-        timeout=60,
-    )
-    if reset.returncode != 0:
-        raise RuntimeError(f"Cannot reset repo for comparison: {reset.stderr}")
-    cleared = await sandbox().exec(
-        [
-            "sh",
-            "-c",
-            "rm -rf /logs/verifier /logs/artifacts /tests && "
-            "mkdir -p /logs/verifier /logs/artifacts && chmod 0777 /logs/artifacts",
-        ]
-    )
-    if cleared.returncode != 0:
-        raise RuntimeError(f"Cannot reset verifier files: {cleared.stderr}")
-    await copy_directory_to_sandbox(tests_dir, "/tests")
-    await sandbox().write_file(_MODEL_PATCH_PATH, raw_patch)
-    result, reward, reward_dict = await _run_verifier(
-        container_test_path,
-        verifier_timeout_sec,
-        original_env,
-        verifier_user,
-        run_options,
-    )
-    if reward < 0:
-        raise RuntimeError(f"Verifier infrastructure failure: {reward}")
-    return {
-        "status": "scored",
-        "reward": reward,
-        "reward_dict": reward_dict,
-        "exit_code": result.returncode,
-    }
 
 
 async def _patch_applies(patch: bytes, workdir: str) -> bool:

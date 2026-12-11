@@ -120,7 +120,6 @@ def _deepswe_scorer() -> Scorer:
         verifier_script_transform=transform_python_test_script,
         verifier_env_transform=python_verifier_env,
         raise_on_negative_reward=True,
-        compare_unmodified=True,
         # Keep large verifier logs out of the exec result. Daytona-specific
         # workarounds, harmless elsewhere: drop the injected
         # HTTP(S)_PROXY (verifiers run without network), lift the 1024 soft
