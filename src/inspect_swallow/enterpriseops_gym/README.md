@@ -7,7 +7,10 @@
 ### Dependencies and Resources
 
 Tasks are downloaded automatically from Harbor Hub (`servicenow-ai-org/enterpriseops-gym-v1-1@1.0.0`).
-* **Daytona**: Set `DAYTONA_API_KEY` (and model provider keys such as `OPENAI_API_KEY` or `OPENROUTER_API_KEY`).
+Please set model provider keys such as `OPENAI_API_KEY` or `OPENROUTER_API_KEY`, and probably `OPENAI_BASE_URL`.
+
+For containers,
+* **Daytona**: Set `DAYTONA_API_KEY`;
 * **Local Docker** and other sandboxes are also compatible.
 
 ## Usage
@@ -17,13 +20,13 @@ Tasks are downloaded automatically from Harbor Hub (`servicenow-ai-org/enterpris
 ```sh
 uv run inspect eval inspect_swallow/enterpriseops_gym_v1_1 \
   --sandbox daytona \
-  --model openai/gpt-5.2 \
+  --model openai/gpt-6.1-sol \
+  --reasoning-effort medium \
   --max-samples 20 \
   --turn-limit 100 \
   --continue-on-fail \
   --fail-on-error 0.01
 ```
-
 ## Parameters
 
 | Parameter | Type | Default | Description |

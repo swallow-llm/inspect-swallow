@@ -27,7 +27,7 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 * [日本語][Web検索QA] Japanese SimpleQA [inspect_swallow/japanese_simpleqa](./src/inspect_swallow/japanese_simpleqa/)
 * [日本語][問い合わせ応対] J-tau Telecom/Airline/Retail [inspect_swallow/j_tau_{telecom, airline, retail}](./src/inspect_swallow/j_tau/)
 * [日本語][マルチターン指示追従] J-MultiChallenge [inspect_swallow/j_multichallenge](./src/inspect_swallow/j_multichallenge)
-* [業務運用] EnterpriseOps-Gym v1.1 CSM/HR/ITSM [inspect_swallow/enterpriseops_gym_v1_1](./src/inspect_swallow/enterpriseops_gym/)
+* [知識労働][バックオフィス業務] EnterpriseOps-Gym v1.1 CSM/HR/ITSM [inspect_swallow/enterpriseops_gym_v1_1](./src/inspect_swallow/enterpriseops_gym/)
 
 ## ベンチマークを追加する方法
 
