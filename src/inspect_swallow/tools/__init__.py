@@ -1,4 +1,3 @@
 from inspect_swallow.tools.web_browser._browsing_providers import BrowsingProviders
 from inspect_swallow.tools.web_browser._tavily_extract import TavilyExtractOptions, tavily_extract
-from inspect_swallow.tools.web_browser._web_browser import web_browser
 from inspect_swallow.tools.web_search._web_search import WebSearchProviders, web_search
