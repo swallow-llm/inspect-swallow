@@ -44,6 +44,7 @@ async def run_relay(
             ["python3", RELAY_SANDBOX_PATH],
             input=json.dumps(payload),
             timeout=timeout + 15,
+            timeout_retry=payload.get("op") != "call",
         )
     except (SandboxUnavailableError, TimeoutError) as exc:
         raise RuntimeError(f"Sandbox exec failed for op={payload.get('op')!r}: {exc}") from exc
