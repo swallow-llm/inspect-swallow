@@ -31,7 +31,8 @@ PACKAGE_NAME = "datacurve/deep-swe-1-1"
 DEFAULT_REF = (
     "sha256:5affcd534fd90ac85d202d4c63f8b35ddc942140afdd5d60014a21365440a2f5"
 )
-DEFAULT_WORKING_LIMIT = 5400
+DEFAULT_MESSAGE_LIMIT = 750
+DEFAULT_WORKING_LIMIT = 10800
 
 TASK_DIR = Path(__file__).parent
 EVAL_VERSION = load_eval_version(TASK_DIR)
@@ -174,6 +175,7 @@ def deepswe_v1_1(
             extra_tools=[update_plan()],
         ),
         scorer=_deepswe_scorer(),
+        message_limit=DEFAULT_MESSAGE_LIMIT,
         working_limit=DEFAULT_WORKING_LIMIT,
         version=EVAL_VERSION.comparability_version,
         metadata=EVAL_VERSION.to_metadata(),

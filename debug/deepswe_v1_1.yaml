@@ -15,7 +15,8 @@ eval_config:
   score_on_error: false
   continue_on_fail: true
   max_samples: 20
-  working_limit: 5400
+  message_limit: 750
+  working_limit: 10800
   fail_on_error: 0.05
 
 sandbox: daytona
