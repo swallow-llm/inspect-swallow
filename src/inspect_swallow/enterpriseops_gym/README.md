@@ -86,6 +86,10 @@ Official pass@1 values are taken from the [EnterpriseOps-Gym v1.1 results](https
 
 Pass@1 (ours, %) refers to the `accuracy` above. Verifier accuracy (%) refers to the `verifier_accuracy` above.
 
+> [!NOTE]
+> We strongly recommend evaluating with Strict Mode disabled (see [Strict Mode](https://docs.vllm.ai/en/latest/features/tool_calling/)). With Strict Mode enabled, side effects of constrained decoding may lead to underestimated performance.  
+> Note that Inspect AI (v0.3.294) enables Strict Mode for vLLM and OpenRouter inference providers.
+
 ## Changelog
 
 ### [1-A] - 2026-12-13
