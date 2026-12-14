@@ -251,7 +251,13 @@ async def _prepare_log_dirs() -> None:
     hooks running as a non-root user can write there; mirror that here.
     """
     await sandbox().exec(["mkdir", "-p", "/logs/agent"])
-    await sandbox().exec(["mkdir", "-p", "/logs/verifier"])
+    reset = await sandbox().exec(
+        ["sh", "-c", "rm -rf /logs/verifier && mkdir -p /logs/verifier"]
+    )
+    if reset.returncode != 0:
+        raise RuntimeError(
+            f"Could not reset verifier outputs: {reset.stderr.strip()}"
+        )
     await sandbox().exec(
         ["sh", "-c", "mkdir -p /logs/artifacts && chmod 0777 /logs/artifacts"]
     )
