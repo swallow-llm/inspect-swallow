@@ -4,7 +4,7 @@ task:
     compose_extensions:
       x-daytona:
         ephemeral: true
-        auto_stop_interval: 120
+        auto_stop_interval: 180
         resources:
           cpu: 2
           memory: 8
