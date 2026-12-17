@@ -38,28 +38,6 @@ TASK_DIR = Path(__file__).parent
 EVAL_VERSION = load_eval_version(TASK_DIR)
 
 
-def _compose_extensions_with_daytona_defaults(
-    compose_extensions: dict[str, Any] | None,
-) -> dict[str, Any]:
-    extensions = dict(compose_extensions or {})
-    invalid_keys = [key for key in extensions if not key.startswith("x-")]
-    if invalid_keys:
-        raise ValueError(
-            "compose_extensions keys must be compose extension fields "
-            f"(start with 'x-'): {invalid_keys}"
-        )
-
-    daytona = extensions.get("x-daytona", {})
-    if not isinstance(daytona, dict):
-        raise ValueError("compose_extensions['x-daytona'] must be a mapping")
-    extensions["x-daytona"] = {
-        "ephemeral": True,
-        "auto_stop_interval": 120,
-        **daytona,
-    }
-    return extensions
-
-
 def _runs_pytest(test_script: str) -> bool:
     return any(
         "pytest" in line or "PYTEST_ADDOPTS" in line
@@ -75,7 +53,6 @@ def _deepswe_samples(
     override_memory_mb: int | None,
     compose_extensions: dict[str, Any] | None,
 ) -> list[Sample]:
-    extensions = _compose_extensions_with_daytona_defaults(compose_extensions)
     harbor_tasks = load_hub_tasks(
         package_name=PACKAGE_NAME,
         package_ref=PACKAGE_REF,
@@ -88,7 +65,7 @@ def _deepswe_samples(
             harbor_task,
             override_cpus=override_cpus,
             override_memory_mb=override_memory_mb,
-            compose_extensions=extensions,
+            compose_extensions=compose_extensions,
             sample_id=sample_id,
         )
         test_patch = harbor_task.paths.tests_dir / "test.patch"
@@ -132,11 +109,7 @@ def deepswe_v1_1(
     override_memory_mb: int | None = None,
     compose_extensions: dict[str, Any] | None = None,
 ) -> Task:
-    """Run the pinned DeepSWE v1.1 Harbor dataset with Inspect AI.
-
-    ``compose_extensions`` overrides the Daytona defaults while preserving
-    the task-declared CPU, memory, disk, and build timeout settings.
-    """
+    """Run the pinned DeepSWE v1.1 Harbor dataset with Inspect AI."""
     samples = _deepswe_samples(
         dataset_exclude_task_names=dataset_exclude_task_names,
         override_cpus=override_cpus,

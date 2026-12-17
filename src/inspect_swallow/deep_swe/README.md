@@ -12,15 +12,7 @@ uv run inspect eval inspect_swallow/deepswe_v1_1 \
 
 The sandbox provider is chosen with `--sandbox` (default: `docker`). Use `--sample-id` (glob patterns supported) or `--limit` to run a subset.
 
-The default message limit is 750 and the default working limit is 10,800 seconds (3 hours) per sample. Run-level `message_limit` and `working_limit` override them. The message limit is the main cap on a trajectory; the working limit is a safeguard that stops a model that never makes progress, and it is generous so that a slow inference server does not hit it before the message limit. The Harbor tasks request 2 CPUs, 8 GiB of memory, and 20 GiB of disk; these settings are forwarded to the sandbox provider. The task adds the following Daytona defaults because a 20 GiB disk requires an ephemeral sandbox:
-
-```yaml
-x-daytona:
-  ephemeral: true
-  auto_stop_interval: 120
-```
-
-Pass `compose_extensions` as a task argument to override either value or add other provider settings. The argument uses top-level Compose extension keys (`x-*`), which are merged into the generated sandbox config.
+The default message limit is 750 and the default working limit is 10,800 seconds (3 hours) per sample. Run-level `message_limit` and `working_limit` override them. The message limit is the main cap on a trajectory; the working limit is a safeguard that stops a model that never makes progress, and it is generous so that a slow inference server does not hit it before the message limit. The Harbor tasks request 2 CPUs, 8 GiB of memory, and 20 GiB of disk; these settings are forwarded to the sandbox provider. Pass `compose_extensions` as a task argument to override them or add other provider settings. The argument uses top-level Compose extension keys (`x-*`), which are merged into the generated sandbox config.
 
 ## Parameters
 
@@ -29,7 +21,7 @@ Pass `compose_extensions` as a task argument to override either value or add oth
 | `dataset_exclude_task_names` | `list[str] \| None` | `None` | Task names to exclude (glob patterns supported) |
 | `override_cpus` | `int \| None` | `None` (task-declared: 2) | CPU count override |
 | `override_memory_mb` | `int \| None` | `None` (task-declared: 8192) | Memory override (MB) |
-| `compose_extensions` | `dict \| None` | `None` (Daytona defaults above) | Top-level compose extension fields (`x-*` keys), merged into the generated sandbox config |
+| `compose_extensions` | `dict \| None` | `None` | Top-level compose extension fields (`x-*` keys), merged into the generated sandbox config |
 
 ## Differences from the official evaluation
 
