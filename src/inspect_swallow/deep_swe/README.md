@@ -1,6 +1,8 @@
 # DeepSWE v1.1
 
-This eval runs the 113-task [`datacurve/deep-swe-1-1`](https://hub.harborframework.com/datasets/datacurve/deep-swe-1-1/latest) Harbor package on Inspect AI. The package is pinned to the v1.1 dataset digest recorded in `eval.yaml`. Each task supplies its own repository image, instructions, verifier, and resource limits.
+DeepSWE [[Huang+, arXiv26](https://arxiv.org/abs/2607.07946)] is a long-horizon software engineering benchmark by [Datacurve](https://deepswe.datacurve.ai/). Its tasks were written from scratch rather than taken from existing issues, which makes them harder to cheat on. The agent implements a change in a repository inside a sandbox, and the committed changes are graded by hidden tests. v1.1 has 113 tasks from 91 repositories in five languages (TypeScript, Go, Python, JavaScript, and Rust).
+
+This eval runs the Harbor implementation [datacurve/deep-swe-1-1](https://hub.harborframework.com/datasets/datacurve/deep-swe-1-1/latest) on Inspect AI. The main difference from the upstream implementation is the grading. [Epoch AI's review](https://epoch.ai/benchmarks/deepswe/review) reported false failures that occur when test files added or edited by the agent collide with the hidden tests. This eval largely prevents them in Go and Python tasks.
 
 ## Usage
 
@@ -10,45 +12,78 @@ uv run inspect eval inspect_swallow/deepswe_v1_1 \
   --sandbox daytona
 ```
 
-The sandbox provider is chosen with `--sandbox` (default: `docker`). Use `--sample-id` (glob patterns supported) or `--limit` to run a subset.
+The sandbox provider is chosen with `--sandbox` (default: `docker`).
 
-The default message limit is 750 and the default working limit is 10,800 seconds (3 hours) per sample. Run-level `message_limit` and `working_limit` override them. The message limit is the main cap on a trajectory; the working limit is a safeguard that stops a model that never makes progress, and it is generous so that a slow inference server does not hit it before the message limit. The Harbor tasks request 2 CPUs, 8 GiB of memory, and 20 GiB of disk; these settings are forwarded to the sandbox provider. Pass `compose_extensions` as a task argument to override them or add other provider settings. The argument uses top-level Compose extension keys (`x-*`), which are merged into the generated sandbox config.
+The default limits per sample are 750 messages and 10,800 seconds (3 hours) of working time. Set `message_limit` and `working_limit` at the run level to override them.
+
+The recommended sandbox resources are 2 CPUs, 8 GiB of memory, and 20 GiB of disk, which every task requests by default. To change them or add other provider settings, pass `compose_extensions` as a task argument. It takes top-level Compose extension keys (`x-*`), which are merged into the generated sandbox config.
+
+```yaml
+task:
+  task: inspect_swallow/deepswe_v1_1
+  args:
+    compose_extensions:
+      x-daytona:
+        ephemeral: true
+        resources:
+          cpu: 2
+          memory: 8
+          disk: 20
+```
 
 ## Parameters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `dataset_exclude_task_names` | `list[str] \| None` | `None` | Task names to exclude (glob patterns supported) |
-| `override_cpus` | `int \| None` | `None` (task-declared: 2) | CPU count override |
-| `override_memory_mb` | `int \| None` | `None` (task-declared: 8192) | Memory override (MB) |
+| `override_cpus` | `int \| None` | 2 | CPU count override |
+| `override_memory_mb` | `int \| None` | 8192 | Memory override (MB) |
 | `compose_extensions` | `dict \| None` | `None` | Top-level compose extension fields (`x-*` keys), merged into the generated sandbox config |
 
 ## Differences from the official evaluation
 
-- The agent uses `python`, `bash_session`, `text_editor`, and `update_plan`, with context compaction. A dummy Git name and email are set before it starts.
-- The official agent timeout is 90 minutes. Here the trajectory is capped by a 750-message limit, with a 3-hour working limit as a safeguard. The working limit counts model generation and tool execution time, not waits for retries or rate limits.
+- In Go and Python tasks, test files added or edited by the agent are prevented from breaking the hidden tests. In Go tasks, the agent's changes to `_test.go` files in directories that the hidden tests touch are dropped before grading. In Python tasks, the agent's test files whose module name matches a hidden test module or package are dropped, and pytest continues past collection errors. Files changed by the reference solution are never dropped. The score depends only on the hidden tests listed in each task, so dropping the agent's own tests does not change it.
+- The agent uses `python`, `bash_session`, `text_editor`, and `update_plan`, with context compaction.
 - The official verifier starts a fresh container. This eval grades in the agent's container after resetting the repository to its base commit, so ignored files (such as `node_modules`) and changes outside the repository remain during grading.
-- Agent-written Go and Python test files that collide with the hidden tests are dropped before grading, and pytest continues past collection errors. This avoids false failures reported by [Epoch AI](https://epoch.ai/benchmarks/deepswe/review).
 
-Only committed changes are graded. Samples whose verifier stops before grading are left unscored.
+## Scoring
+
+The metric is `accuracy`, the fraction of tasks with reward 1. A task gets reward 1 if all of its fail-to-pass tests pass and none of its pass-to-pass tests fail. This corresponds to Pass@1 on the official leaderboard.
+
+Only committed changes are graded. If the verifier fails before grading, the sample raises an error and is left unscored; rerun it with `inspect eval-retry`.
 
 ## Evaluation Report
 
-All 113 tasks were run once per model (N=1) on the `daytona` sandbox with the task-declared 2 vCPU / 8 GB RAM / 20 GB disk.
+All 113 tasks were run once per model (N=1) on the `daytona` sandbox with the task defaults (2 vCPUs, 8 GiB RAM, 20 GiB disk). Scores are Pass@1 (%).
 
-| Model | Reasoning | Samples | Pass@1 % (ours) | Pass@1 % (official) | Diff (pt) | Pass@1 % (ours, unmodified grading) |
-|---|---|---|---|---|---|---|
-| `openai/gpt-5.6-luna` | high | 113 | 42.5 | 44 | -1.5 | 43.4 |
-| `openai/gpt-6-astra` | high | 113 | 75.2 | 73 | +2.2 | 69.9 |
-| `openrouter/anthropic/claude-sonnet-5` | medium | 113 | 45.1 | 40 | +5.1 | 44.2 |
-| `openrouter/deepseek/deepseek-v4-pro-0813` | max | 113 | 59.3 | 63 | -3.7 | 58.4 |
+| Model | Reasoning | Samples | Ours | Official | Diff (pt) |
+|---|---|---|---|---|---|
+| `openai/gpt-5.6-luna` | high | 113 | 42.5 | 44 | -1.5 |
+| `openai/gpt-6-astra` | high | 113 | 75.2 | 73 | +2.2 |
+| `openrouter/anthropic/claude-sonnet-5` | medium | 113 | 45.1 | 40 | +5.1 |
+| `openrouter/deepseek/deepseek-v4-pro-0813` | max | 113 | 59.3 | 63 | -3.7 |
 
-* Each model was run once, so the sampling error is larger than the ± of the official scores (±3 to ±6 pt). The `Diff` column is a sanity check rather than a strict comparison.
+Official scores are Pass@1 from the [DeepSWE v1.1 leaderboard](https://deepswe.datacurve.ai/) at the same reasoning effort.
 
-Official scores are from the [DeepSWE leaderboard](https://deepswe.datacurve.ai/) at the same reasoning effort. They are Pass@1 averaged over repeated runs: according to [Epoch AI](https://epoch.ai/benchmarks/deepswe), each configuration runs the full suite four times, and the leaderboard's pass@4 is kept only in its data export. Our single-run Pass@1 is therefore compared with a four-run mean.
+Each model was run once, so our sampling error is larger than the run-to-run confidence intervals of the official scores (±3 to ±6 pt). The `Diff` column is therefore a sanity check rather than a strict comparison.
+
+### Ablation: improved grader
+
+To measure the effect of the grader, we graded the same model submissions with both the improved grader (this eval) and the unmodified upstream grader.
+
+| Model | Improved grader | Unmodified grader | Diff (pt) |
+|---|---|---|---|
+| `openai/gpt-5.6-luna` | 42.9 | 43.8 | -0.9 |
+| `openai/gpt-6-astra` | 75.2 | 69.9 | +5.3 |
+| `openrouter/anthropic/claude-sonnet-5` | 45.1 | 44.2 | +0.9 |
+| `openrouter/deepseek/deepseek-v4-pro-0813` | 59.3 | 58.4 | +0.9 |
+
+The improved grader raised GPT-6-Astra's score by 5 pt by removing false failures.
+
+GPT-5.6-Luna lost one sample under the improved grader because of a transient test failure unrelated to the collision handling.
 
 ## Changelog
 
 ### [1-A] - 2026-12-17
 
-- Initial release: `datacurve/deep-swe-1-1` (113 tasks) on Inspect AI, based on the `cais_swebenchpro` implementation. The solver is the `inspect_evals/swe_bench` agent with an added `update_plan` tool, graded in the agent's container after resetting the repository to its base commit. Agent-written test files that collide with the hidden tests are dropped before grading, and pytest continues past collection errors. Default limits: 750 messages and a 3-hour working limit.
+- Initial release: runs the Harbor implementation [datacurve/deep-swe-1-1](https://hub.harborframework.com/datasets/datacurve/deep-swe-1-1/latest) with an improved grader that reduces false failures.

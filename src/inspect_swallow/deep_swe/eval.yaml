@@ -5,6 +5,10 @@ description: |-
   the verifier grades a patch made from those commits.
 arxiv: https://arxiv.org/abs/2607.07946
 group: Coding
+contributors:
+  - Datacurve
+  - Hishi057
+  - s-mizuki-nlp
 version: "1-A"
 tasks:
   - name: deepswe_v1_1
