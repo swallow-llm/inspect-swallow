@@ -1,6 +1,6 @@
 # DeepSWE v1.1
 
-This eval runs the 113-task [`datacurve/deep-swe-1-1`](https://hub.harborframework.com/datasets/datacurve/deep-swe-1-1/latest) Harbor package on Inspect AI. The default `ref` is pinned to the v1.1 dataset digest recorded in `eval.yaml`. Each task supplies its own repository image, instructions, verifier, and resource limits.
+This eval runs the 113-task [`datacurve/deep-swe-1-1`](https://hub.harborframework.com/datasets/datacurve/deep-swe-1-1/latest) Harbor package on Inspect AI. The package is pinned to the v1.1 dataset digest recorded in `eval.yaml`. Each task supplies its own repository image, instructions, verifier, and resource limits.
 
 ## Usage
 
@@ -10,6 +10,8 @@ uv run inspect eval inspect_swallow/deepswe_v1_1 \
   --sandbox daytona
 ```
 
+The sandbox provider is chosen with `--sandbox` (default: `docker`). Use `--sample-id` (glob patterns supported) or `--limit` to run a subset.
+
 The default message limit is 750 and the default working limit is 10,800 seconds (3 hours) per sample. Run-level `message_limit` and `working_limit` override them. The message limit is the main cap on a trajectory; the working limit is a safeguard that stops a model that never makes progress, and it is generous so that a slow inference server does not hit it before the message limit. The Harbor tasks request 2 CPUs, 8 GiB of memory, and 20 GiB of disk; these settings are forwarded to the sandbox provider. The task adds the following Daytona defaults because a 20 GiB disk requires an ephemeral sandbox:
 
 ```yaml
@@ -18,7 +20,16 @@ x-daytona:
   auto_stop_interval: 120
 ```
 
-Pass `compose_extensions` as a task argument to override either value or add other provider settings. The argument uses top-level Compose extension keys (`x-*`), which are merged into the generated sandbox config. The `ref`, name filters, `n_tasks`, `overwrite_cache`, `sandbox_env_name`, and resource overrides have the same purpose as in `cais_swebenchpro`.
+Pass `compose_extensions` as a task argument to override either value or add other provider settings. The argument uses top-level Compose extension keys (`x-*`), which are merged into the generated sandbox config.
+
+## Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `dataset_exclude_task_names` | `list[str] \| None` | `None` | Task names to exclude (glob patterns supported) |
+| `override_cpus` | `int \| None` | `None` (task-declared: 2) | CPU count override |
+| `override_memory_mb` | `int \| None` | `None` (task-declared: 8192) | Memory override (MB) |
+| `compose_extensions` | `dict \| None` | `None` (Daytona defaults above) | Top-level compose extension fields (`x-*` keys), merged into the generated sandbox config |
 
 ## Differences from the official evaluation
 

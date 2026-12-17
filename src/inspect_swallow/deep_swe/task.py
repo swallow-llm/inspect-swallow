@@ -28,7 +28,7 @@ from inspect_swallow.swebench_pro.solvers import (
 from inspect_swallow.utils import load_eval_version
 
 PACKAGE_NAME = "datacurve/deep-swe-1-1"
-DEFAULT_REF = (
+PACKAGE_REF = (
     "sha256:5affcd534fd90ac85d202d4c63f8b35ddc942140afdd5d60014a21365440a2f5"
 )
 DEFAULT_MESSAGE_LIMIT = 750
@@ -70,35 +70,24 @@ def _runs_pytest(test_script: str) -> bool:
 
 def _deepswe_samples(
     *,
-    ref: str,
-    dataset_task_names: list[str] | None,
     dataset_exclude_task_names: list[str] | None,
-    n_tasks: int | None,
-    overwrite_cache: bool,
-    sandbox_env_name: str,
     override_cpus: int | None,
     override_memory_mb: int | None,
-    override_gpus: int | None,
     compose_extensions: dict[str, Any] | None,
 ) -> list[Sample]:
     extensions = _compose_extensions_with_daytona_defaults(compose_extensions)
     harbor_tasks = load_hub_tasks(
         package_name=PACKAGE_NAME,
-        package_ref=ref,
-        dataset_task_names=dataset_task_names,
+        package_ref=PACKAGE_REF,
         dataset_exclude_task_names=dataset_exclude_task_names,
-        n_tasks=n_tasks,
-        overwrite_cache=overwrite_cache,
     )
     sample_ids = disambiguate_sample_ids(harbor_tasks)
     samples = []
     for harbor_task, sample_id in zip(harbor_tasks, sample_ids, strict=True):
         sample = harbor_task_to_sample(
             harbor_task,
-            sandbox_env_name=sandbox_env_name,
             override_cpus=override_cpus,
             override_memory_mb=override_memory_mb,
-            override_gpus=override_gpus,
             compose_extensions=extensions,
             sample_id=sample_id,
         )
@@ -138,15 +127,9 @@ def _deepswe_scorer() -> Scorer:
 
 @task
 def deepswe_v1_1(
-    ref: str = DEFAULT_REF,
-    dataset_task_names: list[str] | None = None,
     dataset_exclude_task_names: list[str] | None = None,
-    n_tasks: int | None = None,
-    overwrite_cache: bool = False,
-    sandbox_env_name: str = "docker",
     override_cpus: int | None = None,
     override_memory_mb: int | None = None,
-    override_gpus: int | None = None,
     compose_extensions: dict[str, Any] | None = None,
 ) -> Task:
     """Run the pinned DeepSWE v1.1 Harbor dataset with Inspect AI.
@@ -155,15 +138,9 @@ def deepswe_v1_1(
     the task-declared CPU, memory, disk, and build timeout settings.
     """
     samples = _deepswe_samples(
-        ref=ref,
-        dataset_task_names=dataset_task_names,
         dataset_exclude_task_names=dataset_exclude_task_names,
-        n_tasks=n_tasks,
-        overwrite_cache=overwrite_cache,
-        sandbox_env_name=sandbox_env_name,
         override_cpus=override_cpus,
         override_memory_mb=override_memory_mb,
-        override_gpus=override_gpus,
         compose_extensions=compose_extensions,
     )
     return Task(
