@@ -444,9 +444,11 @@ async def _exec_polling(
 ) -> int:
     """Run ``command`` in the background and poll until it writes its exit code.
 
-    The command runs in its own process group so a timeout can stop the whole
-    group. Raises ``TimeoutError`` like a
-    timed-out ``exec`` does.
+    The command runs in its own process group. On every exit (normal, timeout,
+    repeated poll failure, cancellation) that group is stopped and the run
+    directory removed, so background daemons the verifier started (``mongod``
+    and the like) cannot leak into later runs in the same sandbox. Raises
+    ``TimeoutError`` like a timed-out ``exec`` does.
     """
     run_dir = f"/tmp/inspect-verifier-{uuid.uuid4().hex}"
     exit_file = f"{run_dir}/exit"
@@ -462,46 +464,59 @@ async def _exec_polling(
         f"$s sh -c {shlex.quote(body)} </dev/null >/dev/null 2>&1 & "
         f"echo $! > {pid_file}"
     )
-    started = await sandbox().exec(
-        ["sh", "-c", launch], timeout=60, env=env, user=user
-    )
-    if started.returncode != 0:
-        raise RuntimeError(f"Cannot start verifier: {started.stderr}")
+    try:
+        started = await sandbox().exec(
+            ["sh", "-c", launch], timeout=60, env=env, user=user
+        )
+        if started.returncode != 0:
+            raise RuntimeError(f"Cannot start verifier: {started.stderr}")
 
-    deadline = time.monotonic() + timeout
-    failures = 0
-    while True:
-        await asyncio.sleep(poll_interval_sec)
-        try:
-            check = await sandbox().exec(
-                ["sh", "-c", f"cat {exit_file} 2>/dev/null || true"],
-                timeout=60,
-                user=user,
-            )
-            failures = 0
-        except Exception:
-            # A dropped poll is harmless; the verifier keeps running.
-            failures += 1
-            if failures >= 5:
-                raise
-            continue
-        code = check.stdout.strip()
-        if code:
-            await sandbox().exec(["rm", "-rf", run_dir], timeout=60, user=user)
-            return int(code)
-        if time.monotonic() > deadline:
-            await sandbox().exec(
-                [
-                    "sh",
-                    "-c",
-                    f"p=$(cat {pid_file}); kill -TERM -$p 2>/dev/null || "
-                    "kill -TERM $p 2>/dev/null; sleep 5; "
-                    "kill -KILL -$p 2>/dev/null || kill -KILL $p 2>/dev/null; true",
-                ],
-                timeout=60,
-                user=user,
-            )
-            raise TimeoutError(f"Verifier did not finish within {timeout} seconds")
+        deadline = time.monotonic() + timeout
+        failures = 0
+        while True:
+            await asyncio.sleep(poll_interval_sec)
+            try:
+                check = await sandbox().exec(
+                    ["sh", "-c", f"cat {exit_file} 2>/dev/null || true"],
+                    timeout=60,
+                    user=user,
+                )
+                failures = 0
+            except Exception:
+                # A dropped poll is harmless; the verifier keeps running.
+                failures += 1
+                if failures >= 5:
+                    raise
+                continue
+            code = check.stdout.strip()
+            if code:
+                return int(code)
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"Verifier did not finish within {timeout} seconds")
+    finally:
+        # Shielded so a cancellation cannot abandon the cleanup half-way.
+        await asyncio.shield(_stop_verifier(run_dir, pid_file, user))
+
+
+async def _stop_verifier(run_dir: str, pid_file: str, user: str | None) -> None:
+    """Stop the verifier's process group, if any is left, and delete ``run_dir``.
+
+    Best effort: a failure here must not mask the error that got us here.
+    """
+    script = (
+        f"p=$(cat {pid_file} 2>/dev/null); "
+        'if [ -n "$p" ] && { kill -TERM -$p 2>/dev/null || '
+        "kill -TERM $p 2>/dev/null; }; then "
+        "for i in 1 2 3 4 5; do "
+        "kill -0 -$p 2>/dev/null || kill -0 $p 2>/dev/null || break; sleep 1; "
+        "done; "
+        "kill -KILL -$p 2>/dev/null || kill -KILL $p 2>/dev/null; fi; "
+        f"rm -rf {run_dir}; true"
+    )
+    try:
+        await sandbox().exec(["sh", "-c", script], timeout=60, user=user)
+    except Exception:
+        logger.warning("Could not clean up verifier in %s", run_dir, exc_info=True)
 
 
 async def _read_verifier_output() -> str:
