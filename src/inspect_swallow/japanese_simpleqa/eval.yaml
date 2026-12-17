@@ -5,7 +5,7 @@ group: Knowledge
 contributors:
   - s-mizuki-nlp
   - Hishi057
-version: "1-A"
+version: "1-B"
 tasks:
   - name: japanese_simpleqa
     dataset_samples: 3000

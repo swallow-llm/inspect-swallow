@@ -1,0 +1,3 @@
+FROM ghcr.io/servicenow/eops11-mcp-itsm@sha256:190ed3f371141dab614fbe6eb71183bcf6c3f9ae7dfc447f4066988aa012748d
+USER root
+HEALTHCHECK NONE

@@ -1,0 +1,24 @@
+task:
+  task: inspect_swallow/enterpriseops_gym_v1_1
+  args:
+    compose_extensions:
+      x-daytona:
+        ephemeral: true
+        auto_stop_interval: 60
+        resources:
+          cpu: 1
+          memory: 1
+          disk: 3
+
+eval_config:
+  epochs: 1
+  turn_limit: 100
+  score_on_error: false
+  continue_on_fail: true
+  max_samples: 20
+  fail_on_error: 0.01
+
+sandbox: daytona
+
+metadata:
+  expected_version: 1-A
