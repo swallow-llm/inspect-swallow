@@ -7,7 +7,6 @@ from inspect_ai import Task, task
 from inspect_ai.dataset import Sample
 from inspect_ai.model import CompactionSummary
 from inspect_ai.scorer import Scorer
-from inspect_ai.tool import update_plan
 
 from inspect_swallow._harbor.converters import harbor_task_to_sample
 from inspect_swallow._harbor.loader import disambiguate_sample_ids, load_hub_tasks
@@ -21,10 +20,7 @@ from inspect_swallow.deep_swe.pytest_options import (
     python_verifier_env,
     transform_python_test_script,
 )
-from inspect_swallow.deep_swe.solvers import DEEPSWE_PROMPT, configure_git_identity
-from inspect_swallow.swebench_pro.solvers import (
-    swe_bench_agent_with_inspect_tool_support,
-)
+from inspect_swallow.deep_swe.solvers import configure_git_identity, deepswe_agent
 from inspect_swallow.utils import load_eval_version
 
 PACKAGE_NAME = "datacurve/deep-swe-1-1"
@@ -119,11 +115,7 @@ def deepswe_v1_1(
     return Task(
         dataset=samples,
         setup=configure_git_identity(),
-        solver=swe_bench_agent_with_inspect_tool_support(
-            compaction=CompactionSummary(),
-            prompt=DEEPSWE_PROMPT,
-            extra_tools=[update_plan()],
-        ),
+        solver=deepswe_agent(compaction=CompactionSummary()),
         scorer=_deepswe_scorer(),
         message_limit=DEFAULT_MESSAGE_LIMIT,
         working_limit=DEFAULT_WORKING_LIMIT,
