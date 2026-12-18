@@ -77,6 +77,7 @@ def _build_harbor_tasks(task_paths: list[Path]) -> list[HarborTask]:
     mcp_servers: list[str] = []
     skills_dir: list[str] = []
     allowlist: list[str] = []
+    network_switch: list[str] = []
 
     for t in harbor_tasks:
         if t.has_steps:
@@ -90,7 +91,14 @@ def _build_harbor_tasks(task_paths: list[Path]) -> list[HarborTask]:
             mcp_servers.append(t.name)
         if env.skills_dir is not None:
             skills_dir.append(t.name)
-        if env.network_mode == NetworkMode.ALLOWLIST:
+        agent_mode, verifier_mode = t.config.effective_network_modes()
+        if (agent_mode is NetworkMode.NO_NETWORK) != (
+            verifier_mode is NetworkMode.NO_NETWORK
+        ):
+            network_switch.append(
+                f"{t.name} (agent={agent_mode.value}, verifier={verifier_mode.value})"
+            )
+        if NetworkMode.ALLOWLIST in (agent_mode, verifier_mode):
             allowlist.append(t.name)
 
     blocking: list[str] = []
@@ -104,6 +112,11 @@ def _build_harbor_tasks(task_paths: list[Path]) -> list[HarborTask]:
         blocking.append(
             f"Prior-context tasks (trajectory.json beside instruction.md): {prior_context}"
         )
+    if network_switch:
+        blocking.append(
+            "Tasks requiring a network policy change between agent and verifier "
+            f"(unsupported in one container): {network_switch}"
+        )
     if blocking:
         raise NotImplementedError(
             "Harbor task features not yet supported:\n  - " + "\n  - ".join(blocking)
@@ -116,7 +129,8 @@ def _build_harbor_tasks(task_paths: list[Path]) -> list[HarborTask]:
         degraded.append(f"`[environment].skills_dir`: {skills_dir}")
     if allowlist:
         degraded.append(
-            "`[environment].network_mode = 'allowlist'` (egress allowlist cannot "
+            "Effective agent or verifier `network_mode = 'allowlist'` "
+            "(egress allowlist cannot "
             f"be enforced in a plain compose project; treated as 'public'): {allowlist}"
         )
     if degraded:

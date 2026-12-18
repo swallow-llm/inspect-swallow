@@ -1,0 +1,25 @@
+task:
+  task: inspect_swallow/deepswe_v1_1
+  args:
+    compose_extensions:
+      x-daytona:
+        ephemeral: true
+        auto_stop_interval: 180
+        resources:
+          cpu: 2
+          memory: 8
+          disk: 20
+
+eval_config:
+  epochs: 2
+  score_on_error: false
+  continue_on_fail: true
+  max_samples: 20
+  message_limit: 750
+  working_limit: 10800
+  fail_on_error: 0.05
+
+sandbox: daytona
+
+metadata:
+  expected_version: 1-A

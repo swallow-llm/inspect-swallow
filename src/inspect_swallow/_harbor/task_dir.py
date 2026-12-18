@@ -181,9 +181,7 @@ def _validate_files(config: TaskConfig, paths: TaskPaths) -> None:
         raise FileNotFoundError(
             f"Task directory {paths.task_dir} is missing instruction.md."
         )
-    # A separately-run verifier brings its own environment and tests.
-    if config.verifier_runs_separately():
-        return
+    # This adapter also stages local tests for separate-mode verifiers.
     expected = paths.tests_dir / _test_script_name(config.environment.os)
     if not expected.exists():
         rel = expected.relative_to(paths.task_dir).as_posix()

@@ -21,6 +21,7 @@ inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-privat
 ベンチマークの説明，評価設定，および実行方法は，各ベンチマークのREADMEを参照してください．
 
 * [SWE] SWE-Bench Pro [inspect_swallow/swebench_pro](./src/inspect_swallow/swebench_pro/)
+* [SWE] DeepSWE v1.1 [inspect_swallow/deepswe_v1_1](./src/inspect_swallow/deep_swe/)
 * [Web検索QA] SimpleQA Verified Web検索対応版 [inspect_swallow/simpleqa_verified](./src/inspect_swallow/simpleqa_verified/)
 * [情報検索] BrowseComp Web検索改良版 [inspect_swallow/browse_comp](./src/inspect_swallow/browse_comp/)
 * [問い合わせ応対] tau2-bench Airline/Retail/Telecom [inspect_swallow/tau2_{airline, retail, telecom}](./src/inspect_swallow/tau2/)
