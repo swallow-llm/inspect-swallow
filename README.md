@@ -1,6 +1,6 @@
 # Inspect Swallow
 
-Inspect Swallow は，評価フレームワーク [Inspect AI](https://inspect.aisi.org.uk/) の拡張パッケージです．[Swallowプロジェクト](https://swallow-llm.github.io/)が実装または改変した，エージェント型タスクのベンチマークを提供します．[Swallow LLM Leaderboard v2](https://swallow-llm.github.io/swallow-leaderboard-v2.ja.html) におけるエージェント型タスクの評価にも，本パッケージを使用しています．
+Inspect Swallow は，評価フレームワーク [Inspect AI](https://inspect.aisi.org.uk/) の拡張パッケージです．[Swallowプロジェクト](https://swallow-llm.github.io/)が実装または改変した，エージェント型タスクのベンチマークを提供します．[Swallow LLM Leaderboard v2](https://swallow-llm.github.io/leaderboard) におけるエージェント型タスクの評価にも，本パッケージを使用しています．
 
 Inspect AI は，モデルの呼び出し，ツールやサンドボックスの実行，採点，ログの記録を担います．本パッケージをインストールすると，`inspect eval` コマンドで評価できるベンチマークに `inspect_swallow/*` が追加されます．
 
