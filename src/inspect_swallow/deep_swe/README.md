@@ -7,7 +7,7 @@ This eval runs the Harbor implementation [datacurve/deep-swe-1-1](https://hub.ha
 ## Usage
 
 ```bash
-uv run inspect eval inspect_swallow/deepswe_v1_1 \
+inspect eval inspect_swallow/deepswe_v1_1 \
   --model MODEL_ID \
   --sandbox daytona
 ```

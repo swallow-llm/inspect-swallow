@@ -27,7 +27,7 @@ Refer to the package README.
 ### Running evaluations
 
 ```bash
-uv run inspect eval inspect_swallow/cais_swebenchpro \
+inspect eval inspect_swallow/cais_swebenchpro \
   --model openai/gpt-5.2-2025-12-11 \
   --limit 20 \
   --max-samples 20 \

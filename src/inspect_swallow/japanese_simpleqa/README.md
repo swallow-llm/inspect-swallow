@@ -46,7 +46,7 @@ The non-browsing condition is the default. Bind a capable grader to the `grader`
 By default the task loads the full 3,000-question dataset; add `--sample-shuffle 42 --limit 1000` to limit the run to a fixed 1,000-question subset.
 
 ```bash
-uv run inspect eval inspect_swallow/japanese_simpleqa \
+inspect eval inspect_swallow/japanese_simpleqa \
   --model provider/model-name \
   --model-role grader=openai/gpt-5.4-mini \
   --sample-shuffle 42 \
@@ -56,7 +56,7 @@ uv run inspect eval inspect_swallow/japanese_simpleqa \
 Enable web search with the recommended Tavily API configuration:
 
 ```bash
-uv run inspect eval inspect_swallow/japanese_simpleqa \
+inspect eval inspect_swallow/japanese_simpleqa \
   --model provider/model-name \
   --model-role grader=openai/gpt-5.4-mini \
   -T with_browsing=true
@@ -115,7 +115,7 @@ The primary metric is accuracy, computed by an LLM-as-a-Judge grader.
 The grader model is configured via the `grader` model role:
 
 ```bash
-uv run inspect eval inspect_swallow/japanese_simpleqa \
+inspect eval inspect_swallow/japanese_simpleqa \
   --model-role grader=openai/gpt-5.4-mini
 ```
 

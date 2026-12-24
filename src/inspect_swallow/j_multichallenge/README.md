@@ -16,7 +16,7 @@ Bind a grader to the `grader` model role and set its API key.
 ```bash
 export OPENAI_API_KEY=your-openai-api-key
 
-uv run inspect eval inspect_swallow/j_multichallenge \
+inspect eval inspect_swallow/j_multichallenge \
   --model openai/gpt-5.5 \
   --model-role 'grader={"model": "openai/gpt-6.1-sol", "reasoning_effort": "medium"}'
 ```

@@ -13,7 +13,7 @@ Retail is a single-control domain: only the agent calls tools. See the [J-tau ov
 A judge model is **required**. Bind it to the `grader` role:
 
 ```bash
-uv run inspect eval inspect_swallow/j_tau_retail \
+inspect eval inspect_swallow/j_tau_retail \
 --model <provider>/<agent-model> \
 --model-role user=<provider>/<user-model> \
 --model-role grader=<provider>/<judge-model>

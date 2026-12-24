@@ -36,7 +36,7 @@ All three domains share the same task configuration.
 The model passed with `--model` is evaluated as the customer-support agent. Use the `user` model role to specify the user-simulator model.
 
 ```bash
-uv run inspect eval inspect_swallow/tau2_telecom \
+inspect eval inspect_swallow/tau2_telecom \
 --model openai/gpt-5.5 \
 --model-role user=openai/gpt-5.6-luna
 ```
@@ -44,7 +44,7 @@ uv run inspect eval inspect_swallow/tau2_telecom \
 Use the `grader` model role to specify the judge model. This role is only used by the Retail domain.
 
 ```bash
-uv run inspect eval inspect_swallow/tau2_retail \
+inspect eval inspect_swallow/tau2_retail \
 --model openai/gpt-5.5 \
 --model-role user=openai/gpt-5.6-luna \
 --model-role grader=openai/gpt-5.4-mini
@@ -53,7 +53,7 @@ uv run inspect eval inspect_swallow/tau2_retail \
 Model-specific generation settings can be supplied through the role configuration:
 
 ```bash
-uv run inspect eval inspect_swallow/tau2_retail \
+inspect eval inspect_swallow/tau2_retail \
 --model openai/gpt-5.5 \
 --reasoning-effort medium \
 --model-role 'user={model: openai/gpt-5.6-luna, reasoning_effort: medium}' \

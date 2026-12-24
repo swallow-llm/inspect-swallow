@@ -51,7 +51,7 @@ OPENAI_API_KEY=<openai-api-key>
 Now you can start evaluating models.
 
 ```bash
-uv run inspect eval inspect_swallow/browse_comp --model openai/gpt-5.4
+inspect eval inspect_swallow/browse_comp --model openai/gpt-5.4
 ```
 
 You can also import tasks as normal Python objects and run them from python:
@@ -91,15 +91,15 @@ You can override this via the CLI or Python:
 
 ```bash
 # Single provider
-uv run inspect eval inspect_swallow/browse_comp -T with_browsing=true \
+inspect eval inspect_swallow/browse_comp -T with_browsing=true \
   -T search_providers=tavily
 
 # Single provider with options
-uv run inspect eval inspect_swallow/browse_comp -T with_browsing=true \
+inspect eval inspect_swallow/browse_comp -T with_browsing=true \
   -T 'search_providers={"tavily": {"search_depth": "advanced", "include_answer": false}}'
 
 # Multiple providers (tried in order)
-uv run inspect eval inspect_swallow/browse_comp -T with_browsing=true \
+inspect eval inspect_swallow/browse_comp -T with_browsing=true \
   -T 'search_providers=["openai", "tavily"]'
 ```
 
@@ -116,7 +116,7 @@ Controls which web page content browsing tools are available. Configured as a di
 
 ```bash
 # Default: tavily_extract (no sandbox required)
-uv run inspect eval inspect_swallow/browse_comp -T with_browsing=true \
+inspect eval inspect_swallow/browse_comp -T with_browsing=true \
   -T 'browsing_providers={"tavily": {"extract_depth": "advanced"}}'
 ```
 
@@ -129,7 +129,7 @@ Copies of the BrowseComp answers are hosted on sites such as Hugging Face and Gi
 This works with Tavily only: the domains are appended to `exclude_domains` of Tavily Search, and `tavily_extract` refuses URLs on them. Other search providers (e.g. `openai`) are not filtered; a warning is logged when they are enabled.
 
 ```bash
-uv run inspect eval inspect_swallow/browse_comp -T with_browsing=true \
+inspect eval inspect_swallow/browse_comp -T with_browsing=true \
   -T search_providers=tavily -T exclude_leak_domains=true
 ```
 
@@ -139,7 +139,7 @@ The scorer model judges whether the agent's answer is semantically equivalent to
 
 ```bash
 # Use a different model for scoring
-uv run inspect eval inspect_swallow/browse_comp \
+inspect eval inspect_swallow/browse_comp \
   -T 'scorer_model={"openai/gpt-5.4-mini": {"reasoning_effort": "medium"}}'
 ```
 
