@@ -1,8 +1,8 @@
-# SimpleQA Verified with Web Research
+# SimpleQA Verified with Optional Web Search
 
 [SimpleQA Verified](https://www.kaggle.com/benchmarks/deepmind/simpleqa-verified)
 is a 1,000-question benchmark for short-form factuality.
-This Inspect Swallow task extends the [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/) implementation with optional web research and a response-format instruction, keeping its grading protocol and dataset unchanged.  
+This Inspect Swallow task extends the [inspect_evals/simpleqa](https://ukgovernmentbeis.github.io/inspect_evals/evals/simpleqa/) implementation with optional web search and a response-format instruction, keeping its grading protocol and dataset unchanged.  
 The original non-browsing condition remains the default.
 
 Task ID: `inspect_swallow/simpleqa_verified`
@@ -11,7 +11,7 @@ Task ID: `inspect_swallow/simpleqa_verified`
 
 This task extends the `inspect_evals/simpleqa` implementation as follows:
 
-* Adds an optional `react` web research agent using the `web_search` and `tavily_extract` tools.
+* Adds an optional `react` web search agent using the `web_search` and `tavily_extract` tools.
 * Keeps OpenAI built-in web search out of the default tool configuration.
 * Adds `CompactionEdit`, retaining the most recent tool uses.
 * Sets a 50-message limit for each sample.
@@ -24,7 +24,7 @@ The grading protocol and dataset are unchanged.
 ## Target Models
 
 Non-browsing evaluation works with standard chat models.  
-Web research requires a model with **basic information retrieval ability**.
+Web search requires a model with **basic information retrieval ability**.
 
 ## Usage
 
@@ -35,7 +35,7 @@ Refer to the package README.
 ### Required API keys
 
 Set the API key for the grader model you use (e.g. `OPENAI_API_KEY` for `openai/gpt-5.4-mini`).  
-Web research also requires a web-search API key such as `TAVILY_API_KEY`.
+Web search also requires a web-search API key such as `TAVILY_API_KEY`.
 
 ```bash
 export OPENAI_API_KEY=your-openai-api-key
@@ -55,7 +55,7 @@ uv run inspect eval inspect_swallow/simpleqa_verified \
   --limit 10
 ```
 
-Enable web research with the recommended Tavily API configuration:
+Enable web search with the recommended Tavily API configuration:
 
 ```bash
 uv run inspect eval inspect_swallow/simpleqa_verified \
@@ -83,11 +83,11 @@ uv run inspect eval inspect_swallow/simpleqa_verified \
 |---|---|---|---|
 | `scorer` | `"tool" \| "original"` | `"tool"` | Grader: `tool` (schema tool-calling) or `original` (paper A/B/C string matching); see [Scorer](#scorer) |
 | `grade_parse` | `"strict" \| "paper"` | `"strict"` | Grade extraction for the original scorer; ignored when `scorer="tool"` |
-| `with_browsing` | `bool` | `false` | Enable the web research agent |
+| `with_browsing` | `bool` | `false` | Enable the web search agent |
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
 | `browsing_providers` | `dict \| None` | See [browsing_providers](#browsing_providers) | Page browsing tool configuration |
 | `with_answer_format` | `bool` | `true` | Append the response-format instruction to the user prompt |
-| `accept_plain_text_answer` | `bool` | `false` | Experimental: Also end the web research agent when the model replies with a plain-text final answer (`Exact Answer: ...`) instead of calling `submit()`. Requires `with_browsing` and `with_answer_format` |
+| `accept_plain_text_answer` | `bool` | `false` | Experimental: Also end the web search agent when the model replies with a plain-text final answer (`Exact Answer: ...`) instead of calling `submit()`. Requires `with_browsing` and `with_answer_format` |
 | `exclude_leak_domains` | `bool \| list[str]` | `false` | Tavily only: block domains hosting leaked answers (see [exclude_leak_domains](#exclude_leak_domains)) |
 
 The response-format instruction asks the model to respond with an explanation, a final answer, and a confidence score.
@@ -146,7 +146,7 @@ The dataset is exactly the same as in the upstream implementation. Refer to [ins
 
 All results below use task version `6-E`. Models run via OpenRouter. Responses are graded by the `tool` scorer with GPT-5.4-mini as the grader. The primary metric is the `f_score`.
 
-We ablate two axes: the response-format instruction (`with_answer_format`) and web research.
+We ablate two axes: the response-format instruction (`with_answer_format`) and web search.
 
 | Model | Response format | Web search | Web browse | N | Correct | Incorrect | Not attempted | Acc-given-att. | F-score |
 |---|---|---|---|---|---|---|---|---|---|
@@ -163,7 +163,7 @@ The [SimpleQA Verified Leaderboard](https://www.kaggle.com/benchmarks/deepmind/s
 
 The response-format instruction pushes the model to commit to an answer, reducing `not_attempted`. The `f_score` is not affected much, but accuracy (`correct`) tends to improve.
 
-Enabling web research raises accuracy to near-perfect levels. Search results with the AI-generated answer alone perform about the same as full web search plus page extraction.
+Enabling web search raises accuracy to near-perfect levels. Search results with the AI-generated answer alone perform about the same as full web search plus page extraction.
 
 The 200-sample rows use a subset of the full 1000-question dataset and therefore carry non-trivial sampling error.
 
@@ -175,13 +175,13 @@ The 200-sample rows use a subset of the full 1000-question dataset and therefore
 
 ### 5-D
 
-* Added optional web research agent. Chromium `web_browser` is not supported.
+* Added optional web search agent. Chromium `web_browser` is not supported.
 * Added context compaction and a message limit.
 
 ### 6-E
 
 * Extended the `tool` scorer to also report the `f_score`.
-* Simplified the web research agent to a plain `react` agent (removed the custom prompt).
+* Simplified the web search agent to a plain `react` agent (removed the custom prompt).
 * Added `with_answer_format` to toggle the response-format instruction (default on).
 
 ### 6-F

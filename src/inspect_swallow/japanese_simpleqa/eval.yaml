@@ -1,6 +1,6 @@
-title: "Japanese SimpleQA with Web Research"
+title: "Japanese SimpleQA with Optional Web Search"
 description: |-
-  A benchmark for evaluating Japanese short-form factuality, with optional web research.
+  A benchmark for evaluating Japanese short-form factuality, with optional web search.
 group: Knowledge
 contributors:
   - s-mizuki-nlp

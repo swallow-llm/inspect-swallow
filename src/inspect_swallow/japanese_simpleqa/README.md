@@ -1,4 +1,4 @@
-# Japanese SimpleQA with Web Research
+# Japanese SimpleQA with Optional Web Search
 
 [Japanese SimpleQA](https://github.com/pfnet-research/japanese-simpleqa/) is a
 benchmark for evaluating short-form factuality on niche Japanese questions.
@@ -20,7 +20,7 @@ The scorer (i.e., the grading prompt) stays in English.
 ## Target Models
 
 Non-browsing evaluation works with standard chat models.
-Web research requires a model with basic information retrieval ability.
+Web search requires a model with basic information retrieval ability.
 
 ## Usage
 
@@ -31,7 +31,7 @@ Refer to the package README.
 ### Required API keys
 
 Set the API key for the grader model you use (e.g. `OPENAI_API_KEY` for
-`openai/gpt-5.4-mini`). Web research also requires `TAVILY_API_KEY`.
+`openai/gpt-5.4-mini`). Web search also requires `TAVILY_API_KEY`.
 
 ```bash
 export OPENAI_API_KEY=your-openai-api-key
@@ -53,7 +53,7 @@ uv run inspect eval inspect_swallow/japanese_simpleqa \
   --limit 1000
 ```
 
-Enable web research with the recommended Tavily API configuration:
+Enable web search with the recommended Tavily API configuration:
 
 ```bash
 uv run inspect eval inspect_swallow/japanese_simpleqa \
@@ -70,11 +70,11 @@ uv run inspect eval inspect_swallow/japanese_simpleqa \
 |---|---|---|---|
 | `scorer` | `"tool" \| "original"` | `"tool"` | Grader: `tool` (schema tool-calling) or `original` (A/B/C string matching); see [Scorer](#scorer) |
 | `grade_parse` | `"strict" \| "paper"` | `"strict"` | Grade extraction for the original scorer; ignored when `scorer="tool"` |
-| `with_browsing` | `bool` | `false` | Enable the web research agent |
+| `with_browsing` | `bool` | `false` | Enable the web search agent |
 | `search_providers` | `str \| dict \| list \| None` | `{"tavily":{"include_answer":false}}` | Web search provider configuration |
 | `browsing_providers` | `dict \| None` | See [browsing_providers](#browsing_providers) | Page browsing tool configuration |
 | `with_answer_format` | `bool` | `true` | Append the response-format task instruction to the user prompt |
-| `accept_plain_text_answer` | `bool` | `false` | Experimental: Also end the web research agent when the model replies with a plain-text final answer (`最終回答: ...`) instead of calling `submit()`. Requires `with_browsing` and `with_answer_format` |
+| `accept_plain_text_answer` | `bool` | `false` | Experimental: Also end the web search agent when the model replies with a plain-text final answer (`最終回答: ...`) instead of calling `submit()`. Requires `with_browsing` and `with_answer_format` |
 | `exclude_leak_domains` | `bool \| list[str]` | `false` | Tavily only: block domains hosting leaked answers (see [exclude_leak_domains](#exclude_leak_domains)) |
 
 ### search_providers

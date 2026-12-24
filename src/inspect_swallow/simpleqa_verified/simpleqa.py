@@ -99,7 +99,7 @@ def simpleqa_verified(
         grade_parse: Grade extraction mode for the original scorer. "strict"
             (default) requires A/B/C to be a standalone word; "paper" mirrors
             the OpenAI simple-evals reference parse. Ignored when scorer="tool".
-        with_browsing: Enable the Tavily web research agent. Disabled by default.
+        with_browsing: Enable the Tavily web search agent. Disabled by default.
         search_providers: Web search provider configuration. Defaults to Tavily
             Search with its AI-generated answer disabled.
         browsing_providers: Page browsing provider configuration. Defaults to
@@ -107,7 +107,7 @@ def simpleqa_verified(
             web_browser is not supported by this task.
         with_answer_format: Append the response-format task instruction to the
             user prompt. Enabled by default.
-        accept_plain_text_answer: Experimental: also end the web research
+        accept_plain_text_answer: Experimental: also end the web search
             agent when the model replies with a plain-text final answer
             ("Exact Answer: ...") instead of calling submit(). Requires
             with_browsing and with_answer_format.
@@ -177,7 +177,7 @@ def _user_prompt(question: str, with_answer_format: bool) -> str:
 
 @solver
 def default_solver(with_answer_format: bool = True) -> Solver:
-    """Answer without web research, using the model's own knowledge."""
+    """Answer without web search, using the model's own knowledge."""
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         state.user_prompt.text = _user_prompt(state.input_text, with_answer_format)
@@ -194,7 +194,7 @@ def browsing_solver(
     accept_plain_text_answer: bool = False,
     exclude_leak_domains: bool | list[str] = False,
 ) -> Solver:
-    """Answer SimpleQA Verified questions with Tavily web research tools."""
+    """Answer SimpleQA Verified questions with Tavily web search tools."""
     _search_providers = (
         search_providers
         if search_providers is not None
