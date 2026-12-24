@@ -5,7 +5,7 @@ Harbor 形式のタスクを Inspect AI で動かすための共通モジュー�
 ## 複製元
 
 inspect_harbor v1.0.0（commit `a628d1b`，MIT，[LICENSE](LICENSE)）の `_harbor` を複製した．
-[DEVELOPMENT_GUIDE.md](../../../DEVELOPMENT_GUIDE.md) の方針により，inspect-harbor と `harbor` は依存に追加しない．
+依存関係を小さく保つため，inspect-harbor と `harbor` は追加しない．
 
 ## 複製元との相違点
 

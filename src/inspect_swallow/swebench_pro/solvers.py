@@ -1,7 +1,7 @@
 """Solver for the cais/swebenchpro task.
 
-Duplicated from inspect_evals.swe_bench.solvers (commit 6ddf0254) per
-DEVELOPMENT_GUIDE.md — the default solver of the official swe_bench eval.
+Duplicated from inspect_evals.swe_bench.solvers (commit 6ddf0254) —
+the default solver of the official swe_bench eval.
 Local changes: a `compaction` parameter (we pass CompactionSummary; see
 PLAN.md for the cross-model fairness rationale).
 

@@ -23,8 +23,7 @@ Refer to the [Tau2 overview](../README.md). Retail needs a `grader` model role f
 
 ## Known Limitations
 
-6 of the 114 tasks are already correct before the agent does anything, and 4 more cannot be solved by following the user instructions.
-See [references/tau2_bench_known_defects.md](../../../../references/tau2_bench_known_defects.md).
+6 of the 114 tasks are scored as correct even if the agent does nothing, so scores should be read against a floor of 0.05. Some tasks have also been reported as unsolvable or incorrectly graded; we keep them unchanged to stay aligned with the official implementation.
 
 ## Evaluation Report
 

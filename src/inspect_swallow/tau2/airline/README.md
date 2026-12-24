@@ -23,8 +23,7 @@ All 50 tasks also carry `nl_assertions`, but none of them declares `NL_ASSERTION
 
 ## Known Limitations
 
-23 of the 50 tasks are already correct before the agent does anything, and 5 more cannot be solved by following the user instructions, so the effective score range is 0.46–0.90.
-See [references/tau2_bench_known_defects.md](../../../../references/tau2_bench_known_defects.md).
+23 of the 50 tasks are scored as correct even if the agent does nothing, so scores should be read against a floor of 0.46. Some tasks have also been reported as unsolvable or incorrectly graded; we keep them unchanged to stay aligned with the official implementation.
 
 ## Evaluation Report
 

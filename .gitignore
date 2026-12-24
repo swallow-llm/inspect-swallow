@@ -18,11 +18,13 @@ __pycache__/
 
 # Environment
 .env
-
+ERROR_HANDLING_GUIDE.md
 logs/
 
 # Vendor (reference only, not tracked by git)
 _vendor/
+_survey/
+_release/
 
 # Debug runs
 debug/
@@ -31,3 +33,6 @@ debug/
 .agents/
 skills-lock.json
 
+# debug scripts
+run_*.sh
+run_*.py

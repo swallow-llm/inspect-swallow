@@ -33,7 +33,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 inspect_swallow = ["japanese_simpleqa/data/*", "j_multichallenge/data/*", "j_tau/data/**/*", "tau2/data/**/*", "enterpriseops_gym/docker/*/Dockerfile"]
-"*" = ["*.yaml"]
+"*" = ["*.yaml", "LICENSE"]
 
 [project.scripts]
 inspect = "inspect_ai._cli.main:main"

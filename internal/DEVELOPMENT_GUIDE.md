@@ -23,11 +23,11 @@ inspect-evals, inspect-harborの実装を改変する場合は，独立して動
 ユーザに向けた説明を書いてください．特に，以下の情報が有益です．
 
 * Task ID（例： `inspect_swallow/browse_comp`）
-* 依存するリソース（例：Daytona API Key）
+* 依存するリソース（例：検索サービス）
 * 実行方法
 * カスタマイズできる項目
 * デフォルト設定 または 推奨設定
-* 動作検証の結果．実行条件，スコア，所見を書くとよい
+* 動作検証の結果．実行条件，スコア，所見が有益です
 * 変更点．特に既存の実装を改造した場合は必須
 
 実装済みベンチマークのREADMEを見本にしてください．
@@ -35,7 +35,7 @@ inspect-evals, inspect-harborの実装を改変する場合は，独立して動
 ## メタ情報を書く
 
 `eval.yaml` にメタ情報を書いて，タスクの `metadata` に渡してください．
-Ref. [README](./src/inspect_swallow/browse_comp/)  
+Ref. [README](../src/inspect_swallow/browse_comp/)  
 
 ## カスタマイズ可能にする
 
@@ -44,8 +44,8 @@ Ref. [README](./src/inspect_swallow/browse_comp/)
 * 推奨設定を，引数がないときのデフォルト値とする
 とすることを推奨します．  
 
-具体例として BrowseComp を挙げます．Ref. [README](./src/inspect_swallow/browse_comp/)  
-BrowseComp はWebブラウジングツールの挙動を `search_providers, browsing_providers` 引数で完全にカスタマイズ可能にしています．
+具体例として BrowseComp を挙げます．Ref. [README](../src/inspect_swallow/browse_comp/)  
+BrowseComp はWeb検索ツールの挙動を `search_providers, browsing_providers` 引数でカスタマイズ可能にしています．
 これらの引数を省略した場合は，デフォルト値になっている推奨設定が適用されます．
 
 ## ベンチマークにバージョン番号をつける
@@ -60,7 +60,7 @@ Inspect Evals の命名規則に従って `2-C` のようなバージョン番�
 
 ## レビューを受ける
 
-Pull Request を出して，AI (Codex, Copilot, Claudeいずれか) および，可能ならば人間のレビューを受けてください．
+Pull Request を出して，AI (Codex, Copilot, Claudeいずれか) および，できれば人間のレビューを受けてください．
 PRには，追加・変更したベンチマークの概要および，もしあれば動作検証の結果を掲載してください．  
 PRには概要が書いてあればよく，仕様などの詳細はベンチマークのREADMEを参照せよ，でよいです．
 

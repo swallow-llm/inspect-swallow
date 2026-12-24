@@ -1,40 +1,103 @@
-# Inspect AI 評価ベンチマーク拡張パッケージ Inspect Swallow Private 内部版
+# Inspect Swallow
 
-Swallowプロジェクトが独自に実装または改変したベンチマークを提供する，Inspect AI の拡張パッケージです．  
-本パッケージ Inspect Swallow をインストールすると，Inspect AI で評価できるベンチマーク（Inspect AIのタスク）に `inspect_swallow/*` が追加されます．
+Inspect Swallow は，評価フレームワーク [Inspect AI](https://inspect.aisi.org.uk/) の拡張パッケージです．[Swallowプロジェクト](https://swallow-llm.github.io/)が実装または改変した，エージェント型タスクのベンチマークを提供します．[Swallow LLM Leaderboard v2](https://swallow-llm.github.io/swallow-leaderboard-v2.ja.html) におけるエージェント型タスクの評価にも，本パッケージを使用しています．
 
-## インストール
+Inspect AI は，モデルの呼び出し，ツールやサンドボックスの実行，採点，ログの記録を担います．本パッケージをインストールすると，`inspect eval` コマンドで評価できるベンチマークに `inspect_swallow/*` が追加されます．
 
-`pip install git+https://github.com/swallow-llm/inspect-swallow-private.git` です．  
+## ベンチマーク
 
-uv の場合は `tool.uv.sources` にこのリポジトリのURLを指定してください．以下に例を示します．  
+評価設定や実行方法は，各ベンチマークの README を参照してください．
 
+| 分類 | ベンチマーク | タスクID |
+| -- | -- | -- |
+| ソフトウェア開発 | [SWE-Bench Pro](./src/inspect_swallow/swebench_pro/) | `inspect_swallow/cais_swebenchpro` |
+| ソフトウェア開発 | [DeepSWE v1.1](./src/inspect_swallow/deep_swe/) | `inspect_swallow/deepswe_v1_1` |
+| 情報探索 | [BrowseComp](./src/inspect_swallow/browse_comp/) | `inspect_swallow/browse_comp` |
+| 質問応答 | [SimpleQA Verified](./src/inspect_swallow/simpleqa_verified/) | `inspect_swallow/simpleqa_verified` |
+| 質問応答（日本語） | [Japanese SimpleQA](./src/inspect_swallow/japanese_simpleqa/) | `inspect_swallow/japanese_simpleqa` |
+| 問い合わせ応対 | [tau2-bench](./src/inspect_swallow/tau2/) | `inspect_swallow/tau2_{airline,retail,telecom}` |
+| 問い合わせ応対（日本語） | [J-tau](./src/inspect_swallow/j_tau/) | `inspect_swallow/j_tau_{airline,retail,telecom}` |
+| バックオフィス業務 | [EnterpriseOps-Gym v1.1](./src/inspect_swallow/enterpriseops_gym/) | `inspect_swallow/enterpriseops_gym_v1_1` |
+| マルチターン指示追従（日本語） | [J-MultiChallenge](./src/inspect_swallow/j_multichallenge/) | `inspect_swallow/j_multichallenge` |
+
+## 環境構築
+
+[uv](https://docs.astral.sh/uv/) を使用します．
+
+```sh
+git clone https://github.com/swallow-llm/inspect-swallow.git
+cd inspect-swallow
+uv sync --locked
 ```
-dependencies = [..., "inspect-swallow", ...]
 
-[tool.uv.sources]
-inspect-swallow = { git = "https://github.com/swallow-llm/inspect-swallow-private.git" }
+動作確認は `uv.lock` に記録したバージョンで行っています．依存パッケージを更新した場合や，別の環境に本パッケージを追加した場合の動作は確認しておりません．
+
+## 実行方法
+
+API で提供されているモデルを評価する例です．API キーは環境変数または `.env` ファイルで設定します．
+
+```sh
+export OPENAI_API_KEY=...
+
+uv run --locked inspect eval inspect_swallow/japanese_simpleqa \
+  -T with_browsing=false \
+  --model openai/gpt-5.5 \
+  --model-role grader=openai/gpt-5.4-mini \
+  --limit 5
 ```
 
-## 実装したベンチマーク
+vLLM などでホスティングしたモデルは，接続先を `VLLM_BASE_URL` で指定します．ツールを使うベンチマークでは，vLLM の起動時に tool call parser を指定してください．推論型モデルの場合は reasoning parser も指定してください．
 
-ベンチマークの説明，評価設定，および実行方法は，各ベンチマークのREADMEを参照してください．
+```sh
+export VLLM_BASE_URL=http://localhost:8000/v1
 
-* [SWE] SWE-Bench Pro [inspect_swallow/swebench_pro](./src/inspect_swallow/swebench_pro/)
-* [SWE] DeepSWE v1.1 [inspect_swallow/deepswe_v1_1](./src/inspect_swallow/deep_swe/)
-* [Web検索QA] SimpleQA Verified Web検索対応版 [inspect_swallow/simpleqa_verified](./src/inspect_swallow/simpleqa_verified/)
-* [情報検索] BrowseComp Web検索改良版 [inspect_swallow/browse_comp](./src/inspect_swallow/browse_comp/)
-* [問い合わせ応対] tau2-bench Airline/Retail/Telecom [inspect_swallow/tau2_{airline, retail, telecom}](./src/inspect_swallow/tau2/)
-* [知識労働（バックオフィス業務）] EnterpriseOps-Gym v1.1 [inspect_swallow/enterpriseops_gym_v1_1](./src/inspect_swallow/enterpriseops_gym/)
+uv run --locked inspect eval inspect_swallow/japanese_simpleqa \
+  -T with_browsing=false \
+  --model vllm/Qwen/Qwen3.5-4B \
+  --model-role grader=openai/gpt-5.4-mini \
+  --limit 5
+```
 
-* [日本語][Web検索QA] Japanese SimpleQA [inspect_swallow/japanese_simpleqa](./src/inspect_swallow/japanese_simpleqa/)
-* [日本語][問い合わせ応対] J-tau Telecom/Airline/Retail [inspect_swallow/j_tau_{telecom, airline, retail}](./src/inspect_swallow/j_tau/)
-* [日本語][マルチターン指示追従] J-MultiChallenge [inspect_swallow/j_multichallenge](./src/inspect_swallow/j_multichallenge)
+その他の使い方は [Inspect AI の公式ドキュメント](https://inspect.aisi.org.uk/)を参照してください．
 
+### 外部サービス
 
-## ベンチマークを追加する方法
+Swallowプロジェクトでは，Web検索に [Tavily](https://tavily.com/)，サンドボックスに [Daytona](https://www.daytona.io/) を使用しています．このため推奨設定や動作確認はこの2つが中心ですが，どちらも必須ではなく，以下のように変更できます．
 
-1. `src/inspect_swallow`直下に、フォルダを追加してその中に`Task`,`Solver`,`Scorer`等を追加していく。
-2. `src/inspect_swallow/_registry.py`で追加したベンチマークを登録
+* サンドボックス：`--sandbox` で Docker，E2B，Modal などを指定します．参考：[Sandboxing](https://inspect.aisi.org.uk/sandboxing.html)
+* Web検索：対応しているタスクの `search_providers` 引数で Exa，Google，またはモデル提供元の検索機能を指定します．これらは [Inspect AI](https://inspect.aisi.org.uk/tools-standard.html#sec-web-search) が提供する検索ツールです．本パッケージでは Tavily に適合した検索ツールを独自に実装して提供しています．
 
-実装ガイドも参照してください．Ref. [ベンチマーク実装ガイド](./DEVELOPMENT_GUIDE.md)
+### inspect-ai-patches
+
+vLLM または OpenRouter を使う評価のために，Inspect AI の挙動を補正する拡張です．インストールは任意です．コンテキスト長を正しく認識させ，ツール呼び出しの Strict Mode を無効にします．リーダーボードと条件を揃える場合はインストールしてください．詳細は [README](./inspect-ai-patches/README.md) を参照してください．
+
+```sh
+uv pip install ./inspect-ai-patches
+```
+
+## 開発
+
+ベンチマークを追加する場合は，`src/inspect_swallow` 配下に実装して `_registry.py` に登録します．
+
+開発者の一覧は [CONTRIBUTORS](./CONTRIBUTORS.md) を参照してください．
+
+## ライセンス
+
+本パッケージは MIT License で配布します．第三者に由来するコードおよびデータには，それぞれのライセンスが適用されます．詳細は [LICENSE](./LICENSE) を参照してください．
+
+## 謝辞
+
+本成果物 Inspect Swallow は、経済産業省と国立研究開発法人新エネルギー・産業技術総合開発機構 (NEDO) が推進するプロジェクト、AIロボット・フィジカルAIを見据えたマルチモーダル基盤モデル開発事業（FRONTia）のもと、産業技術総合研究所と東京科学大学が実施したものです。また、産総研政策予算プロジェクト「フィジカル領域の生成AI基盤モデルに関する研究開発」、文部科学省の補助事業「生成AIモデルの透明性・信頼性の確保に向けた研究開発拠点形成」、その他の支援を受けました。
+また、産総研及びAIST Solutionsが提供するABCI 3.0を「ABCI 3.0開発加速利用」の支援を受けて利用しました。さらに、東京科学大学のスーパーコンピュータTSUBAME4.0を利用しました。
+
+## 引用
+
+```bibtex
+@misc{inspect-swallow,
+  author       = {{Swallow LLM Team} and Mizuki, Sakae and Saito, Koshiro and Matsushita, Naoya and Miyamoto, Sora and Nguyen, Tien Dung and Hiratsuka, Takaya and Kumdee, Thanasan and Zhou, Chuyan},
+  title        = {Inspect Swallow},
+  howpublished = {\url{https://github.com/swallow-llm/inspect-swallow}},
+  url          = {https://github.com/swallow-llm/inspect-swallow},
+  year         = {2026}
+}
+```
