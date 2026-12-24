@@ -2,8 +2,7 @@
 
 Duplicated from inspect_evals.swe_bench.solvers (commit 6ddf0254) —
 the default solver of the official swe_bench eval.
-Local changes: a `compaction` parameter (we pass CompactionSummary; see
-PLAN.md for the cross-model fairness rationale).
+Local changes: a `compaction` parameter (we pass CompactionSummary).
 
 The bash_session/text_editor tools are backed by inspect-ai's
 `inspect-sandbox-tools` static binary, which the host downloads (S3) and
