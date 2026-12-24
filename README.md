@@ -28,7 +28,10 @@ Inspect AI は，モデルの呼び出し，ツールやサンドボックスの
 git clone https://github.com/swallow-llm/inspect-swallow.git
 cd inspect-swallow
 uv sync --locked
+source .venv/bin/activate
 ```
+
+以下のコマンド例は，仮想環境を有効にした状態で実行します．
 
 動作確認は `uv.lock` に記録したバージョンで行っています．依存パッケージを更新した場合や，別の環境に本パッケージを追加した場合の動作は確認しておりません．
 
@@ -39,7 +42,7 @@ API で提供されているモデルを評価する例です．API キーは環
 ```sh
 export OPENAI_API_KEY=...
 
-uv run --locked inspect eval inspect_swallow/japanese_simpleqa \
+inspect eval inspect_swallow/japanese_simpleqa \
   -T with_browsing=false \
   --model openai/gpt-5.5 \
   --model-role grader=openai/gpt-5.4-mini \
@@ -51,7 +54,7 @@ vLLM などでホスティングしたモデルは，接続先を `VLLM_BASE_URL
 ```sh
 export VLLM_BASE_URL=http://localhost:8000/v1
 
-uv run --locked inspect eval inspect_swallow/japanese_simpleqa \
+inspect eval inspect_swallow/japanese_simpleqa \
   -T with_browsing=false \
   --model vllm/Qwen/Qwen3.5-4B \
   --model-role grader=openai/gpt-5.4-mini \
@@ -62,7 +65,7 @@ uv run --locked inspect eval inspect_swallow/japanese_simpleqa \
 ベンチマーク設定を使用するには `--run-config` で指定してください．
 
 ```sh
-uv run --locked inspect eval \
+inspect eval \
   --run-config task_settings/benchmarks/japanese_simpleqa_v202611.yaml \
   --model openai/gpt-5.5
 ```

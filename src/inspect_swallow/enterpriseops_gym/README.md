@@ -17,7 +17,7 @@ A sandbox environment such as Docker or Daytona is required.
 This example uses Daytona and an OpenAI model. Set `--sandbox` and `--model` to match your setup.
 
 ```sh
-uv run inspect eval inspect_swallow/enterpriseops_gym_v1_1 \
+inspect eval inspect_swallow/enterpriseops_gym_v1_1 \
   --sandbox daytona \
   --model openai/gpt-6.1-sol \
   --reasoning-effort medium

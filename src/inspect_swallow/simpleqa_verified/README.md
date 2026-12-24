@@ -49,7 +49,7 @@ The evaluated model may require an additional provider-specific API key.
 The non-browsing condition and the response-format instruction are enabled by default. Bind a capable grader to the `grader` model role:
 
 ```bash
-uv run inspect eval inspect_swallow/simpleqa_verified \
+inspect eval inspect_swallow/simpleqa_verified \
   --model provider/model-name \
   --model-role grader=openai/gpt-5.4-mini \
   --limit 10
@@ -58,7 +58,7 @@ uv run inspect eval inspect_swallow/simpleqa_verified \
 Enable web search with the recommended Tavily API configuration:
 
 ```bash
-uv run inspect eval inspect_swallow/simpleqa_verified \
+inspect eval inspect_swallow/simpleqa_verified \
   --model provider/model-name \
   --limit 10 \
   -T with_browsing=true
@@ -67,7 +67,7 @@ uv run inspect eval inspect_swallow/simpleqa_verified \
 Enable Tavily's AI-generated search answer and disable page extraction for the search-only ablation:
 
 ```bash
-uv run inspect eval inspect_swallow/simpleqa_verified \
+inspect eval inspect_swallow/simpleqa_verified \
   --model provider/model-name \
   --limit 10 \
   -T with_browsing=true \
@@ -134,7 +134,7 @@ Both scorers use the same grading protocol as upstream (refer to [inspect_evals/
 The grader model is configured via the `grader` model role:
 
 ```bash
-uv run inspect eval inspect_swallow/simpleqa_verified \
+inspect eval inspect_swallow/simpleqa_verified \
   --model-role grader=openai/gpt-5.4-mini
 ```
 
