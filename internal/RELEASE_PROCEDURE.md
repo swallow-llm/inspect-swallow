@@ -88,6 +88,7 @@ git diff --cached --stat origin/main   # main との違いが「前提」の表�
 
 env -u VIRTUAL_ENV uv sync --locked
 env -u VIRTUAL_ENV uv pip install ./inspect-ai-patches
+rm -rf inspect-ai-patches/build   # インストール時にできる中間ファイル
 env -u VIRTUAL_ENV uv run --locked inspect list tasks src/inspect_swallow
 grep -h expected_version task_settings/benchmarks/*.yaml   # 各ベンチマークの eval.yaml の version と一致するか確認する
 
