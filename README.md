@@ -58,6 +58,15 @@ uv run --locked inspect eval inspect_swallow/japanese_simpleqa \
   --limit 5
 ```
 
+プロジェクト内部で使用しているベンチマーク設定は [task_settings/benchmarks](./task_settings/benchmarks/) にあります．Swallowリーダーボードと同一の設定であることは保証しかねますが，実行の参考にしてください．
+ベンチマーク設定を使用するには `--run-config` で指定してください．
+
+```sh
+uv run --locked inspect eval \
+  --run-config task_settings/benchmarks/japanese_simpleqa_v202611.yaml \
+  --model openai/gpt-5.5
+```
+
 その他の使い方は [Inspect AI の公式ドキュメント](https://inspect.aisi.org.uk/)を参照してください．
 
 ### 外部サービス

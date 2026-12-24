@@ -13,16 +13,19 @@
 | ブランチ `release` | 公開用．`public/main` と一致させる |
 | バージョン名 | `vX.Y.Z`．`pyproject.toml` の `version` と一致させる |
 
-main の履歴は release にそのまま引き継ぐ（squash しない）．したがって，release で取り除いたファイルも公開リポジトリの履歴には残る．
+main の履歴は release にそのまま引き継ぐ（squash する必要はない）．したがって，release で取り除いたファイルも公開リポジトリの履歴には残る．
 
 main と release の違いは次の2つだけにする．それ以外の修正は main で行い，release に取り込む．
 
 | 違い | 対象 |
 |---|---|
 | release で取り除く | `debug/`，`references/`，`internal/` |
-| release だけに置く | `inspect-ai-patches/` |
+| release だけに置く | `inspect-ai-patches/`，`task_settings/benchmarks/` |
 
-`inspect-ai-patches/` の原本は [swallow-evaluation-agentic-private](https://github.com/swallow-llm/swallow-evaluation-agentic-private/tree/main/inspect-ai-patches) にある．修正するときは原本を直す．README は同梱を前提に書いてあるので，main では `inspect-ai-patches/` へのリンクが切れている．`pyproject.toml` の依存関係には追加しない．
+release だけに置くものの原本は [swallow-evaluation-agentic-private](https://github.com/swallow-llm/swallow-evaluation-agentic-private) にある．修正するときは原本を直す．README は同梱を前提に書いてあるので，main ではこれらへのリンクが切れている．
+
+* `inspect-ai-patches/`：`pyproject.toml` の依存関係には追加しない．
+* `task_settings/benchmarks/`：`inspect_swallow/*` のタスクの設定だけを同梱する．BFCL と SWE-bench Verified の設定は，依存関係に含まれない inspect-evals が必要なので除く．
 
 ## 初回のみ
 
@@ -64,14 +67,16 @@ git merge --no-commit --no-ff origin/main
 git rm -rfq --ignore-unmatch debug references internal
 ```
 
-### 3. inspect-ai-patches を同梱する
+### 3. inspect-ai-patches とベンチマーク設定を同梱する
 
 ```bash
 TMP=$(mktemp -d)
 git clone --depth 1 https://github.com/swallow-llm/swallow-evaluation-agentic-private.git "$TMP/agentic"
-rm -rf inspect-ai-patches
+rm -rf inspect-ai-patches task_settings
 cp -r "$TMP/agentic/inspect-ai-patches" .
-git add -A inspect-ai-patches
+mkdir -p task_settings/benchmarks
+grep -lE '^ *task: *inspect_swallow/' "$TMP"/agentic/task_settings/benchmarks/*.yaml | xargs cp -t task_settings/benchmarks
+git add -A inspect-ai-patches task_settings
 git -C "$TMP/agentic" rev-parse --short HEAD   # コミットメッセージに記録する
 ```
 
@@ -84,8 +89,9 @@ git diff --cached --stat origin/main   # main との違いが「前提」の表�
 env -u VIRTUAL_ENV uv sync --locked
 env -u VIRTUAL_ENV uv pip install ./inspect-ai-patches
 env -u VIRTUAL_ENV uv run --locked inspect list tasks src/inspect_swallow
+grep -h expected_version task_settings/benchmarks/*.yaml   # 各ベンチマークの eval.yaml の version と一致するか確認する
 
-git commit -m "release: vX.Y.Z (inspect-ai-patches: <手順3のコミット>)"
+git commit -m "release: vX.Y.Z (swallow-evaluation-agentic: <手順3のコミット>)"
 ```
 
 ### 5. 非公開リポジトリでタグと Release を作って確認する
