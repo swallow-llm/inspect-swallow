@@ -1,7 +1,7 @@
-title: "SimpleQA Verified with Web Research"
+title: "SimpleQA Verified with Optional Web Search"
 description: |-
   A benchmark for evaluating short-form factuality on 1,000 verified questions,
-  with optional Tavily web research.
+  with optional Tavily web search.
 arxiv: https://arxiv.org/abs/2509.07968
 group: Knowledge
 version: "6-F"
