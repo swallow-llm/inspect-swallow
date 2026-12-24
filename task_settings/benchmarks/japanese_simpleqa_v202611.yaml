@@ -1,18 +1,8 @@
 task:
-  task: inspect_swallow/japanese_simpleqa
+  task: inspect_swallow/japanese_simpleqa 
   args:
     scorer: tool
-    with_browsing: true
-    search_providers:
-      tavily:
-        include_answer: false
-        search_depth: advanced
-        country: japan
-    browsing_providers:
-      tavily:
-        format: text
-        extract_depth: advanced
-    accept_plain_text_answer: true
+    with_browsing: false
 
 model_roles:
   grader:
@@ -27,6 +17,7 @@ eval_config:
   continue_on_fail: true
   fail_on_error: 0.01
   max_samples: 20
+  limit: 1000
   sample_shuffle: 42
 
 metadata:

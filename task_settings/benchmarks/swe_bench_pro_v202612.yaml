@@ -5,22 +5,19 @@ task:
     override_memory_mb: 8192
     compose_extensions:
       x-daytona:
-        auto_stop_interval: 60
+        auto_stop_interval: 180
         auto_delete_interval: 0
 
-model:
-  model: openrouter/anthropic/claude-sonnet-4.5
-
-generate_config:
-  max_retries: 3
-  reasoning_effort: medium
-
 eval_config:
-  sample_shuffle: 42
-  limit: 20
   epochs: 1
   message_limit: 300
-  score_on_error: true
+  score_on_error: false
+  continue_on_fail: true
   max_samples: 20
+  working_limit: 10800
+  fail_on_error: 0.05
 
 sandbox: daytona
+
+metadata:
+  expected_version: 2-A

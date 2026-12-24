@@ -1,0 +1,18 @@
+task:
+  task: inspect_swallow/j_multichallenge
+
+model_roles:
+  grader:
+    model: openai/gpt-6.1-sol
+    config:
+      reasoning_effort: medium
+
+eval_config:
+  epochs: 1
+  score_on_error: false
+  continue_on_fail: true
+  fail_on_error: 0.01
+  max_samples: 20
+
+metadata:
+  expected_version: 1-A

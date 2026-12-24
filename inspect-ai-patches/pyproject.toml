@@ -1,0 +1,21 @@
+[project]
+name = "inspect-ai-patches"
+version = "0.5.0"
+description = "Inspect AI extension that patches issues affecting OpenRouter and vLLM evaluations"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["inspect-ai>=0.3.251"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["inspect_ai_patches"]
+
+[tool.setuptools.package-data]
+inspect_ai_patches = ["*.json"]
+
+# Inspect AI は評価の開始時にこの entry point をロードする
+[project.entry-points.inspect_ai]
+inspect_ai_patches = "inspect_ai_patches"

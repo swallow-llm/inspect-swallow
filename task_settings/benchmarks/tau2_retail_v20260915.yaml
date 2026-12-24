@@ -1,0 +1,22 @@
+task:
+  task: inspect_swallow/tau2_retail
+
+model_roles:
+  user:
+    model: openai/gpt-5.6-luna
+    config:
+      reasoning_effort: medium
+  grader:
+    model: openai/gpt-5.4-mini
+    config:
+      reasoning_effort: medium
+
+eval_config:
+  epochs: 1
+  message_limit: 200
+  score_on_error: false
+  continue_on_fail: true
+  max_samples: 20
+
+metadata:
+  expected_version: 4-A

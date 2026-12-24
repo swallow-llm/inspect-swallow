@@ -1,0 +1,23 @@
+task:
+  task: inspect_swallow/simpleqa_verified 
+  args:
+    scorer: tool # defaultの値
+    with_browsing: false
+
+model_roles:
+  grader:
+    model: openai/gpt-5.4-mini
+    config:
+      reasoning_effort: medium
+
+eval_config:
+  epochs: 1
+  message_limit: 50
+  score_on_error: false
+  continue_on_fail: true
+  fail_on_error: 0.01
+  max_samples: 20
+  sample_shuffle: 42
+
+metadata:
+  expected_version: 6-F
